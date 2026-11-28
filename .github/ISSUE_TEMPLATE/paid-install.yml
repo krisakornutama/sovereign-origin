@@ -1,0 +1,49 @@
+name: ขอใบเสนอราคา / ให้ติดตั้งให้
+description: ขอใบเสนอราคาเป็นลายลักษณ์อักษร หรือให้ติดตั้ง+ย้ายข้อมูลให้เสร็จ (Quotation / installation request)
+title: "[ใบเสนอราคา] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ขอบคุณครับ — กรอก 4 ช่องนี้พอ ไม่ต้องมีบัญชี Git ก็เปิดดูได้
+
+        ราคาและแพ็กเกจ: https://sovereignoriginshop.dpdns.org/buy.html
+
+        **ห้ามใส่รหัสผ่าน ข้อมูลลูกค้าจริง หรือเลขบัญชีใน issue สาธารณะ**
+  - type: input
+    id: org
+    attributes:
+      label: ชื่อร้าน / องค์กร
+      description: ชื่อที่ต้องการให้ออกในใบเสนอราคา
+      placeholder: เช่น ร้านวัสดุก่อสร้าง ABC / โรงเรียน XYZ
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: แพ็กเกจที่สนใจ
+      options:
+        - Home ($59)
+        - Business ($199)
+        - Pro ($599)
+        - ยังไม่แน่ใจ — ขอคำแนะนำ
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: ต้องการให้ทำอะไร
+      description: ใช้กี่เครื่อง / ติดตั้งใหม่หรือย้ายข้อมูล / ต้องการใบกำกับ+VAT / หลายสาขา
+      placeholder: |
+        - จำนวนเครื่อง:
+        - ข้อมูลเดิมอยู่ที่ไหน (Excel / โปรแกรมเดิม / กระดาษ):
+        - ต้องการเริ่มใช้งานภายใน:
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: ช่องทางติดต่อกลับ
+      description: อีเมลหรือเบอร์ที่ใช้ได้จริง (อย่าใส่รหัสผ่าน)
+      placeholder: name@example.com หรือ 08x-xxx-xxxx
+    validations:
+      required: true

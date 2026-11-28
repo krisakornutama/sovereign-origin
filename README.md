@@ -1,5 +1,11 @@
 # Sovereign OS
 
+> **ซื้อเวอร์ชันพร้อมใช้ / ให้ติดตั้งให้:** โค้ดในเรพนี้เปิดให้อ่านและรันเองได้ฟรี ·
+> เวอร์ชันพร้อมใช้ + ไลเซนส์ออฟไลน์ + บริการติดตั้ง/ย้ายข้อมูล อยู่ที่หน้าเดียว:
+> **[sovereignoriginshop.dpdns.org/buy.html](https://sovereignoriginshop.dpdns.org/buy.html)** — Home $59 · Business $199 · Pro $599
+> (จ่ายครั้งเดียว ไม่มีรายเดือน · คืนเงิน 7 วัน) · ขอใบเสนอราคา/ให้ติดตั้งให้: เปิด issue ด้วยแม่แบบ
+> "ขอใบเสนอราคา / ให้ติดตั้งให้" หรืออ่าน [SUPPORT.md](SUPPORT.md)
+
 [English](README.en.md) · ไทย
 
 ระบบบ้านอัจฉริยะ Sovereign ที่ดูแลตัวเองได้ (Self-Sovereign Home OS) — Security, Resilience, AI และ Telemetry ในชุดเดียว
