@@ -23,6 +23,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+// สูตรยอดโอนหลังหัก promo อยู่ที่ portfolio/price-format.js ที่เดียว (ห้ามเขียนซ้ำในเครื่องมือ)
+import priceFormat from '../../portfolio/price-format.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SELL = path.join(ROOT, 'tools', 'license', 'sell.mjs');
@@ -101,8 +103,7 @@ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('ต้องระบุ --
 const amount = Number(flags.amount);
 if (!Number.isFinite(amount) || amount <= 0) fail('ต้องระบุ --amount <บาท> เป็นตัวเลขมากกว่า 0');
 
-const promoPercent = pricing.promo.percent;
-const promoPrice = Math.floor((tierSpec.thb * (100 - promoPercent)) / 100 / 10) * 10;
+const promoPrice = priceFormat.promoThb(tierSpec.thb, pricing.promo.percent);
 const allowed = [tierSpec.thb, promoPrice];
 if (!allowed.includes(amount) && flags['allow-custom-amount'] !== 'true') {
   fail(

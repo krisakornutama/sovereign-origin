@@ -22,6 +22,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// สูตรราคา/yอดโปรต้องมาจากจุดเดียวกับ pricing-check (SEAL-017) — ห้ามเขียนซ้ำในด่านนี้
+import priceFormat from '../../portfolio/price-format.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = path.join(ROOT, 'portfolio');
@@ -34,7 +36,7 @@ const MONEY_PAGES = ['buy.html', 'order.html', 'pay.html', 'pay-en.html', 'buy-i
 const REQUIRED_ACCOUNT_PAGES = ['buy.html', 'order.html', 'pay.html', 'pay-en.html'];
 
 const promoPct = Number(pricing.promo?.percent) || 0;
-const promo = (n) => Math.floor((n * (100 - promoPct)) / 100 / 10) * 10;
+const promo = (n) => priceFormat.promoThb(n, promoPct);
 const allowedUsd = new Set([
   ...pricing.tiers.map((t) => t.usd),
   pricing.renewal.usd,

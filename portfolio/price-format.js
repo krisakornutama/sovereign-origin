@@ -16,6 +16,9 @@
  *   priceTexts(pricing)   → { 'usd:home': '$59', 'thb:home': '2,000', … }
  *                            แผนที่เดียวของคีย์ [data-price] ที่ promo.js เขียน
  *                            และ pricing-check ใช้เทียบกับค่า fallback ใน HTML
+ *   promoThb(1990, 20)    → 1590         (ยอดโอนหลังหักส่วนลด promo — ปัดลงขั้น 10 บาท)
+ *                            ใช้ร่วมกันโดย pricing-check / fulfill / sale-page-guard
+ *                            (เคยเขียนสูตรซ้ำ 3 ที่ — แก้เปอร์เซ็นต์ที่เดียวแล้วอีกที่เพี้ยน)
  */
 (function (root, factory) {
   'use strict';
@@ -51,6 +54,15 @@
     return Math.round(Number(n) / s) * s;
   }
 
+  /* ยอดบาทหลังหักส่วนลด promo: ปัดลงเป็นขั้น 10 บาท (1590 ไม่ใช่ 1592) — สูตรเดียวของทั้งโปรเจกต์
+   * เบราว์เซอร์ไม่ใช้ฟังก์ชันนี้ (หน้าเว็บโชว์ส่วนลด USD ของ Gumroad) แต่เก็บไว้ที่เดียวเพื่อให้ฝั่ง Node
+   * (pricing-check / fulfill / sale-page-guard) เรียกตัวเดียวกันเสมอ */
+  function promoThb(list, percent) {
+    var pct = Number(percent);
+    if (!isFinite(pct) || pct <= 0 || pct >= 100) return Math.round(Number(list));
+    return Math.floor((Number(list) * (100 - pct)) / 100 / 10) * 10;
+  }
+
   /* แผนที่ data-price="…" → ข้อความ: แหล่งเดียวของทั้งฝั่งเขียน (promo.js) และฝั่งตรวจ (pricing-check) */
   function priceTexts(pricing) {
     var p = pricing || {};
@@ -75,6 +87,7 @@
     baht: baht,
     approxThb: approxThb,
     roundTo: roundTo,
+    promoThb: promoThb,
     priceTexts: priceTexts,
     DEFAULT_ROUND_TO: DEFAULT_ROUND_TO,
   };

@@ -20,9 +20,9 @@ import { renderHead } from './sync-head.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const pricing = JSON.parse(readFileSync(path.join(ROOT, 'portfolio', 'pricing.json'), 'utf8'));
 
-const { usdPrice, baht, approxThb, roundTo, priceTexts } = priceFormat;
+const { usdPrice, baht, approxThb, roundTo, priceTexts, promoThb } = priceFormat;
 const thb = baht;
-const promoPrice = (list) => Math.floor((list * (100 - pricing.promo.percent)) / 100 / 10) * 10;
+const promoPrice = (list) => promoThb(list, pricing.promo.percent);
 
 const pages = {
   'portfolio/order.html': readFileSync(path.join(ROOT, 'portfolio', 'order.html'), 'utf8'),
@@ -117,8 +117,14 @@ check(Number.isInteger(approxStep) && approxStep > 0,
    กันการถอยกลับ: ถ้าใครเผลอประกาศ usdPrice/approxThb/baht ซ้ำในไฟล์ใดไฟล์หนึ่ง ให้ pricing:check ล้มทันที */
 const priceFormatJs = readFileSync(path.join(ROOT, 'portfolio', 'price-format.js'), 'utf8');
 const selfSrc = readFileSync(fileURLToPath(import.meta.url), 'utf8');
-for (const fn of ['usdPrice', 'baht', 'approxThb', 'priceTexts']) {
+for (const fn of ['usdPrice', 'baht', 'approxThb', 'promoThb', 'priceTexts']) {
   check(new RegExp(`function ${fn}\\b`).test(priceFormatJs), `price-format.js: มีสูตร ${fn}()`);
+}
+/* สูตรยอดโอนหลังหัก promo ต้องไม่ถูกเขียนซ้ำในเครื่องมือใด — ต้องเรียก promoThb() จาก price-format.js */
+for (const rel of ['tools/order/pricing-check.mjs', 'tools/order/fulfill.mjs', 'tools/order/sale-page-guard.mjs']) {
+  const src = readFileSync(path.join(ROOT, rel), 'utf8');
+  check(!/100\s*-\s*(?:pricing\.promo|promoPct|percent|promoPercent)/.test(src) && !/\/\s*10\s*\)\s*\*\s*10/.test(src),
+    `${rel}: ไม่คำนวณยอด promo เอง (เรียก promoThb() จาก price-format.js)`);
 }
 check(promoJs.includes('SovereignPriceFormat'), 'promo.js: ใช้ price-format.js (ไม่ประกาศสูตรราคาเอง)');
 check(selfSrc.includes('portfolio/price-format.js'), 'pricing-check.mjs: import price-format.js (สูตรราคาจุดเดียว)');
