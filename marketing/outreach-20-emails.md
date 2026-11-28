@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|
 | 1 | บริษัท ทรายทอง วัสดุภัณฑ์ จำกัด | ร้านค้า/ขายส่งวัสดุก่อสร้าง | saithong.tivanon@gmail.com | saithongwassaduphan.yellowpages.co.th | 2026-11-28 | 200 ✓ |
 | 2 | โรงปูน กิจเจริญ (ร้านทวีวัฒน์โชคชัย) | ร้านค้า/ขายส่งวัสดุก่อสร้าง | kcrbuildingmaterial@gmail.com | kcrbuildingmaterial.yellowpages.co.th | 2026-11-28 | 200 ✓ |
-| 3 | ห้างหุ้นส่วนจำกัด โชคชัย ค้าส่งวัสดุ | ร้านค้า/ขายส่งวัสดุก่อสร้าง | chokchaimatenial@gmail.com | xn--12caaw7dp2gran4acow6cv5g1a5jzfly.com | 2026-11-28 | 200 ✓ |
+| 3 | บริษัท สุธาพรค้าวัสดุ จำกัด | ร้านค้า/ขายส่งวัสดุก่อสร้าง | bumrungya@hotmail.com | stpmaterial.com | 2026-11-28 | 200 ✓ |
 | 4 | เกียรติทวีค้าไม้ (Kiatthavee Homemart) | ร้านค้า/ขายส่งวัสดุก่อสร้าง | kiatthavee@gmail.com | xn--12carb5dwa3c9ac8a7ac2b2cv5gi9lwfxa.com | 2026-11-28 | 200 ✓ |
 | 5 | กนกจิตร์คอนกรีต | โรงงาน/ผู้ผลิต | ganokchitconcrete@gmail.com | ganokchitconcrete.com | 2026-11-28 | 200 ✓ |
 | 6 | บริษัท แอล.ที.ไอ.โปรดัคท์ จำกัด | โรงงาน/ผู้ผลิต | ltiproduct@gmail.com | lti-product.com | 2026-11-28 | 200 ✓ |
@@ -36,7 +36,7 @@
 
 1. บริษัท ทรายทอง วัสดุภัณฑ์ จำกัด — https://saithongwassaduphan.yellowpages.co.th/ (ตรวจ 2026-11-28)
 2. โรงปูน กิจเจริญ (ร้านทวีวัฒน์โชคชัย) — https://kcrbuildingmaterial.yellowpages.co.th/ (ตรวจ 2026-11-28)
-3. ห้างหุ้นส่วนจำกัด โชคชัย ค้าส่งวัสดุ — https://www.xn--12caaw7dp2gran4acow6cv5g1a5jzfly.com/ (ตรวจ 2026-11-28)
+3. บริษัท สุธาพรค้าวัสดุ จำกัด — https://www.stpmaterial.com/ (ตรวจ 2026-11-28)
 4. เกียรติทวีค้าไม้ (Kiatthavee Homemart) — https://www.xn--12carb5dwa3c9ac8a7ac2b2cv5gi9lwfxa.com/ (ตรวจ 2026-11-28)
 5. กนกจิตร์คอนกรีต — https://www.ganokchitconcrete.com/ (ตรวจ 2026-11-28)
 6. บริษัท แอล.ที.ไอ.โปรดัคท์ จำกัด — https://www.lti-product.com/ (ตรวจ 2026-11-28)
@@ -57,26 +57,26 @@
 
 ### สถานะการยืนยันแหล่งที่มา (ดึงสดด้วย `npm run outreach:verify`)
 
-1. บริษัท ทรายทอง วัสดุภัณฑ์ จำกัด — HTTP 200 · พบ saithong.tivanon@gmail.com บนหน้า · 2026-11-28T14:26:03.128Z · รอบอีเมล: “ext"> saithong.tivanon@gmail.com”
-2. โรงปูน กิจเจริญ (ร้านทวีวัฒน์โชคชัย) — HTTP 200 · พบ kcrbuildingmaterial@gmail.com บนหน้า · 2026-11-28T14:26:03.205Z · รอบอีเมล: “ne" data-pack="default" data-tags="email"> kcrbuildingmaterial@gmail.com”
-3. ห้างหุ้นส่วนจำกัด โชคชัย ค้าส่งวัสดุ — HTTP 200 · พบ chokchaimatenial@gmail.com บนหน้า · 2026-11-28T14:26:03.207Z · รอบอีเมล: “ext"> chokchaimatenial@gmail.com”
-4. เกียรติทวีค้าไม้ (Kiatthavee Homemart) — HTTP 200 · พบ kiatthavee@gmail.com บนหน้า · 2026-11-28T14:26:03.209Z · รอบอีเมล: “, kiatthavee@gmail.com”
-5. กนกจิตร์คอนกรีต — HTTP 200 · พบ ganokchitconcrete@gmail.com บนหน้า · 2026-11-28T14:26:03.211Z · รอบอีเมล: “lass="margin-bottom-fifteen text-align-left"> ganokchitconcrete@gmail.com”
-6. บริษัท แอล.ที.ไอ.โปรดัคท์ จำกัด — HTTP 200 · พบ ltiproduct@gmail.com บนหน้า · 2026-11-28T14:26:05.689Z · รอบอีเมล: “lass="margin-bottom-fifteen text-align-left"> ltiproduct@gmail.com”
-7. บริษัท ถุงทอง ดีไซน์ จำกัด — HTTP 200 · พบ thungthongdesign@gmail.com บนหน้า · 2026-11-28T14:26:08.369Z · รอบอีเมล: “lass="margin-bottom-fifteen text-align-left"> thungthongdesign@gmail.com”
-8. บริษัท รุ่งสแตนด์ จำกัด — HTTP 200 · พบ boonyaritskm@gmail.com บนหน้า · 2026-11-28T14:26:08.512Z · รอบอีเมล: “ne" data-pack="default" data-tags="email"> boonyaritskm@gmail.com”
-9. บริษัท สหธนพนธ์ รีเวท จำกัด — HTTP 200 · พบ sahatanapont@gmail.com บนหน้า · 2026-11-28T14:26:08.924Z · รอบอีเมล: “ext"> sahatanapont@gmail.com”
-10. ชุมนุมสหกรณ์การเกษตรแห่งประเทศไทย จำกัด — HTTP 200 · พบ acft@co-opthai.com บนหน้า · 2026-11-28T14:26:11.087Z · รอบอีเมล: “av nav-divided nav-uppercase header-contact"> <i class="icon-envelop" style="fon”
-11. ชุมนุมร้านสหกรณ์แห่งประเทศไทย จำกัด — HTTP 200 · พบ info@ccft.co.th บนหน้า · 2026-11-28T14:26:12.875Z · รอบอีเมล: “ign: center;">โทรศัพท์ : &nbsp;0-2001-7467 โทรสาร : 0-2941-3077 อีเมล : info@ccf”
-12. หมอณัฐคลินิกทันตกรรม — HTTP 200 · พบ natdental001@gmail.com บนหน้า · 2026-11-28T14:26:13.067Z · รอบอีเมล: “>: 038-285665 อีเมล : natdental001@gmail.com <div id="wd-65b70a5f8a658" class="”
-13. รัสมิ์ภูมิ คลินิก (Rassapoom Clinic) — HTTP 200 · พบ contact@rassapoomclinic.com บนหน้า · 2026-11-28T14:26:13.109Z · รอบอีเมล: “11000", "addressCountry": "TH" }, "telephone": "+66-82-494-6555", "email": "cont”
-14. ร้านอาหารบ้านไม้ริมน้ำ อยุธยา — HTTP 200 · พบ baanmairimnum@gmail.com บนหน้า · 2026-11-28T14:26:13.434Z · รอบอีเมล: “e="display: initial; font-weight: 400; color: rgb(255, 255, 255);" m-font-size-s”
-15. ร้านสกุลดี (Sakuldee Thai Cuisine) — HTTP 200 · พบ sakuldeethaicuisine@gmail.com บนหน้า · 2026-11-28T14:26:14.055Z · รอบอีเมล: “ss="ql-template-paragraph1"> E-mail :&nbsp;sakuldeethaicuisine@gmail.com <div cl”
-16. โรงเรียนทุ่งโพวิทยา — HTTP 200 · พบ thungpho.tpw@gmail.com บนหน้า · 2026-11-28T14:26:14.298Z · รอบอีเมล: “arabunPSK&#39;, Arial; font-variant: normal; font-weight: 400; vertical-align: b”
-17. โรงเรียนสายน้ำผึ้ง ในพระอุปถัมภ์ฯ — HTTP 200 · พบ sainampeung2021@gmail.com บนหน้า · 2026-11-28T14:26:14.689Z · รอบอีเมล: “rel="noopener nofollow"> <a href="mailto:sainampeung2021@gmail.com" data-label="”
-18. โรงเรียนรัตนโกสินทร์สมโภชบางเขน — HTTP 200 · พบ rsbcenter@rsb.ac.th บนหน้า · 2026-11-28T14:26:15.069Z · รอบอีเมล: “ร์โทร 02 948 0621 อีเมล rsbcenter@rsb.ac.th <h2 class="gb-headline gb-headline-c”
-19. โรงเรียนสฤษดิเดช จ.จันทบุรี — HTTP 200 · พบ srd_school@hotmail.com บนหน้า · 2026-11-28T14:26:15.391Z · รอบอีเมล: “ง จังหวัดจันทบุรี 22000 โทร. 0-3931-1169 โทรสาร. 0-3932-1523 E-mail: srd_school@”
-20. โรงเรียนสา — HTTP 200 · พบ schoolnansa@gmail.com บนหน้า · 2026-11-28T14:26:15.477Z · รอบอีเมล: “74 Email :schoolnansa@gmail.com <form method="post" id="user_form" name="user_fo”
+1. บริษัท ทรายทอง วัสดุภัณฑ์ จำกัด — HTTP 200 · พบ saithong.tivanon@gmail.com บนหน้า · 2026-11-28T19:33:00.441Z · รอบอีเมล: “ext"> saithong.tivanon@gmail.com”
+2. โรงปูน กิจเจริญ (ร้านทวีวัฒน์โชคชัย) — HTTP 200 · พบ kcrbuildingmaterial@gmail.com บนหน้า · 2026-11-28T19:33:00.520Z · รอบอีเมล: “ne" data-pack="default" data-tags="email"> kcrbuildingmaterial@gmail.com”
+3. บริษัท สุธาพรค้าวัสดุ จำกัด — HTTP 200 · พบ bumrungya@hotmail.com บนหน้า · 2026-11-28T19:33:00.522Z · รอบอีเมล: “ext"> bumrungya@hotmail.com”
+4. เกียรติทวีค้าไม้ (Kiatthavee Homemart) — HTTP 200 · พบ kiatthavee@gmail.com บนหน้า · 2026-11-28T19:33:00.524Z · รอบอีเมล: “, kiatthavee@gmail.com”
+5. กนกจิตร์คอนกรีต — HTTP 200 · พบ ganokchitconcrete@gmail.com บนหน้า · 2026-11-28T19:33:00.526Z · รอบอีเมล: “lass="margin-bottom-fifteen text-align-left"> ganokchitconcrete@gmail.com”
+6. บริษัท แอล.ที.ไอ.โปรดัคท์ จำกัด — HTTP 200 · พบ ltiproduct@gmail.com บนหน้า · 2026-11-28T19:33:01.380Z · รอบอีเมล: “lass="margin-bottom-fifteen text-align-left"> ltiproduct@gmail.com”
+7. บริษัท ถุงทอง ดีไซน์ จำกัด — HTTP 200 · พบ thungthongdesign@gmail.com บนหน้า · 2026-11-28T19:33:01.432Z · รอบอีเมล: “lass="margin-bottom-fifteen text-align-left"> thungthongdesign@gmail.com”
+8. บริษัท รุ่งสแตนด์ จำกัด — HTTP 200 · พบ boonyaritskm@gmail.com บนหน้า · 2026-11-28T19:33:01.480Z · รอบอีเมล: “ne" data-pack="default" data-tags="email"> boonyaritskm@gmail.com”
+9. บริษัท สหธนพนธ์ รีเวท จำกัด — HTTP 200 · พบ sahatanapont@gmail.com บนหน้า · 2026-11-28T19:33:01.747Z · รอบอีเมล: “ext"> sahatanapont@gmail.com”
+10. ชุมนุมสหกรณ์การเกษตรแห่งประเทศไทย จำกัด — HTTP 200 · พบ acft@co-opthai.com บนหน้า · 2026-11-28T19:33:01.830Z · รอบอีเมล: “av nav-divided nav-uppercase header-contact"> <i class="icon-envelop" style="fon”
+11. ชุมนุมร้านสหกรณ์แห่งประเทศไทย จำกัด — HTTP 200 · พบ info@ccft.co.th บนหน้า · 2026-11-28T19:33:02.396Z · รอบอีเมล: “ign: center;">โทรศัพท์ : &nbsp;0-2001-7467 โทรสาร : 0-2941-3077 อีเมล : info@ccf”
+12. หมอณัฐคลินิกทันตกรรม — HTTP 200 · พบ natdental001@gmail.com บนหน้า · 2026-11-28T19:33:02.411Z · รอบอีเมล: “>: 038-285665 อีเมล : natdental001@gmail.com <div id="wd-65b70a5f8a658" class="”
+13. รัสมิ์ภูมิ คลินิก (Rassapoom Clinic) — HTTP 200 · พบ contact@rassapoomclinic.com บนหน้า · 2026-11-28T19:33:02.681Z · รอบอีเมล: “11000", "addressCountry": "TH" }, "telephone": "+66-82-494-6555", "email": "cont”
+14. ร้านอาหารบ้านไม้ริมน้ำ อยุธยา — HTTP 200 · พบ baanmairimnum@gmail.com บนหน้า · 2026-11-28T19:33:02.710Z · รอบอีเมล: “e="display: initial; font-weight: 400; color: rgb(255, 255, 255);" m-font-size-s”
+15. ร้านสกุลดี (Sakuldee Thai Cuisine) — HTTP 200 · พบ sakuldeethaicuisine@gmail.com บนหน้า · 2026-11-28T19:33:03.441Z · รอบอีเมล: “ss="ql-template-paragraph1"> E-mail :&nbsp;sakuldeethaicuisine@gmail.com <div cl”
+16. โรงเรียนทุ่งโพวิทยา — HTTP 200 · พบ thungpho.tpw@gmail.com บนหน้า · 2026-11-28T19:33:03.545Z · รอบอีเมล: “arabunPSK&#39;, Arial; font-variant: normal; font-weight: 400; vertical-align: b”
+17. โรงเรียนสายน้ำผึ้ง ในพระอุปถัมภ์ฯ — HTTP 200 · พบ sainampeung2021@gmail.com บนหน้า · 2026-11-28T19:33:04.460Z · รอบอีเมล: “rel="noopener nofollow"> <a href="mailto:sainampeung2021@gmail.com" data-label="”
+18. โรงเรียนรัตนโกสินทร์สมโภชบางเขน — HTTP 200 · พบ rsbcenter@rsb.ac.th บนหน้า · 2026-11-28T19:33:04.540Z · รอบอีเมล: “ร์โทร 02 948 0621 อีเมล rsbcenter@rsb.ac.th <h2 class="gb-headline gb-headline-c”
+19. โรงเรียนสฤษดิเดช จ.จันทบุรี — HTTP 200 · พบ srd_school@hotmail.com บนหน้า · 2026-11-28T19:33:04.781Z · รอบอีเมล: “ง จังหวัดจันทบุรี 22000 โทร. 0-3931-1169 โทรสาร. 0-3932-1523 E-mail: srd_school@”
+20. โรงเรียนสา — HTTP 200 · พบ schoolnansa@gmail.com บนหน้า · 2026-11-28T19:33:04.866Z · รอบอีเมล: “74 Email :schoolnansa@gmail.com <form method="post" id="user_form" name="user_fo”
 
 ---
 
@@ -144,13 +144,13 @@ https://sovereignoriginshop.dpdns.org/buy.html
 กฤษกรณ์ อุตมะ · ผู้พัฒนา Sovereign OS
 ```
 
-## 3. ห้างหุ้นส่วนจำกัด โชคชัย ค้าส่งวัสดุ
+## 3. บริษัท สุธาพรค้าวัสดุ จำกัด
 
-ร้านค้า/ขายส่งวัสดุก่อสร้าง — ร้านวัสดุก่อสร้างบางบัวทองที่ส่งของด้วยรถและคิดเงินปลายทาง
+ร้านค้า/ขายส่งวัสดุก่อสร้าง — ร้านวัสดุก่อสร้างครบวงจรบางละมุง ชลบุรี ที่ส่งของถึงหน้างานในชลบุรี-ระยอง
 
-**To:** chokchaimatenial@gmail.com
+**To:** bumrungya@hotmail.com
 
-**ที่มา:** https://www.xn--12caaw7dp2gran4acow6cv5g1a5jzfly.com/ · ตรวจเมื่อ 2026-11-28
+**ที่มา:** https://www.stpmaterial.com/ · ตรวจเมื่อ 2026-11-28
 
 **หัวเรื่อง:** ส่งของหลายเที่ยวต่อวัน — ปิดยอดยังต้องรอตอนเย็นไหม
 
