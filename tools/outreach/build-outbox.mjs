@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* build-outbox — แปลง 20 ฉบับใน marketing/outreach-20-emails.json เป็นไฟล์ .eml แยกฉบับ (1 ผู้รับ/1 ฉบับ)
    ใช้: node tools/outreach/build-outbox.mjs [--check]
-   ทำไมต้องมี: เครื่องที่ทำงานนี้ไม่มี SMTP/Gmail credential ⇒ ส่งตรงจากสคริปต์ไม่ได้
-   แต่ "เปิดไฟล์ .eml แล้วกด Send" หรือ `node tools/outreach/send-outreach.mjs --send` ใช้ชุดเดียวกันได้ทันที
+   ทำไมต้องมี: ตัวส่งในสคริปต์ถูกถอดออกแล้ว (SEAL-022) — สิ่งที่เหลือคือไฟล์ .eml ที่เปิดแล้วกด Send เองได้
+   หรือคัดลอกหัวข้อ/เนื้อความไปวางใน Gmail ทีละฉบับ (เพดาน 5 ฉบับ/วัน ตามกติกาใน outreach-20.md)
    กติกา: ห้าม BCC หมู่ (ไฟล์ละ 1 To), ลิงก์เดียว = buy.html, ไม่มีเลขบัญชี — ตรวจซ้ำก่อนเขียนทุกครั้ง */
 import fs from 'node:fs';
 import path from 'node:path';
