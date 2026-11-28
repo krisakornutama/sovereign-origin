@@ -16,8 +16,13 @@
  *     · ชื่อไทยในวงเล็บที่ติดกับเลขบัญชีก็ต้องเป็นชื่อเดียวกัน
  *  3. ราคา: บนหน้าขาย/หน้าจ่ายเงิน ราคา USD/THB ต้องมาจาก pricing.json (tiers + renewal + ส่วนลด promo)
  *     — ยกเว้นข้อยกเว้นที่ไม่ใช่ราคาเฉพาะที่ระบุไว้ (ค่าธรรมเนียมขั้นต่ำของ Gumroad $100)
- *  4. หัวใจของช่องทางรับเงิน: buy/order/pay/pay-en ต้องมีเลขบัญชีอย่างน้อยหน้าละ 1 จุด
- *     (กันกรณีมีคนลบบล็อกบัญชีออกแล้วหน้าเว็บเหลือแต่ปุ่มบัตร)
+ *  4. หน้าจ่ายเงินต้องมีเลขบัญชี: หน้าที่มีช่องราคา (data-price) ต้องบอกช่องทางโอน (เลขบัญชี) ด้วย
+ *     และทั้งเว็บต้องมีหน้าจ่ายเงินที่ถือเลขบัญชีอย่างน้อย 1 หน้า (กันลบบล็อกบัญชีจนเหลือแต่ปุ่มบัตร)
+ *
+ * “หน้าจ่ายเงิน” ไม่ได้มาจากรายชื่อไฟล์ที่ hardcode — ด่านหาเองจากสัญญาณในเนื้อหน้า:
+ *   เลขบัญชี 4440626505 · ช่องราคา data-price · จุดเสียบโปร data-promo-note · ชื่อบัญชี · ลิงก์ชำระเงิน Gumroad
+ * ⇒ เพิ่ม pay-ใหม่.html แล้วลืมลงทะเบียน ก็ยังถูกตรวจราคา/บัญชีทันที (มี self-test พิสูจน์ข้อนี้)
+ *   ข้อควรรู้: หน้าโฮม (ไม่มีสัญญาณ) และหน้าบล็อกที่เล่าเรื่องราคาแบบไม่ใช่ช่องทางจ่ายเงิน จะไม่ถูกสแกนราคา
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,8 +37,27 @@ const pricing = JSON.parse(fs.readFileSync(path.join(SITE, 'pricing.json'), 'utf
 const ACCOUNT = '4440626505';
 const ACCOUNT_NAMES = ['กฤษกรณ์ อุตมะ', 'Krisakorn Utama'];
 const GUMROAD_PAYOUT_FLOOR = 100; // ไม่ใช่ราคา: ข้อความ "Gumroad pays out to Thailand at $100" ใน pay-en.html
-const MONEY_PAGES = ['buy.html', 'order.html', 'pay.html', 'pay-en.html', 'buy-intl.html', 'procurement.html'];
-const REQUIRED_ACCOUNT_PAGES = ['buy.html', 'order.html', 'pay.html', 'pay-en.html'];
+/* ลิงก์สินค้าจริงบน Gumroad = หลักฐานว่าหน้านั้นพาไปจ่ายเงิน (กันคำว่า “Gumroad” เฉย ๆ ในเมนู) */
+const CHECKOUT_URL = /oweenhoper\.gumroad\.com\/l\/sovereign-os/i;
+const SELLER_ACCOUNT = '4440626505';
+
+/* ด่านหา “หน้าจ่ายเงิน” เองจากสัญญาณในหน้า — ไม่มีรายชื่อไฟล์ให้ลืมอัปเดต */
+const MONEY_SIGNALS = [
+  { why: 'มีเลขบัญชี', hit: (html) => html.includes(SELLER_ACCOUNT) },
+  { why: 'มีช่องราคา data-price', hit: (html) => html.includes('data-price') },
+  { why: 'มีจุดเสียบโปร data-promo-note', hit: (html) => html.includes('data-promo-note') },
+  { why: 'มีชื่อบัญชี', hit: (html) => html.includes('ชื่อบัญชี') },
+  { why: 'มีลิงก์ชำระเงิน Gumroad', hit: (html) => CHECKOUT_URL.test(html) },
+];
+
+function discoverMoneyPages(rawByFile) {
+  const found = new Map(); // ไฟล์ → สาเหตุที่ถูกนับเป็นหน้าจ่ายเงิน
+  for (const [file, html] of rawByFile) {
+    const reasons = MONEY_SIGNALS.filter((s) => s.hit(html)).map((s) => s.why);
+    if (reasons.length > 0) found.set(file, reasons);
+  }
+  return found;
+}
 
 const promoPct = Number(pricing.promo?.percent) || 0;
 const promo = (n) => priceFormat.promoThb(n, promoPct);
@@ -65,6 +89,10 @@ function scan(rawByFile) {
   const files = [...rawByFile.keys()].sort();
   const text = new Map(files.map((f) => [f, renderText(rawByFile.get(f))]));
 
+  const moneyPages = discoverMoneyPages(rawByFile);
+  if (moneyPages.size === 0) fail('ทั้งเว็บ', 'ไม่พบหน้าจ่ายเงินเลย (ไม่มีเลขบัญชี/ช่องราคา/ลิงก์ชำระเงิน) — ด่านตรวจไม่ได้อะไรเลย');
+  else checked.push(`พบหน้าจ่ายเงิน ${moneyPages.size} หน้าโดยอัตโนมัติ: ${[...moneyPages.keys()].map((f) => `${f} (${moneyPages.get(f).join(', ')})`).join(' · ')}`);
+
   /* 1) เลขบัญชี */
   const accountLike = /\d{10}|\d{3}[- ]\d[- ]\d{5}[- ]\d[- ]\d/g;
   const moneyContext = /บัญชี|โอน|ธนาคาร|พร้อมเพย์|account|transfer|bank|PromptPay|Krungthai/i;
@@ -75,18 +103,20 @@ function scan(rawByFile) {
       const digits = m[0].replace(/\D/g, '');
       const around = t.slice(Math.max(0, m.index - 90), m.index + m[0].length + 90);
       const nearMoney = moneyContext.test(around);
-      const strictPage = MONEY_PAGES.includes(f);
+      const strictPage = moneyPages.has(f);
       if (digits !== ACCOUNT && (nearMoney || strictPage)) {
         fail(f, `พบเลขที่อาจเป็นเลขบัญชี "${m[0]}" (ต้องเป็น ${ACCOUNT} เท่านั้น)`);
       }
       if (digits === ACCOUNT) accountHits += 1;
     }
-    if (REQUIRED_ACCOUNT_PAGES.includes(f)) {
-      if (!t.includes(ACCOUNT)) fail(f, `หน้าเก็บเงินไม่มีเลขบัญชี ${ACCOUNT} เลย`);
-      else checked.push(`${f}: มีเลขบัญชี ${ACCOUNT}`);
+    if (moneyPages.has(f) && !t.includes(ACCOUNT) && moneyPages.get(f).includes('มีช่องราคา data-price')) {
+      fail(f, `หน้าราคาไม่มีเลขบัญชี ${ACCOUNT} เลย (ลูกค้าโอนไม่ได้)`);
     }
   }
   checked.push(`ทั้งเว็บมีเลข ${ACCOUNT} ${accountHits} จุด (ทุกจุดที่อยู่บริบทการเงินเป็นเลขนี้)`);
+  if (![...moneyPages.keys()].some((f) => text.get(f).includes(ACCOUNT))) {
+    fail('ทั้งเว็บ', `ไม่มีหน้าจ่ายเงินที่ถือเลขบัญชี ${ACCOUNT} เลย — ช่องทางรับเงินหายไปทั้งเว็บ`);
+  }
 
   /* 2) ชื่อบัญชี */
   const namePatterns = [
@@ -117,13 +147,9 @@ function scan(rawByFile) {
   if (nameHits === 0) fail('ทั้งเว็บ', 'ไม่พบชื่อบัญชีที่ผูกกับช่องทางรับเงินเลย — ตรวจว่าไม่ได้ลบชื่อออก');
   else checked.push(`ชื่อบัญชีที่ตรวจ ${nameHits} จุด เป็น ${ACCOUNT_NAMES[0]} / ${ACCOUNT_NAMES[1]} ทั้งหมด`);
 
-  /* 3) ราคา */
-  for (const f of MONEY_PAGES) {
+  /* 3) ราคา — ไล่ทุกหน้าที่ด่านค้นพบเอง ไม่ใช่รายชื่อที่ hardcode */
+  for (const f of moneyPages.keys()) {
     const t = text.get(f);
-    if (!t) {
-      fail(f, 'ไม่พบไฟล์หน้าจ่ายเงิน (ถูกเปลี่ยนชื่อ/ลบ?)');
-      continue;
-    }
     const usd = new Set();
     for (const m of t.matchAll(/\$\s?([0-9][0-9,]*)/g)) usd.add(Number(m[1].replace(/,/g, '')));
     for (const v of usd) {
@@ -138,8 +164,10 @@ function scan(rawByFile) {
     checked.push(`${f}: USD {${[...usd].sort((a, b) => a - b).join(', ')}} · THB {${[...thb].sort((a, b) => a - b).join(', ')}}`);
   }
 
-  const buy = text.get('buy.html') || '';
-  for (const tier of pricing.tiers) {
+  /* หน้าขายหลักต้องมีราคาครบทุกแพ็กเกจ (หน้าอื่นอาจแสดงแค่บางแพ็กเกจ) */
+  const buy = text.get('buy.html');
+  if (buy === undefined) fail('buy.html', 'ไม่พบหน้าขายหลัก buy.html (ถูกเปลี่ยนชื่อ/ลบ?)');
+  else for (const tier of pricing.tiers) {
     if (!buy.includes(`$${tier.usd}`)) fail('buy.html', `ไม่พบราคา $${tier.usd} ของแพ็กเกจ ${tier.name}`);
   }
 
@@ -161,30 +189,66 @@ function selfTest() {
     copy.set(file, src.split(from).join(to));
     return copy;
   };
+  /* คัดลอกหน้าจริงเป็นไฟล์ชื่อใหม่ = จำลอง “หน้าจ่ายเงินที่ยังไม่ลงทะเบียน” (ด่านไม่รู้จักชื่อนี้มาก่อน) */
+  const addPage = (from, to, edits) => {
+    const copy = new Map(base);
+    let html = copy.get(from);
+    if (html === undefined) throw new Error(`self-test: ไม่พบ ${from}`);
+    for (const [a, b] of edits) {
+      if (!html.includes(a)) throw new Error(`self-test: ไม่พบ "${a}" ใน ${from}`);
+      html = html.split(a).join(b);
+    }
+    copy.set(to, html);
+    return copy;
+  };
   const cases = [
-    ['เลขบัญชีอื่น', 'pay.html', ACCOUNT, '1234567890'],
-    ['ชื่อบัญชีอื่น', 'buy.html', ACCOUNT_NAMES[0], 'สมชาย ใจดี'],
-    ['ราคาเก่า', 'buy.html', `$${pricing.tiers[0].usd}`, '$49'],
-    ['ลบเลขบัญชี', 'order.html', ACCOUNT, ''],
-    ['เลขบัญชีที่สอง', 'order.html', '</main>', '<p>โอนได้ที่ 9876543210</p></main>'],
+    { label: 'เลขบัญชีอื่น', pages: () => mutate('pay.html', ACCOUNT, '1234567890'), expect: 'pay.html' },
+    { label: 'ชื่อบัญชีอื่น', pages: () => mutate('buy.html', ACCOUNT_NAMES[0], 'สมชาย ใจดี'), expect: 'buy.html' },
+    { label: 'ราคาเก่า', pages: () => mutate('buy.html', `$${pricing.tiers[0].usd}`, '$49'), expect: 'buy.html' },
+    { label: 'ลบเลขบัญชี', pages: () => mutate('order.html', ACCOUNT, ''), expect: 'order.html' },
+    { label: 'เลขบัญชีที่สอง', pages: () => mutate('order.html', '</main>', '<p>โอนได้ที่ 9876543210</p></main>'), expect: 'order.html' },
+    /* ── หน้าจ่ายเงินใหม่ที่ยังไม่ลงทะเบียน: ต้องถูกตรวจเพราะด่านหาเองจากสัญญาณในหน้า ── */
+    {
+      label: 'หน้าใหม่ (มีช่องราคา data-price) ราคาเก่า',
+      pages: () => addPage('buy.html', 'checkout-2027.html', [[`$${pricing.tiers[0].usd}`, '$49']]),
+      expect: 'checkout-2027.html',
+    },
+    {
+      label: 'หน้าใหม่ (มีแต่เลขบัญชี) ราคาเพี้ยน',
+      pages: () => addPage('pay.html', 'bank-transfer-2027.html', [['</main>', '<p>ยอดโอน ฿12,345</p></main>']]),
+      expect: 'bank-transfer-2027.html',
+    },
+    {
+      label: 'หน้าใหม่ (ลิงก์ Gumroad) ราคาเก่า',
+      pages: () => addPage('buy-intl.html', 'intl-2027.html', [['$199', '$250']]),
+      expect: 'intl-2027.html',
+    },
+    {
+      label: 'หน้าใหม่ (มีช่องราคา) ไม่มีเลขบัญชี',
+      pages: () => addPage('buy.html', 'checkout-no-bank.html', [[ACCOUNT, '']]),
+      expect: 'checkout-no-bank.html',
+    },
   ];
   let bad = 0;
   const clean = scan(base);
   if (clean.failures.length !== 0) {
     console.log(`✗ self-test: ไฟล์จริงไม่ผ่านด่านอยู่แล้ว ${clean.failures.length} จุด`);
+    for (const f of clean.failures) console.log(`  ✗ ${f}`);
     bad += 1;
   }
-  for (const [label, file, from, to] of cases) {
-    const res = scan(mutate(file, from, to));
-    const ok = res.failures.length > 0;
-    console.log(`${ok ? '✓' : '✗'} self-test: ${label} → ${ok ? `จับได้ ${res.failures.length} จุด` : 'จับไม่ได้!'}`);
+  for (const { label, pages, expect } of cases) {
+    const res = scan(pages());
+    /* ต้องล้มและต้องชี้ไปที่ไฟล์ที่ผิดจริง (ไม่ใช่ล้มเพราะไฟล์อื่น) */
+    const hit = res.failures.filter((f) => f.startsWith(`${expect}:`));
+    const ok = hit.length > 0;
+    console.log(`${ok ? '✓' : '✗'} self-test: ${label} → ${ok ? `จับได้ ${hit.length} จุดที่ ${expect}` : 'จับไม่ได้!'}`);
     if (!ok) bad += 1;
   }
   if (bad) {
     console.log(`\n✗ sale-page-guard --self-test: ${bad} เคสที่ด่านพลาด`);
     process.exit(1);
   }
-  console.log('\n✓ sale-page-guard --self-test ผ่าน — จับ defect ได้ทุกแบบ และไฟล์จริงสะอาด');
+  console.log(`\n✓ sale-page-guard --self-test ผ่าน — ${cases.length} เคส (รวมหน้าใหม่ที่ยังไม่ลงทะเบียน) และไฟล์จริงสะอาด`);
 }
 
 if (process.argv.includes('--self-test')) {
