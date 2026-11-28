@@ -1,23 +1,135 @@
 #!/usr/bin/env node
 /* gmail-urls — สร้างลิงก์ Gmail compose ที่กรอก To/Subject/Body ให้แล้ว (สำหรับส่งมือผ่านเบราว์เซอร์)
    ที่มา: SEAL-021 — ไม่มี SMTP app password แต่มี Gmail session ในเบราว์เซอร์
-   ใช้: node tools/outreach/gmail-urls.mjs [--from=1] [--count=5]
-   เขียนไฟล์ outbox/gmail-NN.url (ที่อยู่ไฟล์ถูก gitignore อยู่แล้ว) แล้วพิมพ์รายชื่อออกมา
-   หมายเหตุ: ลิงก์ยาว ~7-8 KB — วางในเบราว์เซอร์ได้ แต่ถ้าโดนตัดให้ใช้วิธีคัดลอกเนื้อหาจาก outbox/NN-*.eml แทน */
+   สคริปต์นี้ไม่ส่งอีเมลเอง — เขียนไฟล์ outbox/*.url ให้เปิดแล้วกด "ส่ง" เท่านั้น
+
+   โหมดปกติ (ฉบับแรก 20 ฉบับ):
+     node tools/outreach/gmail-urls.mjs [--from=1] [--count=5]
+
+   โหมดติดตามครั้งเดียว (§3.3 — ข้อความมาจาก marketing/outreach-followup.json):
+     node tools/outreach/gmail-urls.mjs --followup            # ทุกฉบับที่ครบกำหนดในไฟล์
+     node tools/outreach/gmail-urls.mjs --followup --ids=10,12,14
+     node tools/outreach/gmail-urls.mjs --followup --variant=b # ข้อความสั้น (โทร/LINE) → .txt
+     node tools/outreach/gmail-urls.mjs --followup --check     # md §3.3 ตรงกับ JSON ไหม
+
+   หมายเหตุ: ลิงก์ยาว ~7-8 KB — วางในเบราว์เซอร์ได้ แต่ถ้าโดนตัดให้ใช้วิธีคัดลอกเนื้อหาจากไฟล์ที่สร้างแทน */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'marketing/outreach-20-emails.json'), 'utf8'));
 const arg = (name, dflt) => {
   const hit = process.argv.slice(2).find((a) => a.startsWith(`--${name}=`));
-  return hit ? Number(hit.split('=')[1]) : dflt;
+  return hit ? hit.split('=')[1] : dflt;
 };
-const from = arg('from', 1);
-const count = arg('count', 5);
+const argNum = (name, dflt) => Number(arg(name, dflt));
+const has = (flag) => process.argv.slice(2).includes(`--${flag}`);
 const outDir = path.join(ROOT, 'outbox');
 fs.mkdirSync(outDir, { recursive: true });
+
+/* ---------- โหมดติดตาม (§3.3) ---------- */
+const FOLLOWUP_MD = path.join(ROOT, 'marketing', 'outreach-20.md');
+const FOLLOWUP_JSON = path.join(ROOT, 'marketing', 'outreach-followup.json');
+
+/* อ่านบล็อก ``` แรกที่อยู่หลัง marker ที่กำหนด — ใช้เทียบ md กับ JSON */
+function blockAfter(md, marker) {
+  const at = md.indexOf(marker);
+  if (at === -1) return null;
+  const open = md.indexOf('```', at);
+  if (open === -1) return null;
+  const from = md.indexOf('\n', open) + 1;
+  const close = md.indexOf('```', from);
+  if (close === -1) return null;
+  return md.slice(from, close).trim();
+}
+
+/* กติกาเดียวกับอีเมลชุดแรก: ไม่มีเลขบัญชี, ลิงก์ไม่เกิน 1 เส้น, ไม่ว่าง */
+function audit(text, label) {
+  const problems = [];
+  if (!text.trim()) problems.push('เนื้อความว่าง');
+  if (/\d{10}/.test(text)) problems.push('พบตัวเลข 10 หลัก (ห้ามมีเลขบัญชีในข้อความ)');
+  const links = text.match(/https?:\/\/\S+/g) || [];
+  if (links.length > 1) problems.push(`มีลิงก์ ${links.length} เส้น (ต้องมีได้ไม่เกิน 1)`);
+  if (problems.length) {
+    console.error(`✗ ${label}: ${problems.join(' · ')}`);
+    return false;
+  }
+  return true;
+}
+
+function renderFollowup(data, target, variant) {
+  const template = variant === 'b' ? data.variantB : data.variantA;
+  return template.replace('{{greeting}}', target.greeting || 'คุณ');
+}
+
+function runFollowup() {
+  const data = JSON.parse(fs.readFileSync(FOLLOWUP_JSON, 'utf8'));
+
+  if (has('check')) {
+    const md = fs.readFileSync(FOLLOWUP_MD, 'utf8');
+    const a = blockAfter(md, '**ก. อีเมล');
+    const b = blockAfter(md, '**ข. ข้อความสั้น');
+    const same = (x, y) => (x || '').replace(/\r/g, '').trim() === (y || '').replace(/\r/g, '').trim();
+    const okA = same(a, data.variantA);
+    const okB = same(b, data.variantB);
+    if (okA && okB) {
+      console.log(`✓ §3.3 ตรงกับ ${path.relative(ROOT, FOLLOWUP_JSON)} (ก. และ ข.)`);
+      return 0;
+    }
+    if (!okA) console.error('✗ เนื้อความ ก. ใน §3.3 ไม่ตรงกับ variantA ใน outreach-followup.json');
+    if (!okB) console.error('✗ เนื้อความ ข. ใน §3.3 ไม่ตรงกับ variantB ใน outreach-followup.json');
+    return 1;
+  }
+
+  const variant = arg('variant', 'a');
+  if (!['a', 'b'].includes(variant)) {
+    console.error('✗ --variant รับได้แค่ a หรือ b');
+    return 1;
+  }
+  const idsArg = arg('ids', '');
+  const wanted = idsArg
+    ? idsArg.split(',').map((s) => Number(s.trim())).filter(Boolean)
+    : data.targets.map((t) => t.id);
+  const picked = data.targets.filter((t) => wanted.includes(t.id));
+  const missing = wanted.filter((id) => !picked.some((t) => t.id === id));
+  if (missing.length) {
+    console.error(`✗ ไม่พบเป้าหมายใน outreach-followup.json: ${missing.join(', ')}`);
+    return 1;
+  }
+
+  let bad = 0;
+  for (const t of picked) {
+    const n = String(t.id).padStart(2, '0');
+    const body = renderFollowup(data, t, variant);
+    const label = `ติดตาม #${n} (${t.to})`;
+    if (!audit(data.subject, `${label} หัวเรื่อง`)) bad += 1;
+    if (!audit(body, label)) bad += 1;
+
+    const url =
+      'https://mail.google.com/mail/?view=cm&fs=1&tf=1' +
+      `&to=${encodeURIComponent(t.to)}` +
+      `&su=${encodeURIComponent(data.subject)}` +
+      `&body=${encodeURIComponent(body)}`;
+    const base = variant === 'b' ? `gmail-followup-${n}-b` : `gmail-followup-${n}`;
+    if (variant === 'b') {
+      /* ข้อความสั้นใช้ทางโทร/LINE ไม่มีช่องหัวเรื่อง — เก็บเป็น .txt ให้คัดลอก และเก็บลิงก์ไว้เผื่อส่งอีเมล */
+      fs.writeFileSync(path.join(outDir, `${base}.txt`), `${body}\n`, 'utf8');
+    }
+    fs.writeFileSync(path.join(outDir, `${base}.url`), url, 'utf8');
+    console.log(`${n}\t${t.to}\tครบกำหนด ${t.due}\t${variant === 'b' ? 'แบบ ข.' : 'แบบ ก.'}\t${url.length} bytes\toutbox/${base}.url`);
+  }
+  console.log(`\nสร้างแล้ว ${picked.length} ลิงก์ติดตาม (แบบ ${variant === 'b' ? 'ข.' : 'ก.'}) · ครบกำหนด ${data.dueDate} · ไม่ได้ส่งอีเมลเอง`);
+  return bad === 0 ? 0 : 1;
+}
+
+if (has('followup')) {
+  process.exit(runFollowup());
+}
+
+/* ---------- โหมดปกติ: 20 ฉบับแรก ---------- */
+const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'marketing/outreach-20-emails.json'), 'utf8'));
+const from = argNum('from', 1);
+const count = argNum('count', 5);
 
 const picked = data.emails.slice(from - 1, from - 1 + count);
 picked.forEach((e, i) => {
