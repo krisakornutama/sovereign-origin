@@ -28,6 +28,11 @@ jobs:
         working-directory: .
         run: node tools/order/sync-head.mjs --check
 
+      - name: Sale page guard (account/name/price vs pricing.json)
+        # กันหน้าขายที่ build แล้วมีเลขบัญชีอื่น/ชื่อบัญชีอื่น/ราคาเก่า — พิสูจน์ตัวเองก่อนว่าจับได้จริง
+        working-directory: .
+        run: node tools/order/sale-page-guard.mjs --self-test && node tools/order/sale-page-guard.mjs
+
       - name: Copy gate (Thai spelling/markup, no browser needed)
         run: node scripts/check-copy.mjs --self-test && node scripts/check-copy.mjs
 

@@ -47,6 +47,8 @@ node tools/order/fulfill.mjs \
 ```bash
 npm run pricing:head      # สร้าง head ของ buy.html (meta/og/twitter/JSON-LD) จาก pricing.json — ต้องรันหลังแก้ราคา
 npm run pricing:check     # ราคาบนเว็บตรงกับ pricing.json + ไม่มีเลขบัญชีอื่น
+npm run sale:guard:test   # พิสูจน์ว่าด่านหน้าขายจับ defect ได้จริง (mutate ในหน่วยความจำ)
+npm run sale:guard        # ด่านหลัก: เลขบัญชี/ชื่อบัญชี/ราคาบนหน้าขาย (รันใน CI ทุก push)
 npm run check:copy        # คำผิด/คำต้องห้ามทั้งเว็บ
 node tools/license/drill.mjs   # ซ้อมออกไลเซนส์ + ตรวจซ้ำ + fail-closed
 ```
