@@ -12,6 +12,7 @@
      node tools/outreach/gmail-urls.mjs --followup            # ทุกฉบับที่ครบกำหนดในไฟล์
      node tools/outreach/gmail-urls.mjs --followup --ids=10,12,14
      node tools/outreach/gmail-urls.mjs --followup --variant=b # ข้อความสั้น (โทร/LINE) → .txt
+     node tools/outreach/gmail-urls.mjs --followup --due=2026-12-04 # เฉพาะชุดที่ครบกำหนดวันนั้น
      node tools/outreach/gmail-urls.mjs --followup --check     # md §3.3 ตรงกับ JSON ไหม
 
    หมายเหตุ: ลิงก์ยาว ~7-8 KB — วางในเบราว์เซอร์ได้ แต่ถ้าโดนตัดให้ใช้วิธีคัดลอกเนื้อหาจากไฟล์ที่สร้างแทน */
@@ -88,11 +89,17 @@ function runFollowup() {
     console.error('✗ --variant รับได้แค่ a หรือ b');
     return 1;
   }
+  const dueArg = arg('due', '');
+  if (dueArg && !/^\d{4}-\d{2}-\d{2}$/.test(dueArg)) {
+    console.error(`✗ --due ต้องเป็น YYYY-MM-DD: ${dueArg}`);
+    return 1;
+  }
   const idsArg = arg('ids', '');
+  /* ไม่ระบุ --ids/--due = ชุดที่ครบกำหนดก่อน (data.dueDate) เท่านั้น ไม่เทรวมชุดที่ยังไม่ถึงกำหนด */
   const wanted = idsArg
     ? idsArg.split(',').map((s) => Number(s.trim())).filter(Boolean)
-    : data.targets.map((t) => t.id);
-  const picked = data.targets.filter((t) => wanted.includes(t.id));
+    : data.targets.filter((t) => t.due === (dueArg || data.dueDate)).map((t) => t.id);
+  const picked = data.targets.filter((t) => wanted.includes(t.id) && (!dueArg || t.due === dueArg));
   const missing = wanted.filter((id) => !picked.some((t) => t.id === id));
   if (missing.length) {
     console.error(`✗ ไม่พบเป้าหมายใน outreach-followup.json: ${missing.join(', ')}`);
@@ -120,7 +127,8 @@ function runFollowup() {
     fs.writeFileSync(path.join(outDir, `${base}.url`), url, 'utf8');
     console.log(`${n}\t${t.to}\tครบกำหนด ${t.due}\t${variant === 'b' ? 'แบบ ข.' : 'แบบ ก.'}\t${url.length} bytes\toutbox/${base}.url`);
   }
-  console.log(`\nสร้างแล้ว ${picked.length} ลิงก์ติดตาม (แบบ ${variant === 'b' ? 'ข.' : 'ก.'}) · ครบกำหนด ${data.dueDate} · ไม่ได้ส่งอีเมลเอง`);
+  const dues = [...new Set(picked.map((t) => t.due))].sort().join(', ') || '—';
+  console.log(`\nสร้างแล้ว ${picked.length} ลิงก์ติดตาม (แบบ ${variant === 'b' ? 'ข.' : 'ก.'}) · ครบกำหนด ${dues} · ไม่ได้ส่งอีเมลเอง`);
   return bad === 0 ? 0 : 1;
 }
 
