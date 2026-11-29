@@ -5,6 +5,8 @@
 
    โหมดปกติ (ฉบับแรก 20 ฉบับ):
      node tools/outreach/gmail-urls.mjs [--from=1] [--count=5]
+     node tools/outreach/gmail-urls.mjs --from=11 --count=1 --to=ccft.thai@gmail.com --name=gmail-11-ccft-thai
+       # ส่งซ้ำอีเมลที่ตีกลับไปยังที่อยู่อื่นที่ยืนยันจากหน้าเว็บ (--to ใช้ได้กับ --count=1 เท่านั้น)
 
    โหมดติดตามครั้งเดียว (§3.3 — ข้อความมาจาก marketing/outreach-followup.json):
      node tools/outreach/gmail-urls.mjs --followup            # ทุกฉบับที่ครบกำหนดในไฟล์
@@ -130,17 +132,42 @@ if (has('followup')) {
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'marketing/outreach-20-emails.json'), 'utf8'));
 const from = argNum('from', 1);
 const count = argNum('count', 5);
+const toOverride = arg('to', '');
+const nameOverride = arg('name', '');
+
+if ((toOverride || nameOverride) && count !== 1) {
+  console.error('✗ --to / --name ใช้ได้เฉพาะ --count=1 (หนึ่งที่อยู่ต่อหนึ่งไฟล์)');
+  process.exit(1);
+}
+if (toOverride && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toOverride)) {
+  console.error(`✗ --to ไม่ใช่อีเมลที่ถูกต้อง: ${toOverride}`);
+  process.exit(1);
+}
+if (nameOverride && !/^[a-z0-9][a-z0-9._-]*$/i.test(nameOverride)) {
+  console.error(`✗ --name ใช้ได้เฉพาะตัวอักษร/ตัวเลข/.-_ : ${nameOverride}`);
+  process.exit(1);
+}
 
 const picked = data.emails.slice(from - 1, from - 1 + count);
+let bad = 0;
 picked.forEach((e, i) => {
   const n = String(from + i).padStart(2, '0');
+  const to = toOverride || e.to;
+  const label = `#${n} (${to})`;
+  if (!audit(e.subject, `${label} หัวเรื่อง`)) bad += 1;
+  if (!audit(e.body, label)) bad += 1;
   const url =
     'https://mail.google.com/mail/?view=cm&fs=1&tf=1' +
-    `&to=${encodeURIComponent(e.to)}` +
+    `&to=${encodeURIComponent(to)}` +
     `&su=${encodeURIComponent(e.subject)}` +
     `&body=${encodeURIComponent(e.body)}`;
-  const file = path.join(outDir, `gmail-${n}.url`);
+  const file = path.join(outDir, `${nameOverride || `gmail-${n}`}.url`);
   fs.writeFileSync(file, url, 'utf8');
-  console.log(`${n}\t${e.to}\t${e.subject}\t${url.length} bytes\t${path.relative(ROOT, file)}`);
+  const links = (e.body.match(/https?:\/\/\S+/g) || []).length;
+  console.log(`${n}\t${to}${toOverride ? ' (แทนที่)' : ''}\t${e.subject}\t${url.length} bytes\t${e.body.length} ตัวอักษร\t${links} ลิงก์\t${path.relative(ROOT, file)}`);
 });
-console.log(`\nสร้างแล้ว ${picked.length}/${data.emails.length}`);
+if (bad) {
+  console.error(`\n✗ ตรวจไม่ผ่าน ${bad} จุด — อย่าเพิ่งส่ง`);
+  process.exit(1);
+}
+console.log(`\nสร้างแล้ว ${picked.length}/${data.emails.length} · ตรวจผ่าน (ไม่มีเลข 10 หลัก, ลิงก์ ≤1 เส้น)`);
