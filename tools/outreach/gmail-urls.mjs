@@ -160,7 +160,10 @@ const picked = data.emails.slice(from - 1, from - 1 + count);
 let bad = 0;
 picked.forEach((e, i) => {
   const n = String(from + i).padStart(2, '0');
-  const to = toOverride || e.to;
+  /* ถ้ามีรายการส่งซ้ำของฉบับนี้ใน outreach-20-emails.json ให้ใช้ที่อยู่ใหม่เป็นค่าเริ่มต้น
+     (ที่อยู่เดิมตีกลับ ⇒ ไม่ควรกลับไปส่งซ้ำ) — --to= ยังใช้เขียนทับได้ */
+  const resend = (data.resends || []).find((r) => r.resendOf === e.id);
+  const to = toOverride || (resend && resend.to) || e.to;
   const label = `#${n} (${to})`;
   if (!audit(e.subject, `${label} หัวเรื่อง`)) bad += 1;
   if (!audit(e.body, label)) bad += 1;
@@ -172,7 +175,8 @@ picked.forEach((e, i) => {
   const file = path.join(outDir, `${nameOverride || `gmail-${n}`}.url`);
   fs.writeFileSync(file, url, 'utf8');
   const links = (e.body.match(/https?:\/\/\S+/g) || []).length;
-  console.log(`${n}\t${to}${toOverride ? ' (แทนที่)' : ''}\t${e.subject}\t${url.length} bytes\t${e.body.length} ตัวอักษร\t${links} ลิงก์\t${path.relative(ROOT, file)}`);
+  const kind = toOverride ? ' (แทนที่)' : resend ? ' (ส่งซ้ำ)' : '';
+  console.log(`${n}\t${to}${kind}\t${e.subject}\t${url.length} bytes\t${e.body.length} ตัวอักษร\t${links} ลิงก์\t${path.relative(ROOT, file)}`);
 });
 if (bad) {
   console.error(`\n✗ ตรวจไม่ผ่าน ${bad} จุด — อย่าเพิ่งส่ง`);

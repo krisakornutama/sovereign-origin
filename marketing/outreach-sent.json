@@ -1,0 +1,28 @@
+{
+  "note": "บันทึกการส่งจริงทุกครั้ง (เครื่องอ่านได้) — ใช้คู่กับตาราง §5 ใน outreach-20.md · tools/outreach/outreach-mail.mjs ตรวจเพดานต่อวันจากไฟล์นี้ · เพิ่มแถวใหม่ทันทีหลังกดส่งสำเร็จหรือหลังได้รับข้อความตีกลับ",
+  "channel": "email",
+  "capFrom": "2026-11-30",
+  "capNote": "เพดาน 5 ฉบับ/วันบังคับใช้ตั้งแต่วันที่ใน capFrom — ก่อนหน้านั้น (29 พ.ย.) ส่งไปแล้ว 15 ฉบับก่อนมีกติกานี้ จึงบันทึกไว้เป็นประวัติแต่ไม่นำมานับ",
+  "entries": [
+    { "id": 1, "to": "saithong.tivanon@gmail.com", "at": "2026-11-29 02:10", "result": "sent" },
+    { "id": 2, "to": "kcrbuildingmaterial@gmail.com", "at": "2026-11-29 02:10", "result": "sent" },
+    { "id": 3, "to": "chokchaimatenial@gmail.com", "at": "2026-11-29 02:12", "result": "bounced", "note": "ไม่พบที่อยู่ — เปลี่ยนเป้าหมายเป็น stpmaterial.com" },
+    { "id": 4, "to": "kiatthavee@gmail.com", "at": "2026-11-29 02:11", "result": "sent" },
+    { "id": 5, "to": "ganokchitconcrete@gmail.com", "at": "2026-11-29 02:12", "result": "sent" },
+    { "id": 3, "to": "bumrungya@hotmail.com", "at": "2026-11-29 03:40", "result": "sent", "note": "ผู้รับใหม่ที่ยืนยันจาก stpmaterial.com" },
+    { "id": 6, "to": "ltiproduct@gmail.com", "at": "2026-11-29 03:42", "result": "sent" },
+    { "id": 7, "to": "thungthongdesign@gmail.com", "at": "2026-11-29 03:43", "result": "sent" },
+    { "id": 8, "to": "boonyaritskm@gmail.com", "at": "2026-11-29 03:43", "result": "sent" },
+    { "id": 9, "to": "sahatanapont@gmail.com", "at": "2026-11-29 03:43", "result": "sent" },
+    { "id": 10, "to": "acft@co-opthai.com", "at": "2026-11-29 03:52", "result": "sent" },
+    { "id": 11, "to": "info@ccft.co.th", "at": "2026-11-29 03:53", "result": "bounced", "note": "550 ไม่พบที่อยู่ — ฉบับใหม่ ccft.thai@gmail.com อยู่ใน resends" },
+    { "id": 12, "to": "natdental001@gmail.com", "at": "2026-11-29 03:54", "result": "sent" },
+    { "id": 13, "to": "contact@rassapoomclinic.com", "at": "2026-11-29 03:54", "result": "bounced", "note": "Address not found — ไปทางโทร/LINE แทน" },
+    { "id": 14, "to": "baanmairimnum@gmail.com", "at": "2026-11-29 03:55", "result": "sent" },
+    { "id": 15, "to": "sakuldeethaicuisine@gmail.com", "at": "2026-11-30 01:56", "result": "sent" },
+    { "id": 16, "to": "thungpho.tpw@gmail.com", "at": "2026-11-30 01:57", "result": "sent" },
+    { "id": 17, "to": "sainampeung2021@gmail.com", "at": "2026-11-30 02:02", "result": "sent" },
+    { "id": 18, "to": "rsbcenter@rsb.ac.th", "at": "2026-11-30 02:02", "result": "sent" },
+    { "id": 19, "to": "srd_school@hotmail.com", "at": "2026-11-30 02:03", "result": "sent" }
+  ]
+}

@@ -20,6 +20,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const SRC = path.join(ROOT, 'marketing', 'outreach-20-emails.json');
 const OUT = path.join(ROOT, 'marketing', 'outreach-20-emails.md');
 const VERIFIED = path.join(ROOT, 'marketing', 'outreach-20-verified.json');
+const SENT = path.join(ROOT, 'marketing', 'outreach-sent.json');
 const args = process.argv.slice(2);
 const RENDER = args.includes('--render');
 const AS_JSON = args.includes('--json');
@@ -30,6 +31,9 @@ const problems = [];
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const priceOk = new Set(['59', '199', '599']);
+/* วันที่ทั้งหมดในไฟล์นี้เป็นเวลาไทย (UTC+7) — ถ้าใช้ UTC ตรง ๆ ช่วง 00:00–07:00 น. ไทย
+   รายการที่เพิ่งส่งวันนี้จะถูกมองว่า "อยู่ในอนาคต" และเพดานต่อวันจะนับวันผิด */
+const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 function checkCommon(where, text) {
   if (typeof text !== 'string' || !text.trim()) { problems.push(`${where}: ว่าง`); return false; }
@@ -71,7 +75,7 @@ for (const [i, e] of emails.entries()) {
   }
   if (typeof e.sourceChecked !== 'string' || !ISO_DATE_RE.test(e.sourceChecked || '')) {
     problems.push(`${where}: ต้องมี sourceChecked เป็นวันที่ YYYY-MM-DD`);
-  } else if (e.sourceChecked > new Date().toISOString().slice(0, 10)) {
+  } else if (e.sourceChecked > today) {
     problems.push(`${where}: sourceChecked อยู่ในอนาคต (${e.sourceChecked})`);
   }
 
@@ -86,12 +90,89 @@ for (const [i, e] of emails.entries()) {
 checkCommon('followUp subject', data.followUp?.subject);
 checkCommon('followUp body', data.followUp?.body);
 
+/* ---------- รายการส่งซ้ำ (resends) — ฉบับที่ผู้รับเดิมตีกลับ แล้วส่งไปที่อยู่อื่นที่ยืนยันจากหน้าเว็บ ---------- */
+const resends = Array.isArray(data.resends) ? data.resends : [];
+const byId = new Map(emails.map((e) => [e.id, e]));
+const resendTos = new Set();
+for (const r of resends) {
+  const where = `ส่งซ้ำ #${r.id ?? '?'}`;
+  const origin = byId.get(r.resendOf);
+  if (!Number.isInteger(r.id)) problems.push(`${where}: ไม่มี id`);
+  if (!origin) problems.push(`${where}: resendOf ${r.resendOf} ไม่มีใน 20 ฉบับ`);
+  if (typeof r.to !== 'string' || !EMAIL_RE.test(r.to || '')) {
+    problems.push(`${where}: to ต้องเป็นอีเมลจริง (${r.to ?? 'ว่าง'})`);
+  } else if (seenTo.has(r.to.toLowerCase())) {
+    problems.push(`${where}: to ซ้ำกับรายการเดิม #${seenTo.get(r.to.toLowerCase())} — ห้ามส่งที่อยู่ที่ตีกลับ`);
+  } else if (resendTos.has(r.to.toLowerCase())) {
+    problems.push(`${where}: to ซ้ำกับรายการส่งซ้ำอื่น`);
+  } else {
+    resendTos.add(r.to.toLowerCase());
+  }
+  if (origin && r.bouncedTo !== origin.to) {
+    problems.push(`${where}: bouncedTo ต้องตรงกับผู้รับเดิมของ #${origin.id} (${origin.to})`);
+  }
+  if (typeof r.reason !== 'string' || !r.reason.trim()) problems.push(`${where}: ต้องระบุ reason`);
+  if (typeof r.sourceUrl !== 'string' || !/^https?:\/\/\S+$/.test(r.sourceUrl || '')) {
+    problems.push(`${where}: ต้องมี sourceUrl ของหน้าที่พิมพ์ที่อยู่ใหม่`);
+  } else {
+    try { new URL(r.sourceUrl); } catch { problems.push(`${where}: sourceUrl ไม่ใช่ URL ที่ใช้ได้ (${r.sourceUrl})`); }
+  }
+  if (!ISO_DATE_RE.test(r.sourceChecked || '')) problems.push(`${where}: ต้องมี sourceChecked เป็น YYYY-MM-DD`);
+  else if (r.sourceChecked > today) problems.push(`${where}: sourceChecked อยู่ในอนาคต (${r.sourceChecked})`);
+  /* เนื้อความของฉบับส่งซ้ำคือฉบับเดิม ⇒ ตรวจซ้ำด้วยกติกาเดียว (ลิงก์เดียว/ไม่มีเลขบัญชี/ราคา) */
+  if (origin && checkCommon(`${where} subject`, origin.subject) && checkCommon(`${where} body`, origin.body)) {
+    checkSingleLink(`${where} body`, origin.body);
+  }
+}
+
+/* ---------- บันทึกการส่งจริง + เพดานต่อวัน (marketing/outreach-sent.json) ---------- */
+let sent = { entries: [] };
+try {
+  sent = JSON.parse(fs.readFileSync(SENT, 'utf8'));
+} catch (err) {
+  problems.push(`อ่าน ${path.relative(ROOT, SENT)} ไม่ได้ (${err.code || err.message}) — เพดานต่อวันตรวจไม่ได้`);
+}
+const sentEntries = Array.isArray(sent.entries) ? sent.entries : [];
+if (!ISO_DATE_RE.test(sent.capFrom || '')) problems.push('outreach-sent.json: ต้องมี capFrom เป็น YYYY-MM-DD');
+for (const [i, s] of sentEntries.entries()) {
+  const where = `บันทึกส่ง #${s.id ?? i + 1} (${s.to ?? '?'})`;
+  if (!Number.isInteger(s.id) || !byId.has(s.id)) problems.push(`${where}: id ไม่มีใน 20 ฉบับ`);
+  if (typeof s.to !== 'string' || !EMAIL_RE.test(s.to || '')) problems.push(`${where}: to ไม่ใช่อีเมล`);
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(s.at || '')) problems.push(`${where}: at ต้องเป็น YYYY-MM-DD HH:MM`);
+  else if (s.at.slice(0, 10) > today) problems.push(`${where}: at อยู่ในอนาคต`);
+  if (!['sent', 'bounced'].includes(s.result)) problems.push(`${where}: result ต้องเป็น sent หรือ bounced`);
+}
+const max = Number(data.rules?.maxPerDay) || 5;
+const perDay = new Map();
+for (const s of sentEntries) {
+  const d = String(s.at || '').slice(0, 10);
+  if (!ISO_DATE_RE.test(d) || !sent.capFrom || d < sent.capFrom) continue;
+  perDay.set(d, (perDay.get(d) || 0) + 1);
+}
+for (const [d, n] of perDay) {
+  if (n > max) problems.push(`เพดานต่อวัน: ${d} ส่ง ${n} ฉบับ เกิน ${max}/วัน (ดู marketing/outreach-sent.json)`);
+}
+
+const sentPairs = new Set(sentEntries.map((s) => `${s.id}|${String(s.to || '').toLowerCase()}`));
+const pendingFirst = emails.filter((e) => !sentPairs.has(`${e.id}|${String(e.to || '').toLowerCase()}`));
+const pendingResends = resends.filter((r) => !sentPairs.has(`${r.resendOf}|${String(r.to || '').toLowerCase()}`));
+const sentToday = perDay.get(today) || 0;
+const remainingToday = Math.max(0, max - sentToday);
+const queue = [...pendingFirst.map((e) => `#${e.id}`), ...pendingResends.map((r) => `#${r.resendOf}→${r.to}`)];
+
 const ready = emails.filter((e) => EMAIL_RE.test(e.to || ''));
 const summary = {
   file: path.relative(ROOT, SRC),
   total: emails.length,
   readyToSend: ready.length,
   awaitingAddress: emails.length - ready.length,
+  resends: resends.length,
+  queue,
+  sentToday,
+  remainingToday,
+  maxPerDay: max,
+  capFrom: sent.capFrom || null,
+  bounced: sentEntries.filter((s) => s.result === 'bounced').length,
   problems,
 };
 
@@ -106,8 +187,10 @@ if (problems.length) {
 }
 
 if (!AS_JSON) {
-  console.log(`✓ outreach: ${emails.length} ฉบับผ่านกติกา · พร้อมส่ง ${ready.length} · รออีเมลปลายทาง ${emails.length - ready.length}`);
-  console.log('  ตรวจแล้ว: อีเมลปลายทางจริง+แหล่งที่มา+วันที่, ลิงก์เดียว/ฉบับ, ไม่มีเลขบัญชี, ราคา $59/$199/$599, ไม่มี placeholder');
+  console.log(`✓ outreach: ${emails.length} ฉบับ + ส่งซ้ำ ${resends.length} รายการ ผ่านกติกา · รออีเมลปลายทาง ${emails.length - ready.length}`);
+  console.log(`  คิวรอส่ง ${queue.length}: ฉบับแรก ${pendingFirst.length} (${pendingFirst.map((e) => `#${e.id}`).join(' ') || '—'}) · ส่งซ้ำ ${pendingResends.length} (${pendingResends.map((r) => `#${r.resendOf}→${r.to}`).join(' ') || '—'})`);
+  console.log(`  ส่งแล้ว ${sentEntries.filter((s) => s.result === 'sent').length} ครั้ง · ตีกลับ ${summary.bounced} · วันนี้ (${today}) ${sentToday}/${max} เหลือ ${remainingToday} · เพดานบังคับตั้งแต่ ${sent.capFrom}`);
+  console.log('  ตรวจแล้ว: อีเมลปลายทางจริง+แหล่งที่มา+วันที่, ลิงก์เดียว/ฉบับ, ไม่มีเลขบัญชี, ราคา $59/$199/$599, ไม่มี placeholder, เพดานต่อวัน, ที่อยู่ที่ตีกลับห้ามส่งซ้ำ');
 }
 
 if (RENDER) {
