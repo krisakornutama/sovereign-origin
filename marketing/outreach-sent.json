@@ -3,6 +3,13 @@
   "channel": "email",
   "capFrom": "2026-11-30",
   "capNote": "เพดาน 5 ฉบับ/วันบังคับใช้ตั้งแต่วันที่ใน capFrom — ก่อนหน้านั้น (29 พ.ย.) ส่งไปแล้ว 15 ฉบับก่อนมีกติกานี้ จึงบันทึกไว้เป็นประวัติแต่ไม่นำมานับ",
+  "exceptions": [
+    {
+      "date": "2026-11-30",
+      "max": 7,
+      "reason": "เจ้าของสั่งส่ง 2 ฉบับที่ค้างคิว (#20 โรงเรียนสา + #11 ฉบับส่งใหม่) ในวันเดียวกับชุดที่ 4 ที่ใช้เพดาน 5 ฉบับไปแล้ว — ระบุเป็นข้อยกเว้นครั้งเดียว ไม่ใช่ค่าเริ่มต้นของวันอื่น"
+    }
+  ],
   "entries": [
     { "id": 1, "to": "saithong.tivanon@gmail.com", "at": "2026-11-29 02:10", "result": "sent" },
     { "id": 2, "to": "kcrbuildingmaterial@gmail.com", "at": "2026-11-29 02:10", "result": "sent" },
@@ -23,6 +30,8 @@
     { "id": 16, "to": "thungpho.tpw@gmail.com", "at": "2026-11-30 01:57", "result": "sent" },
     { "id": 17, "to": "sainampeung2021@gmail.com", "at": "2026-11-30 02:02", "result": "sent" },
     { "id": 18, "to": "rsbcenter@rsb.ac.th", "at": "2026-11-30 02:02", "result": "sent" },
-    { "id": 19, "to": "srd_school@hotmail.com", "at": "2026-11-30 02:03", "result": "sent" }
+    { "id": 19, "to": "srd_school@hotmail.com", "at": "2026-11-30 02:03", "result": "sent" },
+    { "id": 20, "to": "schoolnansa@gmail.com", "at": "2026-11-30 03:15", "result": "sent" },
+    { "id": 11, "to": "ccft.thai@gmail.com", "at": "2026-11-30 03:16", "result": "sent", "note": "ฉบับส่งใหม่แทน info@ccft.co.th ที่ตีกลับ" }
   ]
 }

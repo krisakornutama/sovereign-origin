@@ -149,15 +149,30 @@ for (const s of sentEntries) {
   if (!ISO_DATE_RE.test(d) || !sent.capFrom || d < sent.capFrom) continue;
   perDay.set(d, (perDay.get(d) || 0) + 1);
 }
+/* ข้อยกเว้นที่ระบุวันชัดเจน (ไม่ใช่การปิดด่าน): ต้องมี reason และ max อยู่ในช่วงที่ยอมรับได้
+   ⇒ ยังฟ้องถ้าเกินข้อยกเว้น และวันอื่นทุกวันยังบังคับเพดานปกติ */
+const exByDate = new Map((Array.isArray(sent.exceptions) ? sent.exceptions : []).map((e) => [e.date, e]));
+const warnings = [];
 for (const [d, n] of perDay) {
-  if (n > max) problems.push(`เพดานต่อวัน: ${d} ส่ง ${n} ฉบับ เกิน ${max}/วัน (ดู marketing/outreach-sent.json)`);
+  const ex = exByDate.get(d);
+  if (!ex) {
+    if (n > max) problems.push(`เพดานต่อวัน: ${d} ส่ง ${n} ฉบับ เกิน ${max}/วัน (ดู marketing/outreach-sent.json)`);
+    continue;
+  }
+  const limit = Number(ex.max);
+  if (!ISO_DATE_RE.test(ex.date || '')) problems.push(`ข้อยกเว้นเพดาน: date ไม่ใช่วันที่ (${ex.date})`);
+  if (!Number.isInteger(limit) || limit < max || limit > 10) problems.push(`ข้อยกเว้นเพดาน ${d}: max ต้องเป็นจำนวนเต็ม ${max}–10`);
+  if (typeof ex.reason !== 'string' || ex.reason.trim().length < 20) problems.push(`ข้อยกเว้นเพดาน ${d}: ต้องมี reason ที่อธิบายเหตุผลจริง`);
+  if (Number.isInteger(limit) && n > limit) problems.push(`เพดานต่อวัน: ${d} ส่ง ${n} ฉบับ เกินข้อยกเว้น ${limit} (ดู marketing/outreach-sent.json)`);
+  warnings.push(`${d} ใช้เพดานขยาย ${n}/${limit} — ${ex.reason}`);
 }
 
 const sentPairs = new Set(sentEntries.map((s) => `${s.id}|${String(s.to || '').toLowerCase()}`));
 const pendingFirst = emails.filter((e) => !sentPairs.has(`${e.id}|${String(e.to || '').toLowerCase()}`));
 const pendingResends = resends.filter((r) => !sentPairs.has(`${r.resendOf}|${String(r.to || '').toLowerCase()}`));
 const sentToday = perDay.get(today) || 0;
-const remainingToday = Math.max(0, max - sentToday);
+const limitToday = exByDate.has(today) ? Number(exByDate.get(today).max) : max;
+const remainingToday = Math.max(0, limitToday - sentToday);
 const queue = [...pendingFirst.map((e) => `#${e.id}`), ...pendingResends.map((r) => `#${r.resendOf}→${r.to}`)];
 
 const ready = emails.filter((e) => EMAIL_RE.test(e.to || ''));
@@ -189,7 +204,8 @@ if (problems.length) {
 if (!AS_JSON) {
   console.log(`✓ outreach: ${emails.length} ฉบับ + ส่งซ้ำ ${resends.length} รายการ ผ่านกติกา · รออีเมลปลายทาง ${emails.length - ready.length}`);
   console.log(`  คิวรอส่ง ${queue.length}: ฉบับแรก ${pendingFirst.length} (${pendingFirst.map((e) => `#${e.id}`).join(' ') || '—'}) · ส่งซ้ำ ${pendingResends.length} (${pendingResends.map((r) => `#${r.resendOf}→${r.to}`).join(' ') || '—'})`);
-  console.log(`  ส่งแล้ว ${sentEntries.filter((s) => s.result === 'sent').length} ครั้ง · ตีกลับ ${summary.bounced} · วันนี้ (${today}) ${sentToday}/${max} เหลือ ${remainingToday} · เพดานบังคับตั้งแต่ ${sent.capFrom}`);
+  console.log(`  ส่งแล้ว ${sentEntries.filter((s) => s.result === 'sent').length} ครั้ง · ตีกลับ ${summary.bounced} · วันนี้ (${today}) ${sentToday}/${limitToday} เหลือ ${remainingToday} · เพดานปกติ ${max}/วัน ตั้งแต่ ${sent.capFrom}`);
+  for (const w of warnings) console.warn(`  ⚠ ${w}`);
   console.log('  ตรวจแล้ว: อีเมลปลายทางจริง+แหล่งที่มา+วันที่, ลิงก์เดียว/ฉบับ, ไม่มีเลขบัญชี, ราคา $59/$199/$599, ไม่มี placeholder, เพดานต่อวัน, ที่อยู่ที่ตีกลับห้ามส่งซ้ำ');
 }
 
