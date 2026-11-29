@@ -8,6 +8,7 @@
 
 | ไฟล์ | ใช้เมื่อ |
 |---|---|
+| `OWNER-CHECKLIST.md` | **เริ่มที่นี่** — 4 งานที่เจ้าของต้องกดเอง (Reddit appeal · GSC · LinkedIn/Facebook · Gumroad EARLY20) พร้อมลิงก์ตรงและเวลาแต่ละข้อ |
 | `facebook-posts.md` | โพสต์ Facebook (§1 ร้านค้า · §2 นักพัฒนา · §3 Marketplace) · คอมเมนต์แรก §4 · สคริปต์ตอบ §5 · กติกากลุ่ม §6 · §8 Reddit ไทย r/thaithai · §9 ข้อความอุทธรณ์ถึง mod |
 | `../marketing-en/gumroad-posts.md` | โพสต์อังกฤษ: Reddit r/selfhosted (§1/§2/§2b megathread) · Hacker News §3 · X §4/§4b · LinkedIn §5 · Indie Hackers §6 |
 | `../marketing-en/marketplace-listing.md` | ข้อความร้านสำรอง itch.io / Payhip (ยังไม่ได้สมัคร) |
