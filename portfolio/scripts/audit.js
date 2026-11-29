@@ -41,7 +41,10 @@ for (const page of pages) {
     } else if (/^(https?:)?\/\//.test(raw)) {
       external.add(raw);
     } else if (!/^(mailto:|data:|tel:)/.test(raw)) {
-      const [t, a] = raw.split('#');
+      /* query string ไม่ใช่ส่วนของชื่อไฟล์ (เช่น order.html?tier=pro#tiers) — ตัดทิ้งก่อนตรวจ
+         แต่ยังเทียบ anchor จาก # จริง ๆ เพราะเบราว์เซอร์กระโดดไปที่ id นั้นหลังโหลด */
+      const [pathAndQuery, a] = raw.split('#');
+      const t = pathAndQuery.split('?')[0];
       linkRows.push({ from: page, raw, target: t, anchor: a || null });
     }
   }
