@@ -90,9 +90,41 @@ for (const [i, e] of emails.entries()) {
 checkCommon('followUp subject', data.followUp?.subject);
 checkCommon('followUp body', data.followUp?.body);
 
+/* ---------- ชุดที่ 2 (ids 101–120) — คนละกลุ่มเป้าหมาย แต่กติกาเดียวกัน ----------
+   ไฟล์แยกเพื่อไม่ให้กติกา "20 ฉบับเรียง 1..20" ของชุดแรกอ่อนลง */
+const SRC2 = path.join(ROOT, 'marketing', 'outreach-emails-batch2.json');
+let batch2 = [];
+try {
+  const d2 = JSON.parse(fs.readFileSync(SRC2, 'utf8'));
+  batch2 = Array.isArray(d2.emails) ? d2.emails : [];
+} catch { /* ยังไม่มีชุดที่ 2 = ปกติ */ }
+const seenBatch2To = new Set();
+for (const [i, e] of batch2.entries()) {
+  const where = `ชุด2 #${e.id ?? i + 1}`;
+  if (!Number.isInteger(e.id) || e.id < 101) problems.push(`${where}: id ต้องเป็นจำนวนเต็มตั้งแต่ 101`);
+  if (seenIds.has(e.id)) problems.push(`${where}: id ซ้ำกับชุดแรก`);
+  seenIds.add(e.id);
+  if (!e.segment || !e.target || !e.name) problems.push(`${where}: ต้องมี name, segment และ target`);
+  if (typeof e.to !== 'string' || !EMAIL_RE.test(e.to || '')) problems.push(`${where}: to ต้องเป็นอีเมลจริง (${e.to ?? 'ว่าง'})`);
+  else if (seenTo.has(e.to.toLowerCase())) problems.push(`${where}: to ซ้ำกับ #${seenTo.get(e.to.toLowerCase())}`);
+  else if (seenBatch2To.has(e.to.toLowerCase())) problems.push(`${where}: to ซ้ำในชุดที่ 2`);
+  else { seenBatch2To.add(e.to.toLowerCase()); seenTo.set(e.to.toLowerCase(), e.id); }
+  if (typeof e.sourceUrl !== 'string' || !/^https?:\/\/\S+$/.test(e.sourceUrl || '')) {
+    problems.push(`${where}: ต้องมี sourceUrl ของหน้าที่พิมพ์อีเมล`);
+  }
+  if (!ISO_DATE_RE.test(e.sourceChecked || '')) problems.push(`${where}: sourceChecked ต้องเป็น YYYY-MM-DD`);
+  else if (e.sourceChecked > today) problems.push(`${where}: sourceChecked อยู่ในอนาคต`);
+  if (typeof e.subject !== 'string' || !e.subject.trim()) problems.push(`${where}: ไม่มีหัวเรื่อง`);
+  else if (e.subject.length > 120) problems.push(`${where}: หัวเรื่องยาวเกิน 120 ตัวอักษร`);
+  if (checkCommon(`${where} subject`, e.subject) && typeof e.body === 'string') {
+    if (checkCommon(`${where} body`, e.body)) checkSingleLink(`${where} body`, e.body);
+  }
+  if (typeof e.body === 'string' && e.body.length < 250) problems.push(`${where}: เนื้อหาสั้นผิดปกติ (${e.body.length})`);
+}
+
 /* ---------- รายการส่งซ้ำ (resends) — ฉบับที่ผู้รับเดิมตีกลับ แล้วส่งไปที่อยู่อื่นที่ยืนยันจากหน้าเว็บ ---------- */
 const resends = Array.isArray(data.resends) ? data.resends : [];
-const byId = new Map(emails.map((e) => [e.id, e]));
+const byId = new Map([...emails, ...batch2].map((e) => [e.id, e]));
 const resendTos = new Set();
 for (const r of resends) {
   const where = `ส่งซ้ำ #${r.id ?? '?'}`;
@@ -173,12 +205,18 @@ const pendingResends = resends.filter((r) => !sentPairs.has(`${r.resendOf}|${Str
 const sentToday = perDay.get(today) || 0;
 const limitToday = exByDate.has(today) ? Number(exByDate.get(today).max) : max;
 const remainingToday = Math.max(0, limitToday - sentToday);
-const queue = [...pendingFirst.map((e) => `#${e.id}`), ...pendingResends.map((r) => `#${r.resendOf}→${r.to}`)];
+const pendingBatch2 = batch2.filter((e) => !sentPairs.has(`${e.id}|${String(e.to || '').toLowerCase()}`));
+const queue = [
+  ...pendingFirst.map((e) => `#${e.id}`),
+  ...pendingResends.map((r) => `#${r.resendOf}→${r.to}`),
+  ...pendingBatch2.map((e) => `#${e.id}`),
+];
 
 const ready = emails.filter((e) => EMAIL_RE.test(e.to || ''));
 const summary = {
   file: path.relative(ROOT, SRC),
-  total: emails.length,
+  total: emails.length + batch2.length,
+  batch2: batch2.length,
   readyToSend: ready.length,
   awaitingAddress: emails.length - ready.length,
   resends: resends.length,
@@ -202,7 +240,7 @@ if (problems.length) {
 }
 
 if (!AS_JSON) {
-  console.log(`✓ outreach: ${emails.length} ฉบับ + ส่งซ้ำ ${resends.length} รายการ ผ่านกติกา · รออีเมลปลายทาง ${emails.length - ready.length}`);
+  console.log(`✓ outreach: ${emails.length} ฉบับ + ชุดที่ 2 ${batch2.length} ฉบับ + ส่งซ้ำ ${resends.length} รายการ ผ่านกติกา · รออีเมลปลายทาง ${emails.length - ready.length}`);
   console.log(`  คิวรอส่ง ${queue.length}: ฉบับแรก ${pendingFirst.length} (${pendingFirst.map((e) => `#${e.id}`).join(' ') || '—'}) · ส่งซ้ำ ${pendingResends.length} (${pendingResends.map((r) => `#${r.resendOf}→${r.to}`).join(' ') || '—'})`);
   console.log(`  ส่งแล้ว ${sentEntries.filter((s) => s.result === 'sent').length} ครั้ง · ตีกลับ ${summary.bounced} · วันนี้ (${today}) ${sentToday}/${limitToday} เหลือ ${remainingToday} · เพดานปกติ ${max}/วัน ตั้งแต่ ${sent.capFrom}`);
   for (const w of warnings) console.warn(`  ⚠ ${w}`);

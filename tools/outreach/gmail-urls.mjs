@@ -146,10 +146,13 @@ if (has('followup')) {
   process.exit(runFollowup());
 }
 
-/* ---------- โหมดปกติ: 20 ฉบับแรก ---------- */
-const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'marketing/outreach-20-emails.json'), 'utf8'));
+/* ---------- โหมดปกติ: ชุดอีเมล (ค่าเริ่มต้น = 20 ฉบับแรก) ----------
+   --file=marketing/outreach-emails-batch2.json ใช้กับชุดที่ 2 (id 101–120) */
+const srcFile = arg('file', 'marketing/outreach-20-emails.json');
+const data = JSON.parse(fs.readFileSync(path.join(ROOT, srcFile), 'utf8'));
 const from = argNum('from', 1);
 const count = argNum('count', 5);
+const tag = data.batch ? `b${data.batch}-` : '';
 const toOverride = arg('to', '');
 const nameOverride = arg('name', '');
 
@@ -169,7 +172,7 @@ if (nameOverride && !/^[a-z0-9][a-z0-9._-]*$/i.test(nameOverride)) {
 const picked = data.emails.slice(from - 1, from - 1 + count);
 let bad = 0;
 picked.forEach((e, i) => {
-  const n = String(from + i).padStart(2, '0');
+  const n = String(data.batch ? e.id : from + i).padStart(2, '0');
   /* ถ้ามีรายการส่งซ้ำของฉบับนี้ใน outreach-20-emails.json ให้ใช้ที่อยู่ใหม่เป็นค่าเริ่มต้น
      (ที่อยู่เดิมตีกลับ ⇒ ไม่ควรกลับไปส่งซ้ำ) — --to= ยังใช้เขียนทับได้ */
   const resend = (data.resends || []).find((r) => r.resendOf === e.id);
@@ -182,7 +185,7 @@ picked.forEach((e, i) => {
     `&to=${encodeURIComponent(to)}` +
     `&su=${encodeURIComponent(e.subject)}` +
     `&body=${encodeURIComponent(e.body)}`;
-  const file = path.join(outDir, `${nameOverride || `gmail-${n}`}.url`);
+  const file = path.join(outDir, `${nameOverride || `gmail-${tag}${n}`}.url`);
   fs.writeFileSync(file, url, 'utf8');
   const links = (e.body.match(/https?:\/\/\S+/g) || []).length;
   const kind = toOverride ? ' (แทนที่)' : resend ? ' (ส่งซ้ำ)' : '';
