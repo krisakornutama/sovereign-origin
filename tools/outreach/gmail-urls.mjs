@@ -109,26 +109,36 @@ function runFollowup() {
   let bad = 0;
   for (const t of picked) {
     const n = String(t.id).padStart(2, '0');
-    const body = renderFollowup(data, t, variant);
-    const label = `ติดตาม #${n} (${t.to})`;
+    /* variant ในไฟล์ชนะ CLI: รายที่ไม่มีอีเมลที่ใช้ได้ (เช่น #13) ต้องเป็นข้อความสั้นเสมอ
+       ไม่ให้เผลอสร้างลิงก์อีเมลไปหาที่อยู่ที่ตีกลับ */
+    const v = t.variant === 'b' ? 'b' : variant;
+    const body = renderFollowup(data, t, v);
+    const label = `ติดตาม #${n} (${t.to || t.phone || 'ไม่มีช่องทางอีเมล'})`;
     if (!audit(data.subject, `${label} หัวเรื่อง`)) bad += 1;
     if (!audit(body, label)) bad += 1;
+
+    const base = v === 'b' ? `gmail-followup-${n}-b` : `gmail-followup-${n}`;
+    if (!t.to) {
+      /* ไม่มีที่อยู่ ⇒ เก็บเฉพาะข้อความให้คัดลอกไปวางใน LINE/Messenger · ห้ามสร้างลิงก์อีเมล */
+      fs.writeFileSync(path.join(outDir, `${base}.txt`), `${body}\n`, 'utf8');
+      console.log(`${n}\tโทร/LINE ${t.phone || ''}\tครบกำหนด ${t.due}\tแบบ ข.\t${body.length} ตัวอักษร\toutbox/${base}.txt (ไม่มีลิงก์อีเมล)`);
+      continue;
+    }
 
     const url =
       'https://mail.google.com/mail/?view=cm&fs=1&tf=1' +
       `&to=${encodeURIComponent(t.to)}` +
       `&su=${encodeURIComponent(data.subject)}` +
       `&body=${encodeURIComponent(body)}`;
-    const base = variant === 'b' ? `gmail-followup-${n}-b` : `gmail-followup-${n}`;
-    if (variant === 'b') {
+    if (v === 'b') {
       /* ข้อความสั้นใช้ทางโทร/LINE ไม่มีช่องหัวเรื่อง — เก็บเป็น .txt ให้คัดลอก และเก็บลิงก์ไว้เผื่อส่งอีเมล */
       fs.writeFileSync(path.join(outDir, `${base}.txt`), `${body}\n`, 'utf8');
     }
     fs.writeFileSync(path.join(outDir, `${base}.url`), url, 'utf8');
-    console.log(`${n}\t${t.to}\tครบกำหนด ${t.due}\t${variant === 'b' ? 'แบบ ข.' : 'แบบ ก.'}\t${url.length} bytes\toutbox/${base}.url`);
+    console.log(`${n}\t${t.to}\tครบกำหนด ${t.due}\t${v === 'b' ? 'แบบ ข.' : 'แบบ ก.'}\t${url.length} bytes\toutbox/${base}.url`);
   }
   const dues = [...new Set(picked.map((t) => t.due))].sort().join(', ') || '—';
-  console.log(`\nสร้างแล้ว ${picked.length} ลิงก์ติดตาม (แบบ ${variant === 'b' ? 'ข.' : 'ก.'}) · ครบกำหนด ${dues} · ไม่ได้ส่งอีเมลเอง`);
+  console.log(`\nสร้างแล้ว ${picked.length} รายการติดตาม · ครบกำหนด ${dues} · ไม่ได้ส่งเอง`);
   return bad === 0 ? 0 : 1;
 }
 
