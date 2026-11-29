@@ -8,7 +8,7 @@
 1. เปิด <https://sovereignoriginshop.dpdns.org/order.html>
 2. เลือกแพ็กเกจ → หน้าเว็บสร้าง **เลขที่คำสั่งซื้อ** `SO-YYMMDD-XXXX` และยอดโอน (ใช้ `EARLY20` ได้ถึง 5 ธ.ค. 2026)
 3. โอนเข้าบัญชีกรุงไทย 4440626505 พร้อมใส่เลขที่ในหมายเหตุ
-4. กดปุ่ม "เปิดอีเมลพร้อมรายละเอียด" → ส่งสลิปมาที่ owenhoper3@gmail.com
+4. กดปุ่ม "เปิดอีเมลพร้อมรายละเอียด" → ส่งสลิปมาที่ oweenhoper@gmail.com
 
 หน่วยงานที่ต้องใช้ใบเสนอราคา/ใบสั่งซื้อ → <https://sovereignoriginshop.dpdns.org/procurement.html>
 

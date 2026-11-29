@@ -28,7 +28,7 @@ const enc = (s) => `=?UTF-8?B?${Buffer.from(s, 'utf8').toString('base64')}?=`;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'target';
 /* ชื่อธุรกิจส่วนใหญ่เป็นไทย → ใช้ local part ของอีเมลปลายทางเป็นชื่อไฟล์ (อ่านง่าย เรียงลำดับได้) */
 const fileSlug = (e) => slug(String(e.to).split('@')[0]).slice(0, 32) || 'target';
-const domain = process.env.OUTREACH_FROM || 'owenhoper3@gmail.com';
+const domain = process.env.OUTREACH_FROM || 'oweenhoper@gmail.com';
 const stamp = new Date().toISOString().slice(0, 10);
 
 const files = [];

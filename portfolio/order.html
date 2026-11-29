@@ -158,7 +158,7 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
     <p class="note" style="margin-top:12px">กดปุ่มด้านล่างเพื่อเปิดอีเมลที่กรอกรายละเอียดครบแล้ว (แนบสลิปในอีเมลนั้น)
       — ถ้าใช้เว็บเมล ระบบจะเปิดหน้าเขียนจดหมายใหม่พร้อมข้อความเดียวกัน</p>
     <button class="cta cta-primary" type="button" id="send">เปิดอีเมลพร้อมรายละเอียด + เลขที่คำสั่งซื้อ</button>
-    <p class="small">ผู้รับ: owenhoper3@gmail.com · ถ้าอยากวางในแชทแทน กดคัดลอกข้อความด้านล่าง</p>
+    <p class="small">ผู้รับ: oweenhoper@gmail.com · ถ้าอยากวางในแชทแทน กดคัดลอกข้อความด้านล่าง</p>
     <div id="summary" aria-live="polite">—</div>
     <button class="copy" type="button" id="copy-summary">คัดลอกข้อความสั่งซื้อ</button>
   </div>
@@ -300,8 +300,8 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
     var subject = '[' + ref + '] โอนแล้ว — ' + PRICES[tier].name + ' ' + fmt(p.pay);
     var body = 'สวัสดีครับ ผมโอนเงินเรียบร้อยแล้ว\n\n' + summaryText() +
       '\n\n(แนบสลิปในอีเมลนี้)\n\nขอไฟล์ติดตั้งและไลเซนส์ตามรายละเอียดข้างบนครับ';
-    window.location.href = 'mailto:owenhoper3@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    summaryEl.textContent = summaryText() + '\n\n— ถ้าหน้าอีเมลไม่เปิด ให้คัดลอกข้อความนี้แล้วส่งไปที่ owenhoper3@gmail.com';
+    window.location.href = 'mailto:oweenhoper@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    summaryEl.textContent = summaryText() + '\n\n— ถ้าหน้าอีเมลไม่เปิด ให้คัดลอกข้อความนี้แล้วส่งไปที่ oweenhoper@gmail.com';
   });
 
   refresh();

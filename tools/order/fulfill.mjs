@@ -30,7 +30,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SELL = path.join(ROOT, 'tools', 'license', 'sell.mjs');
 const PRICING_PATH = path.join(ROOT, 'portfolio', 'pricing.json');
 const PUBLIC_KEY = path.join(ROOT, 'portfolio', 'license-pub.txt');
-const SELLER_EMAIL = 'owenhoper3@gmail.com';
+const SELLER_EMAIL = 'oweenhoper@gmail.com';
 const SELLER_NAME = 'กฤษกรณ์ อุตมะ (Krisakorn Utama)';
 
 function parseArgs(argv) {
