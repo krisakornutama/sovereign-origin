@@ -1,17 +1,32 @@
-# เช็กลิสต์เจ้าของ — 4 งานที่เหลือ (~20 นาที)
+# เช็กลิสต์เจ้าของ — 6 งานที่เหลือ (~21 นาที)
 
 > อัปเดต 29 พ.ย. 2026 · ทุกข้อต้องล็อกอินบัญชีคุณเอง (ตัวช่วย AI ทำแทนไม่ได้เพราะติด captcha / เป็นเจ้าของบัญชี)
 > ทำตามลำดับ 1→4 ได้เลย แต่ละข้อมี "เสร็จเมื่อไหร่" ให้ติ๊ก · ไม่ต้องอ่านไฟล์อื่น ยกเว้นช่องที่ระบุ
 
-**รวมเวลา: ~20 นาที** · ทุกข้อฟรี · ห้ามใส่เลขบัญชีในโพสต์สาธารณะ (อยู่บนหน้า buy.html เท่านั้น)
+**รวมเวลา: ~21 นาที** — ข้อ 0 ด่วนสุด (หน้า Gumroad ยังชี้ที่อยู่อีเมลที่ไม่มีจริง) · ทุกข้อฟรี · ห้ามใส่เลขบัญชีในโพสต์สาธารณะ (อยู่บนหน้า buy.html เท่านั้น)
 
 | # | งาน | เวลา | ลิงก์ตรง |
 |---|---|---|---|
+| 0 | แก้อีเมลรับสลิปในหน้า Gumroad (ยังเป็นที่อยู่ที่ไม่มีจริง) | 1 นาที | <https://gumroad.com/products> |
 | 1 | กด Submit อุทธรณ์ Reddit | 2 นาที | <https://www.reddit.com/appeal/> |
 | 2 | ยืนยันโดเมน + ส่ง sitemap ใน Google Search Console | 6 นาที | <https://search.google.com/search-console> |
 | 3 | โพสต์ LinkedIn 1 ครั้ง | 3 นาที | <https://www.linkedin.com/feed/> |
 | 4 | โพสต์ Facebook 2 กลุ่ม | 5 นาที | <https://www.facebook.com/> |
 | 5 | สร้างโค้ด EARLY20 ใน Gumroad | 4 นาที | <https://gumroad.com/products> → Checkout → Discounts |
+
+---
+
+## 0. Gumroad — แก้อีเมลรับสลิปให้เป็น `oweenhoper@gmail.com` (1 นาที) ★ สำคัญสุด
+
+**ทำไม:** หน้า listing ที่ publish อยู่ตอนนี้ยังบอกให้คนไทยที่เลือกโอนตรง "email the slip to owenhoper3@gmail.com" — แต่กล่อง Gmail จริงของบัญชีนี้ (Settings → Accounts → Send mail as) มีแค่ `oweenhoper@gmail.com` และไม่มี alias `owenhoper3` เลย ⇒ คนที่โอนเงินแล้วส่งสลิปไปที่อยู่นั้นจะไม่ได้คำตอบ = เงินเข้าบัญชีแต่ไม่ได้ของ
+**เว็บทุกหน้าถูกแก้เป็น `oweenhoper@gmail.com` แล้ว (commit `554ffb9`) เหลือแค่ข้อความใน Gumroad ที่แก้ได้จากหลังร้านเท่านั้น** เพราะ Gumroad ไม่มี API ให้แก้คำอธิบายสินค้า
+
+1. เปิด <https://gumroad.com/products> → คลิกสินค้า **Sovereign OS — self-hosted operations suite (one-time license)** → **Edit**
+2. ในช่อง **Description** กด Ctrl+F หา `owenhoper3` แล้วแก้เป็น `oweenhoper@gmail.com` (มี 1 จุด ในย่อหน้า Thai bank transfer)
+3. **Save** → เปิด `https://oweenhoper.gumroad.com/l/sovereign-os` ในหน้าต่างไม่ระบุตัวตน → Ctrl+F `owenhoper3` ต้อง **0 ผล**
+
+**เสร็จเมื่อ:** ค้นในหน้า listing แล้วไม่เจอ `owenhoper3` อีก
+**ทางเลือก:** ถ้าอยากใช้ `owenhoper3` จริง ๆ ต้องสร้าง/ล็อกอินกล่องนั้นก่อน แล้วเพิ่มเป็น alias ใน Gmail (Settings → Accounts → Add another email address) — แต่ถ้าไม่ได้ใช้กล่องนั้นอยู่แล้ว ให้แก้ข้อความแทน
 
 ---
 
@@ -104,6 +119,7 @@
 
 | # | งาน | วันที่ทำ | ผล / ลิงก์ที่ได้ |
 |---|---|---|---|
+| 0 | Gumroad แก้อีเมลรับสลิป | | |
 | 1 | Reddit appeal Submit | | |
 | 2 | GSC ยืนยัน + sitemap + index 2 หน้า | | |
 | 3 | LinkedIn โพสต์ | | |
