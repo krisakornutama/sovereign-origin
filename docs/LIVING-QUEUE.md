@@ -758,3 +758,12 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   - **ผลรันอื่น ๆ:** `--followup --check` ✓ · `--followup` = 4 รายการ (3 อีเมล + 1 .txt) · `--followup --due=2026-12-04` ยังได้ 7 รายการตามเดิม (ไม่ปนชุด)
   - ตรวจบนเครื่อง: `npm run outreach:check` ✓ · `npm run check:copy` PASS
   **ข้อจำกัด:** ยังไม่ส่ง (ครบกำหนด 3 ธ.ค.) · `.txt` ของ #13 ต้องคัดลอกไปวางใน LINE/Messenger เอง (ไม่มี API) · เบอร์ที่ใช้คือเบอร์บนหน้าเว็บคลินิก (061-691-4463 / 094-427-2644 / 096-949-7899) ไม่ใช่การเดา · ยอดขายยัง 0 ⇒ `SEAL-009` เปิด
+- 2026-11-30 — `SEAL-040`: **รวมงานที่ต้องเจ้าของกดเองเป็นเช็กลิสต์ไฟล์เดียว `marketing/OWNER-CHECKLIST.md` (5 ข้อ ~20 นาที)**
+  บริบท: ขั้นตอนที่ติดอยู่ (Reddit appeal · GSC · LinkedIn · Facebook · Gumroad EARLY20) กระจายอยู่ใน 5 ไฟล์ (facebook-posts §1/§3/§5/§8, seal-launch §1/§7, gumroad-early20, google-search-console-guide, LIVING-QUEUE) ⇒ เจ้าของต้องไล่อ่านก่อนลงมือทุกครั้ง
+  - **ไฟล์ใหม่:** ลิงก์ตรงทุกข้อ (reddit.com/appeal · search.google.com/search-console · linkedin.com/feed · facebook.com · gumroad.com/products) + เวลาต่อข้อ + "เสร็จเมื่อไหร่" + ตารางบันทึกผล 5 แถว · มีข้อความอุทธรณ์พร้อมวาง **208 ตัวอักษร (≤250)** · มีตารางรวมเวลา (~20 นาที)
+  - **แก้ความล้าสมัยที่เจอตอนเขียน:** คู่มือ GSC เดิม (`docs/google-search-console-guide.md`) อ้าง `krisakornutama.github.io/project-sovereign/` ⇒ เช็กลิสต์ใช้ `https://sovereignoriginshop.dpdns.org/` และเลือก **URL prefix + แท็ก HTML** (ไม่ใช่ Domain property ซึ่งต้องแก้ DNS ที่ dpdns.org)
+  - **ยืนยันแท็กยืนยันบนเว็บจริง:** `curl https://sovereignoriginshop.dpdns.org/` เจอ `content="Nt1Yi4plbBTHeuIL0kRafy28UO8J7Z_WYRsOwZBb2wo"` ⇒ เจ้าของกด Verify ได้ทันทีถ้า Google ให้ค่าเดียวกัน · sitemap บนเว็บ `200` 4,075 B (24 URL)
+  - **ตรวจลิงก์ขายก่อนเขียน:** buy.html `200` 23,499 B · order.html `200` 23,763 B · sitemap.xml `200` · Gumroad `200` 34,699 B
+  - **ดัชนี:** เพิ่มแถวใน `marketing/README.md` ชี้ไฟล์นี้เป็นจุดเริ่ม ("เริ่มที่นี่")
+  - ตรวจบนเครื่อง: `npm run check:copy` PASS (102 ไฟล์) · `npm run pricing:check` ✓
+  **ข้อจำกัด:** เช็กลิสต์บอกขั้นตอน แต่**ไม่ได้ทำให้งานเหล่านั้นเสร็จ** — 4 ข้อต้องล็อกอิน/กด captcha ด้วยมือเจ้าของ (Reddit พิสูจน์แล้วว่า automation กด Submit ไม่ผ่าน reCAPTCHA Enterprise) · ข้อ 5 ต้องรอ URL โค้ดจริงก่อนผูก `pricing.json` · ยอดขายยัง 0 ⇒ `SEAL-009` เปิด
