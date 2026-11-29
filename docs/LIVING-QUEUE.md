@@ -797,3 +797,9 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   - **C IndexNow:** `node tools/indexnow-notify.mjs` → **HTTP 200 · 27 URL** (ключ `7f3c9a1e5b2d84c6a90e4f17b3d86205.txt`) · บันทึกใน `publish-indexnow.log` · sitemap ยัง 25 URL (หน้าใหม่ไม่ถูกเพิ่มเข้า sitemap — ตั้งใจ ไม่เพิ่มหน้าให้บอทเก็บเพราะเป็นหน้าคอนเทนต์เดิม)
   - ตรวจบนเครื่อง: `npm run check:copy` PASS (102 ไฟล์) · `npm run pricing:check` ✓ · `npm run sale:guard` ✓ · `npm run outreach:check` ✓ (20 + ชุดที่ 2 20 + ส่งซ้ำ 1 · คิว 20 · วันนี้ 7/7 เหลือ 0)
   **ข้อจำกัด:** อีเมลยังไม่ถูกส่งในรอบนี้ — วันนี้เพดานเต็ม 7/7 แล้ว และแผนกำหนดส่ง 1–6 ธ.ค. · ยังไม่ได้ทดสอบว่าอีเมลชุดที่ 2 จะมีคนตอบ (จะรู้หลัง 3–4 วัน) · Reddit/GSC/LinkedIn/Facebook ยังเป็นของเจ้าของ · ยอดขายยัง 0 ⇒ `SEAL-009` เปิด
+- 2026-11-30 — `SEAL-044`: **ด่าน link audit ไม่รู้จัก query string → แก้ที่ตัวตรวจ ไม่ใช่งานหลบ** (`bc717ae`)
+  บริบท: หลังเพิ่มลิงก์ `order.html?tier=business#tiers` บน `pay.html` CI `audit` แดง 2 จุด — `FAIL link pay.html -> order.html?tier=business#tiers — missing file order.html?tier=business` (ตัวเดียวกันกับ pro) ทั้งที่ปลายทางมีไฟล์จริงและเบราว์เซอร์เปิดได้
+  - **สาเหตุ:** `portfolio/scripts/audit.js` แยกด้วย `#` แล้วใช้ทั้งก้อนเป็น path ⇒ `?tier=…` ถูกนับเป็นชื่อไฟล์
+  - **การแก้:** ตัดเฉพาะ query ออกก่อนตรวจ path แต่ยังคงตรวจ anchor จาก `#` ตามเดิม (`raw.split('#')` → `pathAndQuery.split('?')[0]`) — ไม่ได้ปิดด่านและไม่เพิ่มข้อยกเว้นรายไฟล์
+  - **พิสูจน์:** `node scripts/audit.js` บนเครื่อง → **AUDIT CLEAN** (61 PASS, ไม่มี FAIL) · CI บน `bc717ae`: publish ✓ boundary ✓ size ✓ **audit ✓**
+  **ข้อจำกัด:** เป็นการแก้ตัวตรวจให้ตรงพฤติกรรมเบราว์เซอร์ (query ไม่มีผลกับชื่อไฟล์) ไม่ได้เปลี่ยนหน้าเว็บ · ยอดขายยัง 0 ⇒ `SEAL-009` เปิด
