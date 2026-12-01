@@ -9,7 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const http = require('http');
-const { verifyAsset, sha256File } = require('./verify-asset');
+const { verifyUpdateDownload } = require('./update-verify');
 const { downloadFile } = require('./download');
 const { superviseBackend } = require('./backend-supervisor.cjs');
 const { applyApiUrl } = require('./backend-port.cjs');
@@ -466,6 +466,7 @@ async function checkForUpdates(interactive) {
         res.assetUrl = hub.hubUrl + '/api/agent-machines/desktop-update/asset';
         res.assetName = String(m.asset.name);
         res.expectedSha = String(m.asset.sha256 || '').toLowerCase();
+        res.attestation = m.attestation || null; // ใบรับรองที่เซ็นแล้ว — ด่านจริงตอนติดตั้ง (ไม่ใช่แค่แฮช)
         dlog('update check: HUB มีเวอร์ชัน', res.latest);
       }
     } catch (e) { dlog('hub update check failed (จะลอง GitHub แทน):', e.message); }
@@ -476,6 +477,7 @@ async function checkForUpdates(interactive) {
       const rel = await fetchJson('https://api.github.com/repos/' + UPSTREAM_REPO + '/releases/latest');
       const asset = (rel.assets || []).find((a) => /portable\.exe$/i.test(a.name)) || null;
       res.ok = true; res.source = 'github'; res.latest = rel.tag_name; res.assetUrl = asset ? asset.browser_download_url : null;
+      res.assetName = asset ? asset.name : null;
     } catch (e) { res.error = e.message; }
   }
   res.hasUpdate = !!(res.ok && res.latest && cmpVer(res.latest, res.current) > 0);
@@ -743,43 +745,17 @@ ipcMain.handle('sovereign:downloadUpdate', async () => {
   const dest = path.join(app.getPath('downloads'), 'Sovereign-OS-' + String(u.latest).replace(/^v/, '') + '-portable.exe');
   try {
     await downloadFile(u.assetUrl, dest);
-    // ── มาจาก HUB: ลายเซ็นอ้างอิงคือ sha256 ใน manifest ของ HUB (fail-closed เหมือนกัน) ──
-    // เหตุผลที่ตรวจได้โดยไม่ต้องมี registry: manifest เดินทางมาก่อนหน้าแล้ว และไฟล์ต้องตรงแฮชที่ประกาศไว้
-    if (u.source === 'hub') {
-      let actual = '';
-      try { actual = (await sha256File(dest)).toLowerCase(); }
-      catch (he) {
-        try { fs.unlinkSync(dest); } catch { /* ignore */ }
-        return { ok: false, message: 'ยกเลิกการติดตั้ง — อ่านไฟล์ที่ดาวน์โหลดไม่ได้ (' + he.message + ')' };
-      }
-      if (!u.expectedSha || actual !== u.expectedSha) {
-        try { fs.unlinkSync(dest); } catch { /* ignore */ }
-        dlog('hub update rejected: hash mismatch');
-        return { ok: false, message: 'ยกเลิกการติดตั้ง — แฮชไม่ตรงกับที่ HUB ประกาศ ลบไฟล์ทิ้งแล้ว' };
-      }
-      shell.openPath(dest);
-      dlog('hub update downloaded + hash verified:', dest);
-      return { ok: true, message: 'ดาวน์โหลดจาก HUB แล้ว และตรวจ SHA-256 ผ่าน — เปิดตัวติดตั้งให้แล้ว (แนะนำปิดโปรแกรมเดิมก่อนติดตั้ง)' };
-    }
-    // ด่านความปลอดภัย: ตรวจ SHA-256 ก่อนเปิดรัน — ไม่ผ่าน/ไม่มีลายเซ็นอ้างอิง/ตรวจไม่ได้ = ลบไฟล์ทิ้ง ห้ามเปิด (fail-closed)
-    let v;
-    try { v = await verifyAsset({ assetUrl: u.assetUrl, dest }); }
-    catch (ve) {
-      try { fs.unlinkSync(dest); } catch { /* ignore */ }
-      dlog('update verify error:', ve.message);
-      return { ok: false, message: 'ยกเลิกการติดตั้ง — ตรวจลายเซ็นไม่สำเร็จ (' + ve.message + ') ลบไฟล์ที่ดาวน์โหลดแล้ว' };
-    }
+    // ด่านเดียว: ใบรับรองที่เซ็นด้วยกุญแจ release (pin ไว้ใน attest-pin.json) — ไม่ใช่แค่แฮชจากช่องทางเดียวกัน
+    // HUB ส่งใบรับรองมากับ manifest · GitHub ดึง sovereign-attest.json จาก release เดียวกัน
+    const v = await verifyUpdateDownload({ u, dest, version: u.latest, currentVersion: app.getVersion(), pinOverride: app.isPackaged ? null : process.env.SOVEREIGN_ATTEST_PIN });
     if (!v.ok) {
       try { fs.unlinkSync(dest); } catch { /* ignore */ }
       dlog('update rejected:', v.reason);
-      const why = v.reason === 'mismatch' ? 'ลายเซ็นไม่ตรง (ไฟล์เสียหายหรือไม่น่าเชื่อถือ)'
-        : v.reason === 'no-reference' ? 'release นี้ยังไม่มีลายเซ็นอ้างอิง (digest/SHA256SUMS)'
-        : 'ลายเซ็นอ้างอิงไม่ถูกต้อง';
-      return { ok: false, message: 'ยกเลิกการติดตั้ง — ' + why + ' ลบไฟล์ที่ดาวน์โหลดแล้ว' };
+      return { ok: false, message: 'ยกเลิกการติดตั้ง — ' + v.message + ' ลบไฟล์ที่ดาวน์โหลดแล้ว' };
     }
     shell.openPath(dest);
-    dlog('update downloaded + hash verified (' + v.source + '):', dest);
-    return { ok: true, message: 'ดาวน์โหลดแล้ว และตรวจลายเซ็น SHA-256 ผ่าน (' + (v.source === 'github-digest' ? 'GitHub digest' : 'SHA256SUMS') + ') — เปิดตัวติดตั้งให้แล้ว (แนะนำปิดโปรแกรมเดิมก่อนติดตั้ง)' };
+    dlog('update downloaded + attestation verified (' + v.fingerprint + '):', dest);
+    return { ok: true, message: 'ดาวน์โหลดแล้ว และตรวจใบรับรองผ่าน (v' + String(v.version).replace(/^v/, '') + ') — เปิดตัวติดตั้งให้แล้ว (แนะนำปิดโปรแกรมเดิมก่อนติดตั้ง)' };
   } catch (e) { return { ok: false, message: 'ดาวน์โหลดไม่สำเร็จ: ' + e.message }; }
 });
 

@@ -135,6 +135,17 @@ for (const name of launcherFiles) {
 }
 log('hidden launcher:', launcherFiles.join(' + '), '→', path.relative(ROOT, toolsDest));
 
+// ── 2.7) ตัวตรวจใบรับรองของตัวอัปเดต (ATTEST-012) ──
+// sovereign-frontend/electron/update-verify.js require
+// resources/app/electron/../../tools/attest/document.mjs = resources/tools/attest/document.mjs
+// ⇒ ใช้ตัวตรวจตัวเดียวกับ CLI/CI (ไม่มีสูตรซ้ำ) และตรวจ sync ทุกครั้งที่แพ็ก
+const attestSrc = path.join(ROOT, 'tools', 'attest', 'document.mjs');
+const attestDest = path.join(toolsDest, 'attest', 'document.mjs');
+if (!existsSync(attestSrc)) die('ไม่พบ tools/attest/document.mjs — ตัวอัปเดตจะตรวจใบรับรองไม่ได้');
+mkdirSync(path.dirname(attestDest), { recursive: true });
+cpSync(attestSrc, attestDest, { force: true });
+log('attest verifier:', path.relative(ROOT, attestSrc), '→', path.relative(ROOT, attestDest));
+
 // ── 3) sidecar backend → resources/core-api ──
 if (!skipSidecar) {
   if (!existsSync(path.join(CORE_API, 'dist', 'server.js'))) {
@@ -186,4 +197,8 @@ for (const name of launcherFiles) {
   if (Buffer.compare(srcBuf, destBuf) !== 0) die(`resources/tools/${name} ต่างจากซอร์ส`);
 }
 log('✅ hidden launcher sync ตรงซอร์ส 100%');
+if (readFileSync(attestSrc).compare(readFileSync(attestDest)) !== 0) {
+  die('resources/tools/attest/document.mjs ต่างจากซอร์ส — ตัวอัปเดตกับ CLI จะตรวจไม่ตรงกัน');
+}
+log('✅ attest verifier sync ตรงซอร์ส 100%');
 log('เสร็จ: dist-portable/ พร้อมใช้ (runtime' + (skipRuntime ? ' [คงเดิม]' : ' ใหม่') + ' + overlay' + (skipSidecar ? ' [sidecar คงเดิม]' : ' + sidecar') + ')');

@@ -46,6 +46,8 @@ describe('ชุดติดตั้งมีแอปเดสก์ท็อ�
       'sovereign-frontend/electron/tray-icon.png',
       'sovereign-frontend/electron/download.js',
       'sovereign-frontend/electron/verify-asset.js',
+      'sovereign-frontend/electron/update-verify.js',
+      'sovereign-frontend/electron/attest-pin.json',
     ];
     for (const rel of required) {
       assert.ok(set.has(rel), `ชุดติดตั้งขาด ${rel} — แอปเดสก์ท็อปที่เครื่องใหม่จะเปิดไม่ขึ้น`);
@@ -130,6 +132,14 @@ describe('แพ็กแอปตอนที่แอปเปิดค้า�
           `resources/tools/${name} ต้องตรงกับซอร์สทุกไบต์`,
         );
       }
+      // ATTEST-012: ตัวอัปเดตต้องมี "ตัวตรวจใบรับรอง" ตัวเดียวกับ CLI ติดไปด้วย
+      const attest = path.join(tmp, 'resources', 'tools', 'attest', 'document.mjs');
+      assert.ok(fs.existsSync(attest), 'แพ็กขาด resources/tools/attest/document.mjs — ตัวอัปเดตจะตรวจใบรับรองไม่ได้');
+      assert.equal(
+        fs.readFileSync(attest).compare(fs.readFileSync(path.join(ROOT, 'tools', 'attest', 'document.mjs'))),
+        0,
+        'ตัวตรวจใบรับรองในแพ็กต้องตรงกับซอร์สทุกไบต์',
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

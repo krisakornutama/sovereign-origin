@@ -7,7 +7,7 @@ import { Router, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import { resolveUpdateFile, isSafeRelPath } from '../../services/agent-update.service';
 import { readVerifiedUpdateManifest } from '../../services/update-manifest-trust.service';
-import { readDesktopManifest, resolveVerifiedDesktopAsset } from '../../services/desktop-update.service';
+import { readDesktopManifest, resolveVerifiedDesktopAsset, resolveDesktopAttestation } from '../../services/desktop-update.service';
 import {
   readNodeKitManifest,
   resolveVerifiedNodeKitAsset,
@@ -102,7 +102,17 @@ router.get('/desktop-update/manifest', async (req: Request, res: Response) => {
         hint: 'ประกอบแอปที่ HUB (BUILD-DESKTOP.cmd) แล้วเผยแพร่ด้วย node PACK-DESKTOP.mjs --publish',
       });
     }
-    res.json({ ...manifest, channel: gate.channel, rolloutPercent: gate.rolloutPercent });
+    // ATTEST-012: แฮชใน manifest มาจากช่องทางเดียวกับไฟล์ ⇒ ต้องมีใบรับรองที่เซ็นแล้วผูกกับไฟล์นี้
+    const attestation = resolveDesktopAttestation(undefined, manifest);
+    if (!attestation) {
+      return res.status(404).json({
+        error: 'desktop update is not attested',
+        hint:
+          'เซ็นชุดก่อนเผยแพร่: node tools/attest-release.mjs --sign --dir=<desktop-updates>/files ' +
+          '--out=<desktop-updates> --tag=vX.Y.Z (ตัวอัปเดตปฏิเสธของที่ไม่มีใบรับรอง)',
+      });
+    }
+    res.json({ ...manifest, attestation, channel: gate.channel, rolloutPercent: gate.rolloutPercent });
   } catch (err) {
     console.error('GET /api/agent-machines/desktop-update/manifest error:', err instanceof Error ? err.message : err);
     res.status(500).json({ error: 'Failed to read desktop update manifest' });

@@ -28,30 +28,53 @@ const resolveVerifiedDesktopAsset = svc.resolveVerifiedDesktopAsset as (
   root?: string,
   manifest?: import('../src/services/desktop-update.service').DesktopUpdateManifest | null,
 ) => Promise<{ abs: string; entry: import('../src/services/desktop-update.service').DesktopAssetEntry } | null>;
+const resolveDesktopAttestation = svc.resolveDesktopAttestation as (
+  root?: string,
+  manifest?: import('../src/services/desktop-update.service').DesktopUpdateManifest | null,
+) => import('../src/services/desktop-update.service').DesktopAttestation | null;
 
 const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 const ASSET_NAME = 'Sovereign-OS-1.1.1-portable.exe';
 
-/** จำลองโฟลเดอร์ที่ตัวประกอบ (PACK-DESKTOP.mjs) เขียนไว้ */
-function seedPublished(body = 'MZ-fake-portable-app', name = ASSET_NAME) {
+/** จำลองโฟลเดอร์ที่ตัวประกอบ (PACK-DESKTOP.mjs) เขียนไว้ + ใบรับรองที่เซ็นแล้ว (ATTEST-012) */
+function seedPublished(body = 'MZ-fake-portable-app', name = ASSET_NAME, { attested = true } = {}) {
   fs.rmSync(ROOT, { recursive: true, force: true });
   const abs = path.join(ROOT, 'files', name);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, body);
+  const entry = { name, sha256: sha256(body), size: Buffer.byteLength(body) };
   fs.writeFileSync(
     path.join(ROOT, 'manifest.json'),
     JSON.stringify(
       {
         version: '1.1.1',
         generatedAt: '2026-10-11T00:00:00.000Z',
-        asset: { name, sha256: sha256(body), size: Buffer.byteLength(body) },
+        asset: entry,
         notes: 'แอปเดสก์ท็อป v1.1.1',
       },
       null,
       2,
     ),
   );
-  return { abs, body };
+  if (attested) {
+    // server ตรวจแค่รูปร่าง + การผูกกับไฟล์ (ลายเซ็นจริงตรวจที่เครื่องปลายทาง)
+    fs.writeFileSync(
+      path.join(ROOT, 'sovereign-attest.json'),
+      JSON.stringify(
+        {
+          v: 1,
+          fingerprint: '1'.repeat(32),
+          keyId: 'release',
+          minVersion: 'v1.1.1',
+          artifacts: [{ ...entry, receiptId: 'a'.repeat(64) }],
+          receipts: [{ id: 'a'.repeat(64), keyId: 'release' }],
+        },
+        null,
+        2,
+      ),
+    );
+  }
+  return { abs, body, entry };
 }
 
 function loadRouter() {
@@ -98,6 +121,38 @@ describe('desktop-update service', () => {
     // ไฟล์ถูกแก้หลังเผยแพร่ (คนละความยาว → ไม่เกี่ยวกับแคชแฮชด้วย)
     fs.writeFileSync(path.join(ROOT, 'files', ASSET_NAME), 'MZ-tampered-content-longer');
     assert.equal(await resolveVerifiedDesktopAsset(ROOT), null, 'แฮชไม่ตรง = ห้ามส่งออก');
+  });
+
+  // ── ATTEST-012: แฮชที่มาจากช่องทางเดียวกันยังไม่พอ ต้องมีใบรับรองที่ผูกกับไฟล์ ──
+  test('ไม่มีใบรับรอง = ไม่ส่งไฟล์ออก แม้แฮชจะตรง', async () => {
+    seedPublished('MZ-good', ASSET_NAME, { attested: false });
+    assert.equal(resolveDesktopAttestation(ROOT), null);
+    assert.equal(await resolveVerifiedDesktopAsset(ROOT), null, 'ไม่มีใบรับรอง = fail-closed');
+  });
+
+  test('ใบรับรองพูดถึงไฟล์อื่น/แฮชอื่น = ไม่ส่งออก', async () => {
+    seedPublished('MZ-good');
+    const file = path.join(ROOT, 'sovereign-attest.json');
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    doc.artifacts[0].sha256 = 'f'.repeat(64);
+    fs.writeFileSync(file, JSON.stringify(doc));
+    assert.equal(await resolveVerifiedDesktopAsset(ROOT), null, 'ใบรับรองไม่ตรงกับไฟล์ = ห้ามส่งออก');
+  });
+
+  test('ใบรับรองฝังใน manifest ได้ (ไม่ต้องมีไฟล์แยกข้างกัน)', async () => {
+    const body = 'MZ-good';
+    seedPublished(body, ASSET_NAME, { attested: false });
+    const file = path.join(ROOT, 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+    manifest.attestation = {
+      v: 1,
+      fingerprint: '2'.repeat(32),
+      artifacts: [{ name: ASSET_NAME, sha256: sha256(body), size: Buffer.byteLength(body), receiptId: 'a'.repeat(64) }],
+      receipts: [{ id: 'a'.repeat(64), keyId: 'release' }],
+    };
+    fs.writeFileSync(file, JSON.stringify(manifest));
+    assert.ok(resolveDesktopAttestation(ROOT), 'ต้องอ่านใบรับรองจาก manifest ได้');
+    assert.ok(await resolveVerifiedDesktopAsset(ROOT), 'มีใบรับรองฝัง = ส่งออกได้');
   });
 });
 
@@ -146,6 +201,7 @@ describe('desktop-update routes (เครื่องปลายทางด�
       assert.equal(manifest.version, '1.1.1');
       assert.equal(manifest.asset.name, ASSET_NAME);
       assert.equal(manifest.asset.sha256, sha256(seeded.body));
+      assert.equal(manifest.attestation.fingerprint, '1'.repeat(32), 'ต้องแนบใบรับรองที่เซ็นแล้วไปด้วย');
 
       const a = await fetch(`${srv.baseUrl}/api/agent-machines/desktop-update/asset`, {
         headers: { 'x-machine-token': 'valid-token' },
@@ -171,6 +227,28 @@ describe('desktop-update routes (เครื่องปลายทางด�
         headers: { 'x-machine-token': 'valid-token' },
       });
       assert.equal(res.status, 404);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  // ── ATTEST-012 ──
+  test('ยังไม่เซ็นใบรับรอง = 404 พร้อมบอกวิธีเซ็น (ไม่ปล่อย manifest ที่ไม่มีใบรับรอง)', async () => {
+    seedPublished('MZ-good', ASSET_NAME, { attested: false });
+    const router = loadRouter();
+    const srv = await createTestServer((app) => app.use('/api/agent-machines', router));
+    try {
+      const res = await fetch(`${srv.baseUrl}/api/agent-machines/desktop-update/manifest`, {
+        headers: { 'x-machine-token': 'valid-token' },
+      });
+      assert.equal(res.status, 404);
+      const body = (await res.json()) as any;
+      assert.match(String(body.error), /attested/);
+      assert.match(String(body.hint), /attest-release/, 'ต้องบอกคำสั่งเซ็นให้เจ้าของทำต่อได้');
+      const a = await fetch(`${srv.baseUrl}/api/agent-machines/desktop-update/asset`, {
+        headers: { 'x-machine-token': 'valid-token' },
+      });
+      assert.equal(a.status, 404, 'ไม่มีใบรับรอง = ห้ามส่งไฟล์เช่นกัน');
     } finally {
       await srv.close();
     }

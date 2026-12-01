@@ -43,6 +43,23 @@ function httpsText(url, redirects = 0) {
 
 function httpsJson(url) { return httpsText(url).then((t) => JSON.parse(t)); }
 
+/** ชื่อไฟล์ใบรับรองที่ release แนบไว้คู่ artifact (มาตรฐานเดียวกับ tools/attest/document.mjs) */
+const ATTESTATION_FILE = 'sovereign-attest.json';
+
+/**
+ * ดึงใบรับรองของ release เดียวกับ asset — ใช้เป็นลายเซ็นอ้างอิงแทน digest ที่อยู่ช่องทางเดียวกัน
+ * โยน error เมื่อ release ไม่มีใบรับรอง/อ่านไม่ได้ ⇒ ผู้เรียกต้อง fail-closed
+ */
+async function fetchReleaseAttestation(assetUrl) {
+  const parsed = parseAssetUrl(assetUrl);
+  if (!parsed) throw new Error('bad-asset-url');
+  const api = 'https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo + '/releases/tags/' + encodeURIComponent(parsed.tag);
+  const rel = await httpsJson(api);
+  const asset = (rel.assets || []).find((x) => x && x.name === ATTESTATION_FILE);
+  if (!asset || !asset.browser_download_url) throw new Error('no-attestation-asset');
+  return httpsJson(asset.browser_download_url);
+}
+
 /** บรรทัดมาตรฐาน `<64hex>  <ชื่อไฟล์>` (ยอมรับเครื่องหมาย binary `*` ด้วย) → hash ของชื่อนั้น หรือ null */
 function expectedFromSums(text, name) {
   for (const line of String(text).split(/\r?\n/)) {
@@ -92,4 +109,4 @@ async function verifyAsset({ assetUrl, dest }) {
   return verifyAssetWith({ assetUrl, dest, getDigest, getSums, hashFile: sha256File });
 }
 
-module.exports = { verifyAsset, verifyAssetWith, sha256File, parseAssetUrl, expectedFromSums };
+module.exports = { verifyAsset, verifyAssetWith, sha256File, parseAssetUrl, expectedFromSums, fetchReleaseAttestation, ATTESTATION_FILE };
