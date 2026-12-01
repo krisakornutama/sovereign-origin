@@ -147,10 +147,14 @@ const withUrl = (pricing, url = `${GUMROAD_PRODUCT}/${pricing.promo.code}`) => (
   promo: { ...pricing.promo, gumroadUrl: url, channel: 'bank-transfer + gumroad' },
 });
 
-/* ── 1) pricing.json จริง: gumroadUrl = null ─────────────────────────────── */
+/* ── 1) pricing.json จริง แต่ปิด gumroadUrl: ต้องไม่แตะหน้าเว็บ ─────────────── */
 test('gumroadUrl = null: ไม่แตะหน้าเว็บ (คงข้อความ static “โอนอย่างเดียว”)', async () => {
-  assert.equal(REAL_PRICING.promo.gumroadUrl, null, 'เทสต์นี้ต้องรันตอนยังไม่มีโค้ดในหลังร้าน Gumroad');
-  const page = await runPromo(REAL_PRICING);
+  // สถานะจริงเปลี่ยนได้ (ตอนนี้มีลิงก์ร้านแล้ว) — เทสต์ต้องไม่ผูกกับสถานะนั้น
+  const pricing = {
+    ...REAL_PRICING,
+    promo: { ...REAL_PRICING.promo, gumroadUrl: null },
+  };
+  const page = await runPromo(pricing);
   const before = makePage().snapshot();
   assert.deepEqual(page.snapshot(), before, 'ห้ามเขียนป้าย/โน้ต/ลิงก์ใด ๆ เมื่อยังไม่มีโค้ด');
   assert.match(page.label.textContent, /โอนในประเทศ/);
