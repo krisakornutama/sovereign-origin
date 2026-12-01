@@ -12,11 +12,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildChangelogData } from '../gen-changelog-data.mjs';
+import { buildChangelogData, cleanInline } from '../gen-changelog-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const DATA = path.join(ROOT, 'sovereign-frontend', 'src', 'data', 'changelog.json');
+
+describe('cleanInline: ข้อความที่ได้ต้องไม่มีเครื่องหมาย markdown ค้าง', () => {
+  test('glob `**` ใน code span ต้องไม่หลุดเป็น ** ในข้อมูล', () => {
+    assert.equal(cleanInline('รันเมื่อ PR แตะ `tools/**`'), 'รันเมื่อ PR แตะ tools/*');
+    assert.ok(!cleanInline('a `x/**` b **bold**').includes('**'));
+  });
+});
 
 describe('ข้อมูลประวัติการพัฒนาในแอป', () => {
   test('มีไฟล์ข้อมูลและตรงกับ CHANGELOG.md (--check)', () => {

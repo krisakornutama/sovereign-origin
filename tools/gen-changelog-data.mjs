@@ -43,6 +43,9 @@ export function cleanInline(text) {
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/__([^_]+)__/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
+    // ข้อความที่เหลือต้องเป็น plain text: `**` ที่ไม่ใช่คู่ bold (เช่น glob `tools/**`
+    // ที่อยู่ใน code span) ต้องไม่หลุดลงหน้าเว็บเป็นเครื่องหมาย markdown
+    .replace(/\*{2,}/g, '*')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();

@@ -38,7 +38,7 @@
                 "ตรวจไฟล์ที่ดาวน์โหลดมา ไม่ใช่แค่เอกสาร — --dir แฮชไบต์จริงเทียบใบรับรอง (ไฟล์ถูกแก้ = \"ขนาดไม่ตรง\") และ --pin-key ปฏิเสธกุญแจที่ไม่ใช่ของเรา (ATTEST-006)",
                 "rotation ที่เซ็นรับรอง — เปลี่ยนกุญแจเซ็นโดย provenance ไม่ขาด และ release ของรุ่นก่อนยังตรวจได้ด้วยกุญแจเก่า (ATTEST-003)",
                 "หน้า fingerprint นอกโค้ดรีโป — portfolio/release-verify.html (ชื่อนี้เพราะ mirror มี verify.html ของ pq receipt verifier อยู่แล้ว) พร้อมคำสั่งตรวจและลิงก์จาก index/projects/me/sitemap (ATTEST-008)",
-                "dry-run ที่กดรันได้จริง — npm run release:dry-run และ workflow Release dry-run (dispatch ได้ + รันเมื่อ PR แตะ tools/**) เดินเส้นทางเซ็น → ตรวจ → ประกาศ fingerprint ด้วยกุญแจชั่วคราว โดยไม่แตะ secret และไม่ปล่อยอะไร (16 ข้อผ่านบน runner จริง)"
+                "dry-run ที่กดรันได้จริง — npm run release:dry-run และ workflow Release dry-run (dispatch ได้ + รันเมื่อ PR แตะ tools/*) เดินเส้นทางเซ็น → ตรวจ → ประกาศ fingerprint ด้วยกุญแจชั่วคราว โดยไม่แตะ secret และไม่ปล่อยอะไร (16 ข้อผ่านบน runner จริง)"
               ]
             }
           ]
