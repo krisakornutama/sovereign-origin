@@ -6,7 +6,7 @@
 > ถ้าต้องการเล่าใหม่ทั้งย่อหน้า ให้เพิ่ม entry ใหม่ที่อ้าง entry เก่า — อย่าแก้ข้อความเดิม
 > ประวัติคิวรุ่นก่อนหน้า (Reddit launch ฯลฯ) อยู่ใน `QUEUE.md` และ `QUEUE-ARCHIVE.md` และต้องคงอยู่เช่นกัน
 
-อัปเดตล่าสุด: 2026-11-15 · เจ้าของ: krisakornutama · ใช้ร่วมกับ `AGENTS.md` ข้อ 9
+อัปเดตล่าสุด: 2026-12-02 · เจ้าของ: krisakornutama · ใช้ร่วมกับ `AGENTS.md` ข้อ 9
 
 ---
 
@@ -75,7 +75,7 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 | AGENT-002 | capability token: สิทธิ์ของ agent มาจากใบรับรองที่เซ็นแล้ว ไม่ใช่จากที่ตัวแทนอ้างเอง (scope/หมดอายุ/เพิกถอน + ปฏิเสธนอก scope) | ต่อจาก AGENT-001 · `run()` รับ scopes จากผู้เรียก ⇒ agent เลือกสิทธิ์เองได้ | done 2026-11-18 | repo `sovereign-agents` `fc78754` · CI [44388872503](https://github.com/krisakornutama/sovereign-agents/actions/runs/44388872503) success (Node 20+22) · 21 เทสต์ใหม่ (62 ทั้งหมด) cov 97.04/93.23/96.42/98.03 · red-first: ตัดการตรวจช่วงเวลาออก → แดง 2 → คืนเขียว 21/21 |
 | FABRIC-001 | `sovereign-fabric`: 2-peer sync แบบไม่พึ่ง cloud บน CRDT + anchor log   | ROADMAP §6   | done 2026-11-18 | repo <https://github.com/krisakornutama/sovereign-fabric> commit `ccfa954` · CI `44318012298` เขียว (Node 20/22) · 51 tests · coverage 98.18/95.27/100/98.87 · red-first ผ่าน · [SOVEREIGN-FABRIC.md](./SOVEREIGN-FABRIC.md) |
 | ENERGY-001 | `sovereign-energy`: พยากรณ์/ตัดสินใจจากข้อมูล local ที่เข้ารหัส         | ROADMAP §6   | done 2026-11-19 | M1 จริง = charge session + meter-verified settlement (V2G/solar = ENERGY-002/003) · repo <https://github.com/krisakornutama/sovereign-energy> commit `c5faa38` · CI `44547087595` เขียว (Node 20/22) · 115 tests · coverage 98.97/97.39/100/99.35 · red-first ผ่าน (mutant ปิด tolerance guard → แดง 3) · [SOVEREIGN-ENERGY.md](./SOVEREIGN-ENERGY.md) |
-| SUCC-001   | `sovereign-succession`: heir key + policy ให้ระบบอยู่ต่อหลังเจ้าของหาย   | ROADMAP §6   | done 2026-11-26 | repo <https://github.com/krisakornutama/sovereign-succession> commit `0eddebc` · CI `45886509714` เขียว (Node 20/22) · 79 tests · coverage 96.11/90.28/98.30/97.89 · red-first mutant ปิด guard `too-early` → แดง 2 · [SOVEREIGN-SUCCESSION.md](./SOVEREIGN-SUCCESSION.md) |
+| SUCC-001   | `sovereign-succession`: heir key + policy ให้ระบบอยู่ต่อหลังเจ้าของหาย   | ROADMAP §6   | done 2026-11-26 | repo <https://github.com/krisakornutama/sovereign-succession> commit `0eddebc` · CI `45886509714` เขียว (Node 20/22) · 79 tests · coverage 96.11/90.28/98.30/97.89 · red-first mutant ปิด guard `too-early` → แดง 2 · ตรวจซ้ำ 2026-12-02 ที่ head `ac903921bc4fe3e9c5a69b4d3867778646cb367a` (PR #1 = prettier ของ SUPPORT/issue template เท่านั้น ไม่เปลี่ยนพฤติกรรม) CI [46724383412](https://github.com/krisakornutama/sovereign-succession/actions/runs/46724383412) เขียว (Node 20/22) · 79 tests · coverage 96.11/90.28/98.30/97.89 · [SOVEREIGN-SUCCESSION.md](./SOVEREIGN-SUCCESSION.md) |
 
 **ข้อจำกัดที่ยังเปิดอยู่ของสาย attest (ห้ามลบ):** ใบรับรองยังไม่ถูกใช้โดยตัวติดตั้ง/อัปเดตของแอป — ด่านนั้นยังเป็น SHA-256 จากช่องทางเดียวกับไฟล์ (ATTEST-012) · ยังไม่มี transparency log ⇒ การลบ release หรือใบรับรองเก่าไม่ถูกตรวจจับจากภายนอก · tag `v1.3.11` ยังไม่มี ⇒ ยังไม่มี release ใดที่พา provenance/minVersion ออกไปถึงมือผู้ใช้จริง
 
