@@ -556,7 +556,40 @@ const withHub = (manifestHandler, opts = {}) => {
 // ═════════════════════════════════════════════════════════════
 //  8) downloadUpdate — fail-closed ทั้ง 2 แหล่ง (HUB และ GitHub)
 // ═════════════════════════════════════════════════════════════
-describe('downloadUpdate — ปฏิเสธไฟล์ที่แฮชไม่ตรงเสมอ', () => {
+describe('downloadUpdate — ปฏิเสธไฟล์ที่ไม่ผ่านใบรับรองเสมอ', () => {
+  const att = require('../attest/document.mjs');
+  /**
+   * ใบรับรอง + pin ชั่วคราวสำหรับเทสต์ (กุญแจจริงอยู่บนเครื่องเจ้าของเท่านั้น)
+   * main.js รับ pin จาก env เฉพาะรุ่นที่ยังไม่แพ็ก (isPackaged=false) — รุ่นแพ็กแล้วอ่าน attest-pin.json
+   */
+  function signUpdate(signedBody, { tag = '1.2.0' } = {}) {
+    const crypto = require('node:crypto');
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const pem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    const name = 'Sovereign-OS-' + tag + '-portable.exe';
+    const sha256 = crypto.createHash('sha256').update(signedBody).digest('hex');
+    const receiptBody = {
+      v: 1, action: 'artifact.shipped', actor: 'release:v' + tag,
+      artifact: { name, sha256, size: signedBody.length }, at: 1_700_000_000_000, prev: null,
+      meta: { tag: 'v' + tag, minVersion: 'v' + tag },
+    };
+    const receipt = {
+      v: 1, id: att.receiptId(receiptBody), keyId: 'release', publicKey: pem, body: receiptBody,
+      sig: crypto.sign(null, Buffer.from(att.canonicalJson(receiptBody), 'utf8'), privateKey).toString('base64'),
+    };
+    const fingerprint = att.publicKeyFingerprint(pem);
+    return {
+      name,
+      sha256,
+      pin: { fingerprint, minVersion: null },
+      doc: {
+        v: 1, fingerprint, keyId: 'release', minVersion: 'v' + tag,
+        artifacts: [{ name, sha256, size: signedBody.length, receiptId: receipt.id }],
+        receipts: [receipt],
+      },
+    };
+  }
+
   test('ยังไม่ได้ตรวจอัปเดต = บอกให้กดตรวจก่อน ไม่ดาวน์โหลดมั่ว', async () => {
     const { handlers, calls } = loadShell({});
     const r = await handlers.get('sovereign:downloadUpdate')(null);
@@ -564,13 +597,13 @@ describe('downloadUpdate — ปฏิเสธไฟล์ที่แฮชไ
     assert.equal(calls.openPath.length, 0, 'ห้ามเปิดไฟล์อะไรเด็ดขาด');
   });
 
-  test('มาจาก HUB + แฮชตรง = ดาวน์โหลดแล้วเปิดตัวติดตั้งจริง', async () => {
+  test('มาจาก HUB + ใบรับรองถูกต้อง = ดาวน์โหลดแล้วเปิดตัวติดตั้งจริง', async () => {
     const body = Buffer.from('Sovereign desktop payload');
-    const realSha = require('node:crypto').createHash('sha256').update(body).digest('hex');
+    const signed = signUpdate(body);
     await withServer((req, res) => {
       if (req.url.includes('/desktop-update/manifest')) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ version: '1.2.0', asset: { name: 'Sovereign-OS-1.2.0-portable.exe', sha256: realSha } }));
+        return res.end(JSON.stringify({ version: '1.2.0', asset: { name: signed.name, sha256: signed.sha256, size: body.length }, attestation: signed.doc }));
       }
       if (req.url.includes('/desktop-update/asset')) {
         res.writeHead(200, { 'Content-Length': body.length });
@@ -581,38 +614,47 @@ describe('downloadUpdate — ปฏิเสธไฟล์ที่แฮชไ
       const exeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sov-dl1-'));
       fs.writeFileSync(path.join(exeDir, 'sovereign-hub.json'), JSON.stringify({ hubUrl: base }));
       const dlDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sov-dlout1-'));
-      const { handlers, calls } = loadShell({ paths: { exe: path.join(exeDir, 'app.exe'), downloads: dlDir }, quiet: true });
+      const { handlers, calls } = loadShell({
+        isPackaged: false,
+        env: { SOVEREIGN_ATTEST_PIN: JSON.stringify(signed.pin) },
+        paths: { exe: path.join(exeDir, 'app.exe'), downloads: dlDir }, quiet: true,
+      });
       await handlers.get('sovereign:checkUpdates')(null);
       const r = await handlers.get('sovereign:downloadUpdate')(null);
-      assert.equal(r.ok, true, 'แฮชตรง = ต้องผ่าน: ' + r.message);
+      assert.equal(r.ok, true, 'ใบรับรองถูกต้อง = ต้องผ่าน: ' + r.message);
       assert.equal(calls.openPath.length, 1, 'ต้องเปิดตัวติดตั้งจริง 1 ครั้ง');
       assert.ok(calls.openPath[0].includes('1.2.0'), 'ชื่อไฟล์ต้องมีเวอร์ชัน');
     });
   });
 
-  test('มาจาก HUB + แฮชไม่ตรง = ลบไฟล์ทิ้ง ไม่เปิด (fail-closed)', async () => {
+  test('มาจาก HUB + ไฟล์ไม่ตรงใบรับรอง = ลบไฟล์ทิ้ง ไม่เปิด (fail-closed)', async () => {
     const body = Buffer.from('Sovereign desktop payload');
-    // ประกาศแฮชคนละอันกับไฟล์จริง = จำลองถูกแฮ็ก/เสียหาย
-    const wrongSha = 'de'.repeat(32);
+    const signed = signUpdate(body);
+    // ใบรับรองเซ็นไบต์หนึ่ง แต่ HUB ส่งอีกไบต์ที่ยาวเท่ากัน = ต้องจับได้ที่แฮช
+    const served = Buffer.from('Sovereign desktop Payload');
     await withServer((req, res) => {
       if (req.url.includes('/desktop-update/manifest')) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ version: '1.2.0', asset: { name: 'Sovereign-OS-1.2.0-portable.exe', sha256: wrongSha } }));
+        return res.end(JSON.stringify({ version: '1.2.0', asset: { name: signed.name, sha256: signed.sha256, size: body.length }, attestation: signed.doc }));
       }
       if (req.url.includes('/desktop-update/asset')) {
-        res.writeHead(200, { 'Content-Length': body.length });
-        return res.end(body);
+        res.writeHead(200, { 'Content-Length': served.length });
+        return res.end(served);
       }
       res.writeHead(404); res.end();
     }, async (base) => {
       const exeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sov-dl2-'));
       fs.writeFileSync(path.join(exeDir, 'sovereign-hub.json'), JSON.stringify({ hubUrl: base }));
       const dlDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sov-dlout2-'));
-      const { handlers, calls } = loadShell({ paths: { exe: path.join(exeDir, 'app.exe'), downloads: dlDir }, quiet: true });
+      const { handlers, calls } = loadShell({
+        isPackaged: false,
+        env: { SOVEREIGN_ATTEST_PIN: JSON.stringify(signed.pin) },
+        paths: { exe: path.join(exeDir, 'app.exe'), downloads: dlDir }, quiet: true,
+      });
       await handlers.get('sovereign:checkUpdates')(null);
       const r = await handlers.get('sovereign:downloadUpdate')(null);
       assert.equal(r.ok, false, 'แฮชไม่ตรง = ต้องปฏิเสธ');
-      assert.match(r.message, /แฮชไม่ตรง/, 'ต้องบอกเหตุผลชัด');
+      assert.match(r.message, /แฮช/, 'ต้องบอกเหตุผลชัด');
       assert.equal(calls.openPath.length, 0, 'ห้ามเปิดไฟล์ที่แฮชไม่ตรงเด็ดขาด');
       const leftovers = fs.existsSync(dlDir) ? fs.readdirSync(dlDir) : [];
       assert.equal(leftovers.length, 0, `ต้องลบไฟล์ทิ้ง เหลือ ${leftovers.join(',')}`);

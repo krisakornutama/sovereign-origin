@@ -1,0 +1,5 @@
+{
+  "_comment": "pin กุญแจ release (Ed25519) ของ Sovereign OS — fingerprint ต้องตรงกับ docs/keys/attest-release.pub.pem (มีเทสต์คุมที่ tools/test/update-attestation.test.mjs) · แก้ไฟล์นี้ = ต้องออก release ใหม่ที่เซ็นแล้วเท่านั้น",
+  "fingerprint": "1afcc7d951d822a7dfe384d89209aed2",
+  "minVersion": null
+}

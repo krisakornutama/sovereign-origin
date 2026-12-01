@@ -31,11 +31,60 @@ export interface DesktopAssetEntry {
   size: number;
 }
 
+/** ใบรับรองที่ตัวเซ็น (tools/attest-release.mjs) เขียนไว้ — server ตรวจแค่รูปร่าง/การผูกกับไฟล์ */
+export interface DesktopAttestation {
+  v?: number;
+  fingerprint?: string;
+  artifacts?: Array<{ name?: string; sha256?: string; size?: number }>;
+  receipts?: unknown[];
+  [key: string]: unknown;
+}
+
 export interface DesktopUpdateManifest {
   version: string;
   generatedAt: string;
   asset: DesktopAssetEntry;
   notes?: string | null;
+  attestation?: DesktopAttestation | null;
+}
+
+/** ไฟล์ใบรับรองที่วางข้าง manifest.json ได้ (ผลของ tools/attest-release.mjs --sign --out=<โฟลเดอร์นี้>) */
+export const DESKTOP_ATTESTATION_FILE = 'sovereign-attest.json';
+
+/**
+ * ใบรับรอง "ผูกกับไฟล์ที่กำลังจะส่ง" หรือไม่ — ตรวจรูปร่างเท่านั้น
+ * ลายเซ็นจริงตรวจที่เครื่องปลายทาง (Electron) เพราะคอนเทนเนอร์มีแค่ src/ ไม่มี tools/attest
+ * ด่านนี้กันการเผยแพร่ manifest ที่ไม่มีใบรับรอง/ใบรับรองพูดถึงไฟล์อื่น
+ */
+export function desktopAttestationCovers(att: unknown, entry: DesktopAssetEntry): att is DesktopAttestation {
+  if (!att || typeof att !== 'object') return false;
+  const doc = att as DesktopAttestation;
+  if (typeof doc.fingerprint !== 'string' || !/^[0-9a-f]{32}$/.test(doc.fingerprint)) return false;
+  if (!Array.isArray(doc.receipts) || doc.receipts.length === 0) return false;
+  if (!Array.isArray(doc.artifacts) || doc.artifacts.length === 0) return false;
+  return doc.artifacts.some(
+    (a) =>
+      !!a &&
+      a.name === entry.name &&
+      String(a.sha256 ?? '').toLowerCase() === String(entry.sha256).toLowerCase() &&
+      Number(a.size) === Number(entry.size),
+  );
+}
+
+/** หาใบรับรองของชุดที่เผยแพร่: ใน manifest ก่อน แล้วจึงไฟล์ sovereign-attest.json ข้างกัน */
+export function resolveDesktopAttestation(
+  root: string = DESKTOP_UPDATE_ROOT,
+  manifest: DesktopUpdateManifest | null = readDesktopManifest(root),
+): DesktopAttestation | null {
+  if (!manifest) return null;
+  if (desktopAttestationCovers(manifest.attestation, manifest.asset)) return manifest.attestation as DesktopAttestation;
+  try {
+    const doc = JSON.parse(fs.readFileSync(path.join(root, DESKTOP_ATTESTATION_FILE), 'utf8'));
+    if (desktopAttestationCovers(doc, manifest.asset)) return doc;
+  } catch {
+    /* ไม่มีไฟล์/อ่านไม่ได้ = ไม่มีใบรับรอง */
+  }
+  return null;
 }
 
 /** ชื่อไฟล์ตัวติดตั้งที่ปลอดภัย: ชื่อไฟล์เดี่ยว ไม่มีเส้นทาง/ไดรฟ์/.. */
@@ -55,7 +104,13 @@ export function readDesktopManifest(root: string = DESKTOP_UPDATE_ROOT): Desktop
     if (!isSafeAssetName(asset.name)) return null;
     if (!/^[0-9a-f]{64}$/i.test(String(asset.sha256 ?? ''))) return null;
     if (!Number.isFinite(Number(asset.size)) || Number(asset.size) <= 0) return null;
-    return { version: String(raw.version), generatedAt: String(raw.generatedAt ?? ''), asset, notes: raw.notes ?? null };
+    return {
+      version: String(raw.version),
+      generatedAt: String(raw.generatedAt ?? ''),
+      asset,
+      notes: raw.notes ?? null,
+      attestation: (raw as DesktopUpdateManifest).attestation ?? null,
+    };
   } catch {
     return null;
   }
@@ -122,6 +177,11 @@ export async function resolveVerifiedDesktopAsset(
     console.error('[desktop-update] แฮชไฟล์บนดิสก์ไม่ตรง manifest — ไม่ส่งออก');
     return null;
   }
+  // ATTEST-012: manifest/แฮชมาจากช่องทางเดียวกันทั้งคู่ ⇒ ต้องมีใบรับรองที่เซ็นแล้วผูกกับไฟล์นี้
+  if (!resolveDesktopAttestation(root, manifest)) {
+    console.error('[desktop-update] ไม่มีใบรับรองที่ผูกกับไฟล์นี้ — ไม่ส่งออก (เซ็นชุดก่อนเผยแพร่)');
+    return null;
+  }
   return { abs: found.abs, entry: found.entry, sha256 };
 }
 
@@ -144,5 +204,6 @@ export function desktopUpdateSummary(root: string = DESKTOP_UPDATE_ROOT) {
     assetBytes: manifest.asset.size,
     assetSha256: manifest.asset.sha256,
     notes: manifest.notes ?? null,
+    attested: resolveDesktopAttestation(root, manifest) !== null,
   };
 }
