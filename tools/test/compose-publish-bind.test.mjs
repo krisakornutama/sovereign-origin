@@ -32,12 +32,24 @@ const ALLOW_ALL_INTERFACES = new Map([
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
 
-function composeFiles() {
+/** โฟลเดอร์ชั่วคราวที่เครื่องมือ/เทสต์อื่นเขียน-ลบระหว่างที่เราเดินสำรวจ */
+const SCRATCH = new Set(['.freebuff', 'node_modules']);
+
+export function composeFiles(root = ROOT) {
   const out = [];
   const walk = (dir, depth) => {
     if (depth > 3) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name.startsWith('.git')) continue;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      // โฟลเดอร์ scratch อาจถูกลบระหว่างที่เราเดินอยู่ (เทสต์อื่นสร้าง/ลบ .freebuff/tmp)
+      // → ไม่มีอะไรให้ตรวจ ไม่ใช่ compose ของโปรเจ็กที่หายไป
+      if (error && error.code === 'ENOENT') return;
+      throw error;
+    }
+    for (const entry of entries) {
+      if (SCRATCH.has(entry.name) || entry.name.startsWith('.git')) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full, depth + 1);
@@ -46,7 +58,7 @@ function composeFiles() {
       }
     }
   };
-  walk(ROOT, 0);
+  walk(root, 0);
   return out.sort();
 }
 
@@ -156,4 +168,30 @@ test('พอร์ตผู้ดูแล/ฐานข้อมูลใน com
 test('พอร์ตที่อนุญาตให้เปิดทุก interface ต้องเป็นรายการที่ประกาศเจตนาไว้', () => {
   const allowed = [...ALLOW_ALL_INTERFACES.keys()].sort();
   assert.deepEqual(allowed, ['1883'], 'ถ้าจะอนุญาตพอร์ตเพิ่ม ต้องแก้เทสต์นี้และเอกสารกำกับ');
+});
+
+test('ตัวเดินสำรวจข้ามโฟลเดอร์ scratch — compose ที่เทสต์อื่นเขียนชั่วคราวต้องไม่ถูกนับ', () => {
+  // เคสจริง 19/11/69: doctor.test.mjs สร้าง/ลบ .freebuff/tmp/doctor-* พร้อมกับที่เทสต์นี้
+  // เดินทั้ง repo ⇒ readdirSync เจอโฟลเดอร์ที่หายไปแล้ว = ENOENT ทำให้ gate แดงทั้งที่โค้ดดี
+  const parent = path.join(ROOT, '.freebuff', 'tmp');
+  fs.mkdirSync(parent, { recursive: true });
+  const fixture = fs.mkdtempSync(path.join(parent, 'compose-walk-'));
+  try {
+    fs.mkdirSync(path.join(fixture, '.freebuff'), { recursive: true });
+    fs.mkdirSync(path.join(fixture, 'deploy'), { recursive: true });
+    fs.writeFileSync(
+      path.join(fixture, '.freebuff', 'docker-compose.yml'),
+      'services:\n  db:\n    ports:\n      - "5432:5432"\n'
+    );
+    fs.writeFileSync(
+      path.join(fixture, 'deploy', 'docker-compose.yml'),
+      'services:\n  db:\n    ports:\n      - "127.0.0.1:5432:5432"\n'
+    );
+    const found = composeFiles(fixture).map((file) =>
+      path.relative(fixture, file).replace(/\\/g, '/')
+    );
+    assert.deepEqual(found, ['deploy/docker-compose.yml']);
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
 });
