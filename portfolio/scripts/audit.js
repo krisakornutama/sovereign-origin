@@ -415,6 +415,7 @@ async function main() {
         headingWidth: h ? h.getBoundingClientRect().width : document.body.scrollHeight,
       };
     });
+    await dp.waitForTimeout(1200); // รอเฟรมเรอยีลเดอร์/ตัวแยกบรรทัดทำงานเสร็จก่อนวัด (innerText ในช่วง split อาจต่างเล็กน้อย)
     const downTextLen = await settledTextLen(dp); // { len, settled }
     dp.off('console', onConsole);
     dp.off('pageerror', onPageError);

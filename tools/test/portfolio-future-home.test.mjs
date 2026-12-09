@@ -74,3 +74,9 @@ test('ตัวเลือกงวดภาษีและฟอนต์ไ�
   const extras = fs.readFileSync(path.join(root,'portfolio/future-extras.js'),'utf8');
   assert.match(extras, /stampPeriod/);
 });
+
+test('ด่าน Audit site: ฟอนต์ Noto looped โหลดในหน้าแรกและ audit รอข้อความนิ่ง', () => {
+  assert.match(home, /family=Noto\+Sans\+Thai\+Looped/);
+  const audit = fs.readFileSync(path.join(root, 'portfolio/scripts/audit.js'), 'utf8');
+  assert.match(audit, /รอเฟรมเรอยีลเดอร์/);
+});
