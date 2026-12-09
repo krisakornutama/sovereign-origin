@@ -17,11 +17,15 @@ import {
  */
 export function useOfflineSync() {
   const [queuedCount, setQueuedCount] = useState(0);
-  const [isOnline, setIsOnline] = useState(
-    typeof navigator === 'undefined' ? true : navigator.onLine
-  );
+  // Hydration-safe: ค่าเริ่มต้นต้องตรงกับ SSR เสมอ (false → badge "ออฟไลน์")
+  // เดิม `typeof navigator === 'undefined' ? true : navigator.onLine`
+  // บน Node SSR มี navigator แต่ onLine === undefined → false
+  // ใน browser onLine === true → "ออนไลน์" → React #425 บนหน้าที่ไม่มี
+  // !isHydrated gate (/healing /changelog /mbti) — ค่าจริงอ่านหลัง mount ใน effect ด้านล่าง
+  const [isOnline, setIsOnline] = useState(false);
 
   useEffect(() => {
+    setIsOnline(navigator.onLine);
     initOfflineQueue();
     countQueued(currentQueueUserId()).then(setQueuedCount);
 
