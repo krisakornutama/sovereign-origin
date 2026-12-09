@@ -3,6 +3,7 @@ import { fmtLocale } from '../../lib/formatDate';
 import { useState, useEffect, useRef } from 'react';
 import { authFetch } from '../../lib/apiFetch';
 import { useFeatureStore } from '../../stores/useFeatureStore';
+import { useIsSuperadmin } from '../../lib/roles';
 import Icon from '../ui/Icon';
 
 interface Alert {
@@ -19,12 +20,14 @@ export default function AlertsPanel() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const granted = useFeatureStore((s) => s.granted);
   const hasFeature = useFeatureStore((s) => s.has);
+  const isSuperadmin = useIsSuperadmin();
   // หยุดถาม /automation/check ถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
   const forbiddenRef = useRef(false);
 
   useEffect(() => {
     // ยังไม่รู้สิทธิ์ (granted === null) = รอ — กันคำขอแรกโดน 403 ก่อนรู้ว่าไม่มีสิทธิ์
-    if (granted === null) return;
+    // ยกเว้น SUPERADMIN: ไม่ต้องโหลดสิทธิ์ ถามได้เลยแม้ granted ยังเป็น null (แบบเดียวกับ Sidebar)
+    if (!isSuperadmin && granted === null) return;
     const canCheck = hasFeature('/automation'); // has('/automation')
     // ผู้เรียก /api/automation/check เพียงจุดเดียวของแอป — ทุก 60 วิพอ (เดิม 5 วิ = 17,000 ครั้ง/วันต่อแท็บ)
     // คนไม่มีสิทธิ์ /automation: ไม่ถามอะไรเลย (เดิมถาม /dashboard/stats + /automation/check ทุก 60 วิ → 403 ซ้ำ)
@@ -80,7 +83,7 @@ export default function AlertsPanel() {
     }
 
     return () => clearInterval(interval);
-  }, [granted, hasFeature]);
+  }, [granted, hasFeature, isSuperadmin]);
 
   if (alerts.length === 0) return null;
 
