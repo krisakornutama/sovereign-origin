@@ -4,7 +4,13 @@
 //  ตรวจสถานะทุก 3 วิ แล้วเด้งไป Dashboard อัตโนมัติเมื่อระบบขึ้น
 //  อัปเดต: ถาม HUB ของเจ้าของก่อน (sovereign-hub.json ข้าง exe) → ไม่ได้ค่อยไป GitHub release
 // ─────────────────────────────────────────────────────────────
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, safeStorage, protocol } = require('electron');
+// หน้าในตัวแอป (static export) ต้องลงทะเบียน scheme ก่อน app พร้อม
+// app://localhost ใช้ hostname localhost เพื่อให้โค้ดหน้าเว็บเดิมมองเป็นเครื่องตัวเอง
+// และชี้ API ไป http://localhost:3001 เหมือนเดิมโดยไม่ต้องแก้ config ของหน้า
+try {
+  protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+} catch { /* รุ่น Electron ที่ไม่รองรับ — handler จะลงทะเบียนแบบปกติตอน ready */ }
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -25,6 +31,52 @@ const DASHBOARD_URL = 'http://localhost:3000';
 const LAUNCHER_URL = 'http://localhost:4100';
 const API_URL = 'http://localhost:3001';
 const PROBE_MS = 3000;
+const BUNDLED_DASHBOARD_URL = 'app://localhost/dashboard/';
+
+// เสิร์ฟไฟล์ static ที่แพ็กมาในตัวแอปผ่าน app://localhost
+// โหมดแพ็ก: resources/out ข้าง exe · โหมด dev: sovereign-frontend/out
+function bundledOutDir() {
+  if (app.isPackaged) return path.join(path.dirname(app.getPath('exe')), 'resources', 'out');
+  return path.join(__dirname, '..', 'out');
+}
+function bundledDashboardFile() {
+  return path.join(bundledOutDir(), 'dashboard', 'index.html');
+}
+function loadBundledDashboard() {
+  if (!win || win.isDestroyed()) return false;
+  if (!fs.existsSync(bundledDashboardFile())) return false;
+  showingOffline = false;
+  stopProbe();
+  dlog('boot: bundled dashboard (app://localhost/dashboard/)');
+  win.loadURL(BUNDLED_DASHBOARD_URL).catch((e) => { dlog('bundled dashboard load failed:', e.message); bootFromServers(); });
+  return true;
+}
+function registerBundledProtocol() {
+  const root = path.resolve(bundledOutDir());
+  try {
+    protocol.handle('app', async (request) => {
+      try {
+        const u = new URL(request.url);
+        let rel = decodeURIComponent(u.pathname || '/').replace(/^\/+/, '');
+        if (!rel) rel = 'index.html';
+        let file = path.join(root, rel);
+        const isFile = (p) => { try { return fs.existsSync(p) && fs.statSync(p).isFile(); } catch { return false; } };
+        if (!isFile(file)) {
+          const candidates = [path.join(file, 'index.html'), file + '.html'];
+          const found = candidates.find((c) => isFile(c));
+          if (found) file = found;
+        }
+        const resolved = path.resolve(file);
+        if (!resolved.startsWith(root) || !isFile(resolved)) return new Response('Not Found', { status: 404 });
+        const ext = path.extname(resolved).toLowerCase();
+        const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.webp': 'image/webp' };
+        return new Response(fs.readFileSync(resolved), { headers: { 'Content-Type': types[ext] || 'application/octet-stream' } });
+      } catch (e) {
+        return new Response('Not Found', { status: 404 });
+      }
+    });
+  } catch (e) { dlog('protocol.handle app failed:', e.message); }
+}
 
 let win;
 let backend;
@@ -134,12 +186,17 @@ function stopProbe() {
   if (probeTimer) { clearInterval(probeTimer); probeTimer = null; }
 }
 
-// ── บูต: ลอง Dashboard → Launcher → Offline ──
+// ── บูต: ตัวแพ็กเปิดหน้าในตัวเองก่อน → ถอยไป Dashboard :3000 → Launcher → Offline เดิม ──
 async function boot() {
   const st = await probeStatus();
   dlog('boot:', JSON.stringify(st), 'packaged:', app.isPackaged, 'exeDir:', app.isPackaged ? path.dirname(app.getPath('exe')) : __dirname);
-  if (st.frontend) { showingOffline = false; win.loadURL(DASHBOARD_URL).catch(() => showOffline()); return; }
-  if (st.launcher) {
+  if (app.isPackaged && loadBundledDashboard()) return;
+  await bootFromServers(st);
+}
+async function bootFromServers(st) {
+  const status = st || (await probeStatus());
+  if (status.frontend) { showingOffline = false; win.loadURL(DASHBOARD_URL).catch(() => showOffline()); return; }
+  if (status.launcher) {
     showingOffline = false;
     win.loadURL(LAUNCHER_URL).catch(() => showOffline());
     // รอ Dashboard แถม: ถ้าขึ้นภายใน 5 นาที → เด้งไปเอง
@@ -515,6 +572,7 @@ else { dlog('single-instance: Sovereign OS รันอยู่แล้ว —
 
 app.whenReady().then(() => {
   if (!hasSingleLock) return; // กันหน้าต่างซ้อนในช่วงรอ app.quit() ของ instance ที่แพ้ lock
+  registerBundledProtocol();
   // จด login item เฉพาะตอน packaged — โหมด dev ห้ามลงทะเบียน auto-start ชี้ไปที่ electron ตัวทดสอบ
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, openAsHidden: false });
   createTray();

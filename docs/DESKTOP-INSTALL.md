@@ -36,7 +36,7 @@ E:\My work\Project Sovereign Origin\release\Sovereign-OS-<version>-win-x64\
 > เพื่อให้ agent ตัวอื่นประกอบชุดเองได้
 >
 > ⚠️ `resources/out/` (หน้า static) ถูก bundle ไว้ในชุดก็จริง แต่ `electron/main.js` **ไม่ได้เสิร์ฟ** —
-> shell โหลดจาก `http://localhost:3000` เท่านั้น · ตัวที่เสิร์ฟ static/launcher คือ node kit ที่แยกออกไป
+> shell ที่แพ็กแล้วเปิดหน้า dashboard จาก `app://localhost/dashboard/` (ไฟล์ใน `resources/out`) เป็นลำดับแรก แล้วค่อยถอยไป `http://localhost:3000` -> `:4100` -> หน้า offline เดิม (เพิ่ม 2026-12-09, DESKTOP-BUNDLE-001) · ตัวที่เสิร์ฟ static/launcher คือ node kit ที่แยกออกไป
 > ⇒ portable exe อย่างเดียว = หน้าต่าง + Setup/Offline ไม่ใช่ระบบเต็ม (ดูตารางข้อ 4)
 
 ---
