@@ -64,6 +64,7 @@ import agentMachinesRoutes from './modules/agent-machines/agent-machines.routes'
 import machineControlRoutes from './modules/machine-control/machine-control.routes'; // ช่องควบคุมเครื่องระยะไกล — จอ/เมาส์/คีย์บอร์ด/ไฟล์
 import timescaleRoutes from './modules/timescale/timescale.routes';
 import reportRoutes from './modules/reports/reports.routes';
+import businessTaxRoutes from './modules/business/business-tax.routes'; // TAXREPO-001: ภาษีธุรกิจในโปรเจ็กต์หลัก (อ่านอย่างเดียว)
 import backupRoutes from './modules/backup/backup.routes';
 import meshRoutes from './modules/mesh/mesh.routes';
 import energyRoutes from './modules/energy/energy.routes';
@@ -166,6 +167,9 @@ export function mountRoutes(app: Express): void {
   app.use('/api/timescale', timescaleRoutes);
   // licenseGuard: ไลเซนส์ผ่าน = บังคับสิทธิ์ตาม tier · ยังไม่มี/ไม่ผ่าน = โหมด CE ปล่อยผ่าน
   app.use('/api/reports', featureGuard('/reports'), licenseGuard('/reports'), reportRoutes);
+  // TAXREPO-001 (2026-12-09): route ภาษีธุรกิจกลับเข้าโปรเจ็กต์หลักตามคำสั่งเจ้าของ —
+  // อ่านอย่างเดียวที่ /api/business/:id/tax (สิทธิ์ต่อธุรกิจตรวจใน service อีกชั้น)
+  app.use('/api/business', featureGuard('/business'), businessTaxRoutes);
   app.use('/api/backup', featureGuard('/backup'), backupRoutes);
   app.use('/api/mesh', featureGuard('/backup'), meshRoutes); // Mesh Lite — สำรองนอกสถานที่แบบเข้ารหัส
   app.use('/api/energy', featureGuard('/energy'), energyRoutes);

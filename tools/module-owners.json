@@ -138,6 +138,7 @@
     "business.service": "business",
     "business-shop.service": "business",
     "business-software.service": "business",
+    "business-tax.service": "business",
     "consent.service": "consent",
     "consent-gate.service": "consent",
     "telemetry-buffer.service": "sensors",

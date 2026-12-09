@@ -1,0 +1,51 @@
+// src/modules/business/business-tax.routes.ts
+//
+// TAXREPO-001 — route ภาษีธุรกิจในโปรเจ็กต์หลัก (สร้างใหม่ 2026-12-09 ตามคำสั่งเจ้าของ)
+// เดิม business module ทั้งก้อนย้ายไป private repo ตั้งแต่ 5/11/69 แล้วหา repo นั้นไม่พบบนเครื่องนี้
+// เจ้าของสั่ง "ปกติรวมไว้ใน Sovereign Origin โปรเจ็กต์หลักอันเดียว — ถ้าไม่มีสร้างให้"
+// ⇒ ไฟล์นี้เป็น route อ่านอย่างเดียวของภาษี ไม่ได้กู้ business platform ทั้งก้อนกลับมา
+//
+//   GET /api/business/:id/tax           — ภาพรวมภาษี (ภ.พ.30 / รายปี / CIT / PIT / ปฏิทินยื่น)
+//   GET /api/business/:id/tax?month=YYYY-MM — เลือกงวด VAT ย้อนหลัง
+//
+// สิทธิ์: authenticate + featureGuard('/business') ที่จุด mount (เหมือนรายงาน) +
+// ตรวจสิทธิ์ต่อธุรกิจใน service (SUPERADMIN / เจ้าของ / OWNER·MANAGER·ACCOUNTANT)
+// Express 4: async handler ที่ throw จะค้างไม่ตอบ ⇒ ทุก handler มี try/catch ของตัวเองเสมอ
+
+import { Router } from 'express';
+import { authenticate } from '../../middleware/auth.middleware';
+import {
+  BusinessTaxError,
+  UUID_RE,
+  getBusinessTaxOverview,
+  loadBusinessForTax,
+} from '../../services/business-tax.service';
+
+const router = Router();
+
+router.get('/:id/tax', authenticate, async (req, res) => {
+  try {
+    const user = req.user;
+    if (!user) return res.status(401).json({ error: 'Not authenticated' });
+
+    const businessId = String(req.params.id || '');
+    if (!UUID_RE.test(businessId)) {
+      return res.status(400).json({ error: 'business id ไม่ถูกต้อง (ต้องเป็น UUID)' });
+    }
+
+    const rawMonth = req.query.month;
+    const month = typeof rawMonth === 'string' && rawMonth ? rawMonth : undefined;
+
+    const business = await loadBusinessForTax({ userId: user.id, role: user.role, businessId });
+    const overview = await getBusinessTaxOverview(business, month);
+    return res.json(overview);
+  } catch (err) {
+    if (err instanceof BusinessTaxError) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    console.error('Business tax overview error:', err);
+    return res.status(500).json({ error: 'ดึงข้อมูลภาษีไม่สำเร็จ' });
+  }
+});
+
+export default router;
