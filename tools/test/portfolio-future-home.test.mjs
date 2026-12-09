@@ -54,3 +54,13 @@ test('ทุก id ที่ future-home.js ใช้ยกเว้นตัว
     assert.ok(home.includes(`id="${id}"`), `missing id ${id}`);
   }
 });
+
+test('ส่วนเกี่ยวกับเราและเส้นพัฒนามีข้อมูลจริงและลิงก์ตรวจได้', () => {
+  assert.match(home, /id="about"/);
+  assert.match(home, /13 ส\.ค\. 2026/);
+  assert.match(home, /1,489/);
+  assert.match(home, /กฤษกรณ์ อุตมะ/);
+  assert.match(home, /href="me\.html"/);
+  assert.match(home, /ส\.ค\. 2026/);
+  assert.match(home, /ธ\.ค\. 2026/);
+});
