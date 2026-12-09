@@ -11,6 +11,9 @@ const sidebar = read('sovereign-frontend/src/components/layout/Sidebar.tsx');
 const defcon = read('sovereign-frontend/src/components/dashboard/DefconWidget.tsx');
 const wealth = read('sovereign-frontend/src/components/dashboard/WealthWidget.tsx');
 const alerts = read('sovereign-frontend/src/components/dashboard/AlertsPanel.tsx');
+const dashboard = read('sovereign-frontend/src/pages/dashboard.tsx');
+const defconCharts = read('sovereign-frontend/src/components/dashboard/DefconCharts.tsx');
+const aiHistoryHook = read('sovereign-frontend/src/lib/useAiChatHistory.ts');
 
 // --- Sidebar: GET /api/modules must not fire before login / without a feature decision ---
 test('sidebar asks /api/modules only after a feature decision exists', () => {
@@ -76,4 +79,46 @@ test('wealth widget lets SUPERADMIN ask while granted is still null', () => {
 test('alerts panel lets SUPERADMIN ask while granted is still null', () => {
   assert.match(alerts, /useIsSuperadmin/, 'alerts must read the SUPERADMIN role');
   assert.match(alerts, /!isSuperadmin\s*&&\s*granted\s*===\s*null/, 'alerts must wait only for non-admin users while granted is null');
+});
+
+// --- Dashboard background calls must check permission before asking (same shape) ---
+// The poll loop in dashboard.tsx runs every 5 seconds. It must ask inventory, farm and
+// knowledge only when the user has that feature, or the backend featureGuard answers 403
+// forever. SUPERADMIN uses the bypass because granted stays null for that role.
+function dashboardPollGuard(feature) {
+  assert.match(dashboard, new RegExp(`(?:hasFeature|canAsk)\\([^)]*'${feature.replace('/', '\\/')}'`));
+  assert.match(dashboard, /!isSuperadmin\s*&&\s*granted\s*===\s*null/, 'dashboard must wait only for non-admin users while granted is null');
+  assert.match(dashboard, /forbiddenRef\.current(\[\w+\])?\s*=\s*true/, 'dashboard must stop a poll after a 403');
+}
+
+test('dashboard checks /inventory before polling /api/inventory/status', () => {
+  dashboardPollGuard('/inventory');
+  assert.match(dashboard, /\/api\/inventory\/status/);
+});
+
+test('dashboard checks /farm before polling /api/farm/plots/overview', () => {
+  dashboardPollGuard('/farm');
+  assert.match(dashboard, /\/api\/farm\/plots\/overview/);
+});
+
+test('dashboard checks /knowledge before polling /api/knowledge/teach/dashboard', () => {
+  dashboardPollGuard('/knowledge');
+  assert.match(dashboard, /\/api\/knowledge\/teach\/dashboard/);
+});
+
+test('threat history graph checks /risk-monitor before asking /api/risk-monitor/history', () => {
+  assert.match(defconCharts, /useFeatureStore/);
+  assert.match(defconCharts, /hasFeature?\(\s*'\/risk-monitor'\s*\)|has\(\s*'\/risk-monitor'\s*\)/);
+  assert.match(defconCharts, /!isSuperadmin\s*&&\s*granted\s*===\s*null/, 'graph must wait only for non-admin users while granted is null');
+  assert.match(defconCharts, /403|forbiddenRef/, 'graph must stop after a 403');
+  assert.match(defconCharts, /\/api\/risk-monitor\/history/);
+});
+
+test('ai history hook checks /ai before asking /api/ai/history', () => {
+  assert.match(aiHistoryHook, /useFeatureStore/);
+  assert.match(aiHistoryHook, /hasFeature?\(\s*'\/ai'\s*\)|has\(\s*'\/ai'\s*\)/);
+  assert.match(aiHistoryHook, /granted\s*!==\s*null/, 'hook must wait while permission is still unknown');
+  assert.match(aiHistoryHook, /\/api\/ai\/history/);
+  assert.match(aiHistoryHook, /403/);
+  assert.match(aiHistoryHook, /forbiddenRef\.current\s*=\s*true/, 'hook must stop after a 403');
 });

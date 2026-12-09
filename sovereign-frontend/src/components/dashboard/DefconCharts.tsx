@@ -6,9 +6,11 @@
 //     ช่วงปีปลอม (ดูเหมือนประวัติศาสตร์แต่ไม่มีที่มาจริง) — ตอนนี้ดึง series จริงจาก
 //     GET /api/risk-monitor/history (ตาราง threat_index) และแสดงสถานะจริง:
 //     อ่านไม่ได้ = บอกว่าอ่านไม่ได้ / ยังไม่มีข้อมูล = บอกตามจริง (ห้ามแต่งคลื่นแทน)
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../ui/Icon';
 import { api } from '../../lib/apiClient';
+import { useFeatureStore } from '../../stores/useFeatureStore';
+import { useIsSuperadmin } from '../../lib/roles';
 import { fmtLocale } from '../../lib/formatDate';
 
 export function HorizontalDefconBar({ overall }: { overall: number | null }) {
@@ -38,8 +40,18 @@ export interface ThreatHistoryRow {
 export function ThreatHistoryGraph() {
   const [rows, setRows] = useState<ThreatHistoryRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const granted = useFeatureStore((s) => s.granted);
+  const hasFeature = useFeatureStore((s) => s.has);
+  const isSuperadmin = useIsSuperadmin();
+  // หยุดถามถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
+  const forbiddenRef = useRef(false);
 
   useEffect(() => {
+    // ตรวจสิทธิ์ /risk-monitor ก่อนถาม — ยังไม่รู้สิทธิ์ (null) ให้รอ; รู้ว่าไม่มีให้ไม่ถามเลย
+    // ยกเว้น SUPERADMIN: ถามได้เลยแม้ granted ยังเป็น null (แบบเดียวกับ Sidebar)
+    if (!isSuperadmin && granted === null) return;
+    if (!isSuperadmin && !hasFeature('/risk-monitor')) { setRows([]); setFailed(false); return; }
+    if (forbiddenRef.current) { setRows([]); setFailed(false); return; }
     let cancelled = false;
     api
       .getArray<ThreatHistoryRow>('/api/risk-monitor/history', { limit: 90 })
@@ -55,7 +67,7 @@ export function ThreatHistoryGraph() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [granted, hasFeature, isSuperadmin]);
 
   const series = (rows ?? [])
     .map((r) => ({ t: new Date(r.timestamp).getTime(), v: Number(r.overall) }))
