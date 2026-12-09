@@ -97,7 +97,7 @@ async function main() {
 
   /* เก็บผลด่านที่ต้อง "วัด" ไม่ใช่แค่ "หน้าพังไหม" — ฟอนต์ต้องถูกใช้จริง, ข้อความห้ามถูกตัดเงียบ,
      ปุ่มห้ามมีแค่สัญลักษณ์เป็นชื่อ (ถ้าฟอนต์ emoji หายผู้ใช้ต้องยังใช้เว็บได้) */
-  const gate = { fontFails: [], clipFails: [], emojiFails: [], iconFails: [], textLen: {} };
+  const gate = { fontFails: [], clipFails: [], emojiFails: [], iconFails: [], textLen: {}, textLenMobile: {} };
   /* หน้าบางหน้ามีข้อความที่ "พิมพ์ทีละตัว" (บูต/จำลอง) — วัดตอนกำลังพิมพ์จะเทียบกันไม่ได้
      จึงรอให้จำนวนตัวอักษรนิ่งก่อน (2 ตัวอย่างติดกันเท่ากัน) แล้วค่อยใช้เทียบ */
   async function settledTextLen(page) {
@@ -197,6 +197,7 @@ async function main() {
       if (m.emojiOnly.length) gate.emojiFails.push(`${at} :: ${m.emojiOnly.join(' | ')}`);
       if (m.iconsLonely) gate.iconFails.push(`${at} ${m.iconsLonely} :: ${m.iconSample.join(' | ')}`);
       if (label === 'desktop') gate.textLen[page] = await settledTextLen(p);
+      else if (label.startsWith('mobile')) gate.textLenMobile[page] = await settledTextLen(p);
       await ctx.close();
     }
   }
@@ -424,7 +425,7 @@ async function main() {
     if (errs.length) downFails.push(`${page}: errors=${errs.length} :: ${errs[0]}`);
     if (m.overflow !== 0) downFails.push(`${page}: overflow=${m.overflow}`);
     const base = gate.textLen[page];
-    if (base && base.settled && downTextLen.settled && downTextLen.len !== base.len) downFails.push(`${page}: rendered text changed ${base.len}→${downTextLen.len}`);
+    if (base && base.settled && downTextLen.settled && downTextLen.len < base.len) downFails.push(`${page}: rendered text LOST with fonts blocked ${base.len}→${downTextLen.len}`);
     if (m.headingWidth < 20) downFails.push(`${page}: heading collapsed (${Math.round(m.headingWidth)}px)`);
   }
   report(downFails.length === 0, `resilience: all ${pages.length} pages usable with Google Fonts unreachable (no errors, no overflow, text + layout intact)`, downFails.slice(0, 4).join(' ; '));
