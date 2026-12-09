@@ -308,7 +308,7 @@ export default function Dashboard() {
     switch (key) {
       case 'defcon': {
         return (
-          <div className="card panel-glow p-3 h-full flex flex-col overflow-hidden">
+          <div className="card panel-glow hud-corners p-3 h-full flex flex-col overflow-hidden">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-[11px] font-bold tracking-widest text-gray-200 flex items-center gap-1.5">
                 <span className="w-5 h-5 rounded bg-amber-500/10 border border-amber-500/30 flex items-center justify-center"><Icon name="shield" size={11} className="text-amber-400" /></span>
@@ -351,7 +351,7 @@ export default function Dashboard() {
       case 'wealth': {
         const s = wealthSummary;
         return (
-          <div className="card panel-cyan p-3 h-full flex flex-col">
+          <div className="card panel-cyan hud-corners p-3 h-full flex flex-col">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-[11px] font-bold tracking-widest text-gray-200 flex items-center gap-1.5">
                 <span className="w-5 h-5 rounded bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center"><Icon name="coin" size={11} className="text-emerald-400" /></span>
@@ -400,7 +400,7 @@ export default function Dashboard() {
       }
       case 'map': {
         return (
-          <div className="card panel-cyan p-3 h-full flex flex-col">
+          <div className="card panel-cyan hud-corners p-3 h-full flex flex-col">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-[11px] font-bold tracking-widest text-gray-200 flex items-center gap-1.5"><Icon name="globe" size={12} className="text-cyan-400" /> NODE MAP · HEATMAP</h3>
               <span className="text-[9px] font-mono tracking-widest text-gray-500">{deviceStatus?.total ?? 0} NODES · {deviceStatus?.online ?? 0} ONLINE</span>
@@ -494,7 +494,7 @@ export default function Dashboard() {
                   <RadarPentagon metrics={metrics} />
                 </div>
                 <div className="bg-gray-800/30 border border-emerald-700/20 rounded-xl p-3">
-                  <div className="text-[9px] tracking-widest font-mono text-emerald-400/80 mb-2 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> AI THOUGHT STREAM · DeepSeek-R1</div>
+                  <div className="text-[9px] tracking-widest font-mono text-emerald-400/80 mb-2 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 glow-dot motion-safe:live-dot" /> AI THOUGHT STREAM · DeepSeek-R1</div>
                   <div className="space-y-1.5 font-mono text-[10px] leading-relaxed text-gray-400">
                     <div className="text-emerald-300">[08:14:22] fusing telemetry · bat {metrics.battery_soc != null ? metrics.battery_soc.toFixed(0) : '—'}% · tmp {metrics.temperature != null ? metrics.temperature.toFixed(1) : '—'}°C</div>
                     <div>→ risk delta {overall != null ? `${overall}` : '—'}/100 · defcon {defconLevel || 5} · nodes {deviceStatus?.online ?? 0}/{deviceStatus?.total ?? 0}</div>
@@ -679,7 +679,7 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden lg:flex items-center gap-1.5 text-[10px] font-mono text-gray-500 bg-gray-800/40 border border-gray-700/40 px-2 py-1 rounded-lg">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> LIVE
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 glow-dot motion-safe:live-dot" /> LIVE
                 <span className="text-gray-400">|</span> {Object.keys(metrics).length} signals
               </span>
               <button
@@ -715,7 +715,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-12 gap-2.5 auto-rows-min">
             {/* D4: การ์ดชวนทำ MBTI (เฉพาะคนที่ยังไม่มีผล — ตรงข้ามกับชิปโทนหลวงพี่ในแชท) */}
           {mbtiInvite && (
-            <div data-testid="mbti-invite-card" className="col-span-12 card panel-glow p-4 flex flex-wrap items-center justify-between gap-3">
+            <div data-testid="mbti-invite-card" className="col-span-12 card panel-glow hud-corners p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="text-2xl" aria-hidden="true">🧠</span>
                 <div>

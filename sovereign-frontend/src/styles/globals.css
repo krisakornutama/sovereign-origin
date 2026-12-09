@@ -14,6 +14,15 @@
   --neon-green: #34d399;
   --neon-cyan: #22d3ee;
   --accent: #10b981;
+  /* โทเคนพื้นผิว/ขอบ/เงา — ชุดเดียวทุกหน้า ไม่กระจายสีใหม่ (แผนกราฟิก) */
+  --surface-top: rgba(255, 255, 255, 0.07);
+  --surface-bottom: rgba(0, 0, 0, 0.32);
+  --surface-edge-green: rgba(52, 211, 153, 0.30);
+  --surface-edge-green-strong: rgba(52, 211, 153, 0.48);
+  --surface-edge-cyan: rgba(34, 211, 238, 0.28);
+  --surface-edge-cyan-strong: rgba(34, 211, 238, 0.45);
+  --surface-shadow: 0 10px 32px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.55);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── หน้าเยียวยา: เสียงพระคัมภีร์ (Sarabun — ฟอนต์จารีตไทย) ── */
@@ -145,23 +154,27 @@ pre,
 
 /* ═══════════ Component classes (ใช้ซ้ำได้ทุกหน้า) ═══════════ */
 @layer components {
-  /* การ์ดมาตรฐาน — พื้นผิวโปร่งแสงซ้อนชั้น + เส้นขอบบาง + ความลึก + ยกระดับพรีเมี่ยม */
+  /* การ์ดมาตรฐาน — แสงทิศทางเดียว (บนสว่าง ล่างเข้ม) + aura เขียวแผ่ว + เงาลึก */
   .card {
     @apply bg-gray-900/70 border border-gray-800/80 rounded-2xl;
     background-image:
-      linear-gradient(165deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 55%),
-      radial-gradient(700px 260px at 0% 0%, rgba(52, 211, 153, 0.07), transparent 62%);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 42%),
+      linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.28) 100%),
+      radial-gradient(700px 260px at 0% 0%, rgba(52, 211, 153, 0.06), transparent 62%);
     backdrop-filter: blur(8px);
     box-shadow:
-      0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
-      0 8px 28px rgba(0, 0, 0, 0.38),
-      0 1px 3px rgba(0, 0, 0, 0.55);
+      0 1px 0 0 var(--surface-top) inset,
+      var(--surface-shadow);
   }
-  /* แผงมาตรฐาน (พื้นทึบกว่า) */
+  /* แผงมาตรฐาน (พื้นทึบกว่า) — ใช้แสงทิศทางเดียวกัน */
   .panel {
     @apply bg-gray-900 border border-gray-800 rounded-2xl;
-    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 50%);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 45%),
+      linear-gradient(180deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.22) 100%);
+    box-shadow:
+      0 1px 0 0 var(--surface-top) inset,
+      0 8px 24px rgba(0, 0, 0, 0.35);
   }
   /* พื้นที่ฝังใน (inset) — จอ HUD ย่อย */
   .inset {
@@ -169,7 +182,7 @@ pre,
     box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
   }
   .card-hover {
-    transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+    transition: border-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), transform 0.22s var(--ease-out);
   }
   .card-hover:hover {
     border-color: rgba(52, 211, 153, 0.5);
@@ -180,27 +193,58 @@ pre,
     transform: translateY(-1px);
   }
 
-  /* ── แผงนีออนเขียว (เนื้อหาหลัก/การกระทำ) ── */
+  /* ── HUD corner ticks: เส้นมุมสั้นซ้ายบน/ขวาล่าง — เบา ไม่ใช้ภาพ ไม่บังคลิก
+       ใช้คู่กับ .card บนการ์ดต้นแบบ (dashboard/Sidebar) เท่านั้น */
+  .hud-corners {
+    position: relative;
+  }
+  .hud-corners::before,
+  .hud-corners::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    opacity: 0.55;
+  }
+  .hud-corners::before {
+    top: -1px;
+    left: -1px;
+    border-top: 2px solid var(--surface-edge-green);
+    border-left: 2px solid var(--surface-edge-green);
+    border-top-left-radius: 1rem;
+  }
+  .hud-corners::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 2px solid var(--surface-edge-cyan);
+    border-right: 2px solid var(--surface-edge-cyan);
+    border-bottom-right-radius: 1rem;
+  }
+
+  /* ── แผงนีออนเขียว (เนื้อหาหลัก/การกระทำ) — เรืองเฉพาะขอบ ไม่ฟุ้งทั้งกล่อง */
   .panel-glow {
-    border-color: rgba(52, 211, 153, 0.28);
+    border-color: var(--surface-edge-green);
     box-shadow:
-      0 0 0 1px rgba(52, 211, 153, 0.06),
-      0 0 20px rgba(52, 211, 153, 0.10),
-      inset 0 0 26px rgba(52, 211, 153, 0.03);
+      inset 0 0 0 1px rgba(52, 211, 153, 0.10),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+      0 0 0 1px rgba(52, 211, 153, 0.05),
+      0 8px 28px rgba(0, 0, 0, 0.40);
   }
   .panel-glow:hover {
-    border-color: rgba(52, 211, 153, 0.42);
+    border-color: var(--surface-edge-green-strong);
   }
-  /* ── แผงนีออนไซอัน (ข้อมูล/สตรีม/กราฟ/log) ── */
+  /* ── แผงนีออนไซอัน (ข้อมูล/สตรีม/กราฟ/log) — เรืองเฉพาะขอบเช่นกัน */
   .panel-cyan {
-    border-color: rgba(34, 211, 238, 0.26);
+    border-color: var(--surface-edge-cyan);
     box-shadow:
-      0 0 0 1px rgba(34, 211, 238, 0.06),
-      0 0 20px rgba(34, 211, 238, 0.10),
-      inset 0 0 26px rgba(34, 211, 238, 0.03);
+      inset 0 0 0 1px rgba(34, 211, 238, 0.10),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
+      0 0 0 1px rgba(34, 211, 238, 0.05),
+      0 8px 28px rgba(0, 0, 0, 0.40);
   }
   .panel-cyan:hover {
-    border-color: rgba(34, 211, 238, 0.4);
+    border-color: var(--surface-edge-cyan-strong);
   }
 
   /* ── ตัวอักษรเรืองแสง ── */
@@ -1126,4 +1170,32 @@ html[data-theme='light'] .atmo-mind::before { opacity: 0.45; }
 }
 @media (prefers-reduced-motion: reduce) {
   .skele { animation: none; }
+}
+
+/* ═══════════ แผนกราฟิก: shimmer บนแถบวัด + จุดสถานะ LIVE ═══════════
+   ใช้เฉพาะจุดที่ข้อมูลเปลี่ยน/กำลังโหลด — หยุดสนิทเมื่อ reduced-motion
+   (แถบวัดเดิมใช้ transition-all duration-500/700 อยู่แล้ว ไม่แก้คอมโพเนนต์) */
+.shimmer-bar {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer-bar 2.2s ease-in-out infinite;
+}
+@keyframes shimmer-bar {
+  0% { background-position: -120% 0; }
+  100% { background-position: 220% 0; }
+}
+.live-dot {
+  animation: pulse-soft 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-bar::after { animation: none; opacity: 0; }
+  .live-dot { animation: none; }
 }

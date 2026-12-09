@@ -227,7 +227,7 @@ export default function Sidebar() {
   );
 
   return (
-    <aside ref={asideRef} className="w-60 shrink-0 bg-gray-900/60 border-r border-gray-800 p-3 space-y-5 hidden md:flex flex-col overflow-y-auto h-screen sticky top-0">
+    <aside ref={asideRef} className="hud-corners w-60 shrink-0 bg-gray-900/60 border-r border-gray-800 p-3 space-y-5 hidden md:flex flex-col overflow-y-auto h-screen sticky top-0">
       {/* โลโก้ */}
       <div className="px-2 pt-1">
         <div className="flex items-center gap-2">
