@@ -122,7 +122,9 @@ export const config = {
     keyPath: process.env.TLS_KEY || '',
   },
   // จำกัด origin ที่เชื่อม API ได้ (production ควรตั้งเป็นโดเมนหน้าเว็บ ไม่ใช่ *)
-  corsOrigin: process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? 'http://localhost:3000' : 'http://localhost:3000,http://127.0.0.1:3000'),
+  // app://localhost = หน้า dashboard ในตัวแอป desktop (Electron packaged-first)
+  // ถ้าไม่มี origin นี้ browser บล็อกทุก fetch → แบนเนอร์ "กำลังเชื่อมต่อใหม่…" ขึ้นทั้งที่ API ปกติ
+  corsOrigin: process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? 'http://localhost:3000,app://localhost' : 'http://localhost:3000,http://127.0.0.1:3000,app://localhost'),
   // Observability — request-id + access log (JSON) + /metrics (Prometheus)
   // METRICS_TOKEN ว่าง = /metrics ตอบ 401 (ปิดโดยปริญญา) ไม่ใช่เปิดโล่ง
   // TENANT_ID = ชื่อผู้เช่า ใส่เป็น label เพื่อแยกข้อมูลลูกค้าแต่ละราย (multi-tenant)
