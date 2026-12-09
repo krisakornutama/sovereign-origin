@@ -73,6 +73,20 @@ export function buildBusinessTaxApiUrl(businessId: string, month: string): strin
     : `/api/business/${id}/tax`;
 }
 
+/** ธุรกิจหนึ่งรายการจาก GET /api/business/mine — ใช้เติมตัวเลือกในหน้า ไม่ใช้ taxId */
+export interface BusinessTaxListItem {
+  id: string;
+  name: string;
+  vatRate?: number;
+  isActive?: boolean;
+  myRole?: string;
+}
+
+/** URL รายการธุรกิจของผู้ใช้ปัจจุบัน */
+export function buildMyBusinessesApiUrl(): string {
+  return '/api/business/mine';
+}
+
 /** จัดเงินบาทให้อ่านง่าย: 1,234.50 บาท (ค่าไม่ใช่ตัวเลข = '-') */
 export function fmtBaht(n: unknown): string {
   const v = typeof n === 'number' && Number.isFinite(n) ? n : NaN;

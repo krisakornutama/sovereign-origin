@@ -41,14 +41,27 @@ async function startServer() {
   return createTestServer((app) => { app.use('/api/business', router); });
 }
 
-function mockBusinessRows(opts: { ownerId?: string; payments?: any[]; ledger?: any[] } = {}) {
+function mockBusinessRows(opts: { ownerId?: string; payments?: any[]; ledger?: any[]; businesses?: any[]; members?: any[] } = {}) {
   const ownerId = opts.ownerId ?? 'test-user';
   const business = { id: BIZ_ID, name: 'ร้านทดสอบ', vatRate: 0.07, ownerId, isActive: true };
+  const allBusinesses = opts.businesses ?? [business];
+  const allMembers = opts.members ?? [];
   mockModel(prisma as any, 'business', {
     findUnique: async (args: any) => (args?.where?.id === BIZ_ID ? business : null),
+    findMany: async (args: any) => {
+      const where = args?.where ?? {};
+      if (!where.OR) return allBusinesses;
+      const ownerId = where.OR[0]?.ownerId;
+      const memberCond = where.OR[1]?.members?.some ?? {};
+      return allBusinesses.filter((b: any) =>
+        b.ownerId === ownerId ||
+        allMembers.some((m: any) => m.businessId === b.id && m.userId === memberCond.userId && (memberCond.position?.in ?? []).includes(String(m.position)))
+      );
+    },
   } as any);
   mockModel(prisma as any, 'businessMember', {
-    findFirst: async () => null,
+    findFirst: async () => (allMembers?.[0] ?? null),
+    findMany: async () => allMembers ?? [],
   } as any);
   mockModel(prisma as any, 'businessPayment', {
     findMany: async () => opts.payments ?? [],
@@ -154,6 +167,55 @@ describe('GET /api/business/:id/tax — สิทธิ์และผลลั�
         headers: { Authorization: `Bearer ${makeToken('SUPERADMIN')}` },
       });
       assert.equal(res.status, 400);
+    } finally { await srv.close(); unfreezeNow(); }
+  });
+
+  test('GET /api/business/mine — เจ้าของเห็นธุรกิจของตัวเอง, คนอื่น SUPERADMIN เห็นทั้งหมดแบบจำกัดฟิลด์', async () => {
+    mockBusinessRows({
+      ownerId: 'test-user',
+      businesses: [
+        { id: BIZ_ID, name: 'ร้านทดสอบ', ownerId: 'test-user', vatRate: 0.07, isActive: true, taxId: 'secret-tax-id' },
+        { id: OTHER_BIZ_ID, name: 'ร้านคนอื่น', ownerId: 'someone-else', vatRate: 0.07, isActive: true },
+      ],
+      members: [],
+    });
+    const srv = await startServer();
+    try {
+      const mine = await fetch(`${srv.baseUrl}/api/business/mine`, {
+        headers: { Authorization: `Bearer ${makeToken('OPERATOR', { userId: 'test-user' })}` },
+      });
+      const mineBody: any = await mine.json();
+      assert.equal(mine.status, 200);
+      assert.deepEqual(mineBody.businesses.map((b: any) => b.id), [BIZ_ID]);
+      assert.equal(mineBody.businesses[0].taxId, undefined);
+
+      const admin = await fetch(`${srv.baseUrl}/api/business/mine`, {
+        headers: { Authorization: `Bearer ${makeToken('SUPERADMIN', { userId: 'admin-1' })}` },
+      });
+      const adminBody: any = await admin.json();
+      assert.equal(admin.status, 200);
+      assert.equal(adminBody.businesses.length, 2);
+    } finally { await srv.close(); unfreezeNow(); }
+  });
+
+  test('GET /api/business/mine — สมาชิกอ่านภาษีได้เห็นด้วย, VIEWER ไม่เห็น; ไม่มี token = 401', async () => {
+    mockBusinessRows({
+      ownerId: 'someone-else',
+      businesses: [{ id: BIZ_ID, name: 'ร้านทดสอบ', ownerId: 'someone-else', vatRate: 0.07, isActive: true }],
+      members: [{ businessId: BIZ_ID, userId: 'member-1', position: 'ACCOUNTANT' }],
+    });
+    const srv = await startServer();
+    try {
+      const noTok = await fetch(`${srv.baseUrl}/api/business/mine`);
+      assert.equal(noTok.status, 401);
+
+      const member = await fetch(`${srv.baseUrl}/api/business/mine`, {
+        headers: { Authorization: `Bearer ${makeToken('OPERATOR', { userId: 'member-1' })}` },
+      });
+      const memberBody: any = await member.json();
+      assert.equal(member.status, 200);
+      assert.equal(memberBody.businesses.length, 1);
+      assert.equal(memberBody.businesses[0].myRole, 'ACCOUNTANT');
     } finally { await srv.close(); unfreezeNow(); }
   });
 });

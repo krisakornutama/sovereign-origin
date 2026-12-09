@@ -7,6 +7,7 @@
 //
 //   GET /api/business/:id/tax           — ภาพรวมภาษี (ภ.พ.30 / รายปี / CIT / PIT / ปฏิทินยื่น)
 //   GET /api/business/:id/tax?month=YYYY-MM — เลือกงวด VAT ย้อนหลัง
+//   GET /api/business/mine             — รายการธุรกิจที่ผู้ใช้คนนี้อ่านภาษีได้ (ใช้เติมตัวเลือกในหน้า)
 //
 // สิทธิ์: authenticate + featureGuard('/business') ที่จุด mount (เหมือนรายงาน) +
 // ตรวจสิทธิ์ต่อธุรกิจใน service (SUPERADMIN / เจ้าของ / OWNER·MANAGER·ACCOUNTANT)
@@ -18,10 +19,23 @@ import {
   BusinessTaxError,
   UUID_RE,
   getBusinessTaxOverview,
+  listMyTaxBusinesses,
   loadBusinessForTax,
 } from '../../services/business-tax.service';
 
 const router = Router();
+
+router.get('/mine', authenticate, async (req, res) => {
+  try {
+    const user = req.user;
+    if (!user) return res.status(401).json({ error: 'Not authenticated' });
+    const businesses = await listMyTaxBusinesses({ userId: user.id, role: user.role });
+    return res.json({ businesses });
+  } catch (err) {
+    console.error('Business tax list error:', err);
+    return res.status(500).json({ error: 'โหลดรายการธุรกิจไม่สำเร็จ' });
+  }
+});
 
 router.get('/:id/tax', authenticate, async (req, res) => {
   try {

@@ -13,10 +13,12 @@ import PageHeader from '../components/ui/PageHeader';
 import Icon from '../components/ui/Icon';
 import {
   buildBusinessTaxApiUrl,
+  buildMyBusinessesApiUrl,
   currentTaxMonth,
   fmtBaht,
   fmtRate,
   isValidTaxMonth,
+  type BusinessTaxListItem,
   type BusinessTaxMonth,
   type BusinessTaxOverview,
 } from '../lib/businessTaxPage';
@@ -53,19 +55,21 @@ export default function BusinessTaxPage() {
   const { user, isAuthenticated, isHydrated } = useAuthStore();
   const t = useLanguageStore((s) => s.t);
   const [businessId, setBusinessId] = useState('');
+  const [businesses, setBusinesses] = useState<BusinessTaxListItem[]>([]);
+  const [listLoading, setListLoading] = useState(false);
   const [month, setMonth] = useState(() => currentTaxMonth());
   const [data, setData] = useState<BusinessTaxOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    const id = businessId.trim();
+  const loadFor = useCallback(async (idRaw: string, monthRaw: string) => {
+    const id = idRaw.trim();
     if (!id) {
       setError(t('businessTax.needId', 'กรอก Business ID ของธุรกิจก่อน'));
       setData(null);
       return;
     }
-    if (month && !isValidTaxMonth(month)) {
+    if (monthRaw && !isValidTaxMonth(monthRaw)) {
       setError(t('businessTax.badMonth', 'งวดต้องเป็น YYYY-MM เช่น 2026-12'));
       setData(null);
       return;
@@ -73,7 +77,7 @@ export default function BusinessTaxPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await authFetch(buildBusinessTaxApiUrl(id, month));
+      const res = await authFetch(buildBusinessTaxApiUrl(id, monthRaw));
       if (!res.ok) {
         const body = asObject(await res.json().catch(() => null));
         const msg = typeof body?.error === 'string' ? body.error : `HTTP ${res.status}`;
@@ -93,24 +97,47 @@ export default function BusinessTaxPage() {
     } finally {
       setLoading(false);
     }
-  }, [businessId, month, t]);
+  }, [t]);
 
-  // เปิดหน้าแบบมี ?id=...&month=... (ลิงก์จากที่อื่น/ทดสอบ) ให้โหลดอัตโนมัติ
-  useEffect(() => {
-    if (!router.isReady) return;
-    const qId = typeof router.query.id === 'string' ? router.query.id : '';
-    const qMonth = typeof router.query.month === 'string' ? router.query.month : '';
-    if (qId) setBusinessId(qId);
-    if (qMonth) setMonth(qMonth);
-  }, [router.isReady, router.query.id, router.query.month]);
+  const load = useCallback(() => loadFor(businessId, month), [loadFor, businessId, month]);
 
+  // เปิดหน้า: โหลดรายการธุรกิจของผู้ใช้ปัจจุบันก่อน แล้วเลือกธุรกิจแรกอัตโนมัติ
+  // (ถ้ามี ?id= ให้ใช้ค่านั้นก่อนตามลิงก์เดิม)
   useEffect(() => {
     if (!isAuthenticated || !user || !router.isReady) return;
+    let cancelled = false;
     const qId = typeof router.query.id === 'string' ? router.query.id : '';
-    if (qId) void load();
-    // load เปลี่ยนตาม businessId/month ที่ดึงจาก query — จงใจเรียกครั้งเดียวเมื่อ query พร้อม
+    const qMonth = typeof router.query.month === 'string' ? router.query.month : '';
+    const startMonth = qMonth || currentTaxMonth();
+    if (qMonth) setMonth(qMonth);
+    setListLoading(true);
+    void (async () => {
+      try {
+        const res = await authFetch(buildMyBusinessesApiUrl());
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const body = asObject<{ businesses?: BusinessTaxListItem[] }>(await res.json());
+        const list = Array.isArray(body?.businesses) ? body.businesses.filter((b) => b && typeof b.id === 'string') : [];
+        if (cancelled) return;
+        setBusinesses(list);
+        const picked = qId || list[0]?.id || '';
+        if (picked) {
+          setBusinessId(picked);
+          void loadFor(picked, startMonth);
+        } else if (!qId) {
+          setError(t('businessTax.noBusiness', 'ยังไม่มีธุรกิจที่บัญชีนี้ดูภาษีได้ — เป็นเจ้าของธุรกิจหรือให้ผู้ดูแลเพิ่มเป็น OWNER/MANAGER/ACCOUNTANT ก่อน'));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error(err);
+          setError(t('businessTax.listError', 'โหลดรายการธุรกิจไม่สำเร็จ — ตรวจว่า backend เปิดอยู่และบัญชีนี้มีสิทธิ์ /business'));
+        }
+      } finally {
+        if (!cancelled) setListLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, user, router.isReady, router.query.id]);
+  }, [isAuthenticated, user, router.isReady, router.query.id, router.query.month]);
 
   if (!isHydrated) {
     return <div className="min-h-screen bg-gray-950 flex items-center justify-center text-gray-500">{t('common.loading', 'กำลังโหลด...')}</div>;
@@ -135,6 +162,20 @@ export default function BusinessTaxPage() {
           />
 
           <div className="card p-4 flex flex-wrap gap-3 items-end">
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-gray-400">{t('businessTax.business', 'ธุรกิจ')}</span>
+              <select
+                value={businessId}
+                onChange={(e) => { setBusinessId(e.target.value); void loadFor(e.target.value, month); }}
+                disabled={listLoading || loading}
+                className="bg-gray-900 border border-gray-700 rounded px-3 py-2 w-80 max-w-full"
+              >
+                {businesses.length === 0 && <option value="">{listLoading ? t('businessTax.listLoading', 'กำลังโหลดรายการธุรกิจ…') : t('businessTax.noBusinessOption', 'ไม่มีธุรกิจให้เลือก')}</option>}
+                {businesses.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name || b.id}{b.myRole ? ` (${b.myRole})` : ''}</option>
+                ))}
+              </select>
+            </label>
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-gray-400">{t('businessTax.businessId', 'Business ID')}</span>
               <input
@@ -165,7 +206,7 @@ export default function BusinessTaxPage() {
 
           {!data && !error && (
             <div className="card px-4 py-3 text-sm text-gray-400">
-              {t('businessTax.hint', 'กรอก Business ID แล้วกด “ดูภาษี” — ต้องเป็นเจ้าของธุรกิจ, สมาชิก OWNER/MANAGER/ACCOUNTANT หรือ SUPERADMIN')}
+              {t('businessTax.hint', 'เลือกธุรกิจจากรายการ แล้วกด “ดูภาษี” — ต้องเป็นเจ้าของธุรกิจ, สมาชิก OWNER/MANAGER/ACCOUNTANT หรือ SUPERADMIN')}
             </div>
           )}
 

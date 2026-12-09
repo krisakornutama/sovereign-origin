@@ -45,6 +45,35 @@ export interface BusinessTaxBusiness {
   ownerId: string;
 }
 
+export interface BusinessTaxListItem {
+  id: string;
+  name: string;
+  vatRate: number;
+  isActive: boolean;
+  myRole: 'OWNER' | 'MANAGER' | 'ACCOUNTANT' | 'SUPERADMIN';
+}
+
+/** รายการธุรกิจที่ผู้ใช้คนนี้อ่านภาษีได้ — ไม่คืน taxId หรือข้อมูลส่วนตัวอื่น */
+export async function listMyTaxBusinesses(args: { userId: string; role: string }): Promise<BusinessTaxListItem[]> {
+  const rows = await prisma.business.findMany({
+    where: args.role === 'SUPERADMIN' ? {} : {
+      OR: [
+        { ownerId: args.userId },
+        { members: { some: { userId: args.userId, position: { in: [...TAX_READ_POSITIONS] } } } },
+      ],
+    },
+    select: { id: true, name: true, vatRate: true, ownerId: true, isActive: true, members: { where: { userId: args.userId }, select: { position: true }, take: 1 } },
+    orderBy: { name: 'asc' },
+  });
+  return rows.map((b) => ({
+    id: b.id,
+    name: b.name,
+    vatRate: b.vatRate,
+    isActive: b.isActive,
+    myRole: b.ownerId === args.userId ? 'OWNER' : args.role === 'SUPERADMIN' ? 'SUPERADMIN' : (String(b.members?.[0]?.position ?? 'ACCOUNTANT') as BusinessTaxListItem['myRole']),
+  }));
+}
+
 /** โหลดธุรกิจ + ตรวจสิทธิ์อ่านภาษี — ไม่พบ = 404, ไม่มีสิทธิ์ = 403 (id ผิดรูปให้ route ตอบ 400 ก่อนเรียก) */
 export async function loadBusinessForTax(args: BusinessTaxAccessArgs): Promise<BusinessTaxBusiness> {
   const business = await prisma.business.findUnique({
