@@ -58,3 +58,22 @@ test('alerts panel checks /automation before POST /api/automation/check', () => 
 test('alerts panel still reads /api/dashboard/stats (authenticate only, no featureGuard)', () => {
   assert.match(alerts, /\/api\/dashboard\/stats/);
 });
+
+// --- SUPERADMIN bypass: SUPERADMIN never loads features, so granted stays null forever.
+// Widgets must ask the API for SUPERADMIN while granted === null (same shape as Sidebar:
+// `if (!isSuperadmin && granted === null) return;`). Without the bypass the widgets block
+// forever for the admin account even though the backend would accept the call. ---
+test('defcon widget lets SUPERADMIN ask while granted is still null', () => {
+  assert.match(defcon, /useIsSuperadmin/, 'defcon must read the SUPERADMIN role');
+  assert.match(defcon, /!isSuperadmin\s*&&\s*granted\s*===\s*null/, 'defcon must wait only for non-admin users while granted is null');
+});
+
+test('wealth widget lets SUPERADMIN ask while granted is still null', () => {
+  assert.match(wealth, /useIsSuperadmin/, 'wealth must read the SUPERADMIN role');
+  assert.match(wealth, /!isSuperadmin\s*&&\s*granted\s*===\s*null/, 'wealth must wait only for non-admin users while granted is null');
+});
+
+test('alerts panel lets SUPERADMIN ask while granted is still null', () => {
+  assert.match(alerts, /useIsSuperadmin/, 'alerts must read the SUPERADMIN role');
+  assert.match(alerts, /!isSuperadmin\s*&&\s*granted\s*===\s*null/, 'alerts must wait only for non-admin users while granted is null');
+});

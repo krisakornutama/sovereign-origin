@@ -5,6 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useFeatureStore } from '../../stores/useFeatureStore';
 import { useRiskStore } from '../../stores/useRiskStore';
 import { useLanguageStore } from '../../stores/useLanguageStore';
+import { useIsSuperadmin } from '../../lib/roles';
 import { authFetch } from '../../lib/apiFetch';
 import Icon from '../ui/Icon';
 
@@ -39,6 +40,7 @@ export default function DefconWidget() {
   const { token, isAuthenticated } = useAuthStore();
   const granted = useFeatureStore((s) => s.granted);
   const hasFeature = useFeatureStore((s) => s.has);
+  const isSuperadmin = useIsSuperadmin();
   // หยุดถามถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
   const forbiddenRef = useRef(false);
   const t = useLanguageStore((s) => s.t);
@@ -49,9 +51,10 @@ export default function DefconWidget() {
   // Seed ข้อมูลเริ่มต้นจาก REST (ตอนโหลดหน้า) — หลังจากนั้น socket จะอัปเดตให้ real-time
   // ตรวจสิทธิ์ /risk-monitor ก่อนถาม — ยังไม่รู้สิทธิ์ (null) ให้รอ; รู้ว่าไม่มีให้ไม่ถามเลย
   // กัน 403 ทุกครั้งที่เปิด /dashboard (หน้า ALWAYS_VISIBLE เปิดได้โดยไม่มี grant)
+  // ยกเว้น SUPERADMIN: ไม่ต้องโหลดสิทธิ์ ถามได้เลยแม้ granted ยังเป็น null (แบบเดียวกับ Sidebar)
   useEffect(() => {
     if (!isAuthenticated || !token) return;
-    if (granted === null) return;
+    if (!isSuperadmin && granted === null) return;
     if (!hasFeature('/risk-monitor')) return;
     if (forbiddenRef.current) return;
     let cancelled = false;
@@ -77,7 +80,7 @@ export default function DefconWidget() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, token, seed, granted, hasFeature]);
+  }, [isAuthenticated, token, seed, granted, hasFeature, isSuperadmin]);
 
   const info = defconInfo(defconLevel);
   const overall = threat?.overall ?? null;
