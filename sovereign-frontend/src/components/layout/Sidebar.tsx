@@ -203,7 +203,7 @@ export default function Sidebar() {
   const linkClass = (active: boolean, extra = '') =>
     `flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-all duration-150 ${extra} ${
       active
-        ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shadow-[0_0_14px_rgba(52,211,153,0.15)]'
+        ? 'nav-rail bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shadow-[0_0_14px_rgba(52,211,153,0.15)]'
         : 'text-gray-400 hover:bg-gray-800/70 hover:text-gray-200 border border-transparent'
     }`;
 
