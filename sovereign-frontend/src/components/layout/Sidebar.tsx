@@ -54,6 +54,7 @@ export default function Sidebar() {
   const router = useRouter();
   const asideRef = useRef<HTMLElement>(null);
   const user = useAuthStore((s) => s.user);
+  const granted = useFeatureStore((s) => s.granted);
   const hasFeature = useFeatureStore((s) => s.has);
   const loadFeatures = useFeatureStore((s) => s.load);
   const t = useLanguageStore((s) => s.t);
@@ -66,7 +67,12 @@ export default function Sidebar() {
   // เมนูที่ผู้ใช้พับไว้ (คีย์ = href ของเมนูแม่)
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
 
+  // ถาม /api/modules เฉพาะเมื่อรู้สิทธิ์ feature แล้ว (granted !== null) — เดิมถามตอน mount
+  // ทันทีแม้ยังไม่ login: คำขอไม่มี token โดน authenticate ตี 401 บนทุกหน้า
+  // (แบบเดียวกับ AgentBackgroundBadge) — SUPERADMIN ไม่ต้องโหลดสิทธิ์: ถามได้เลยเมื่อ login
   useEffect(() => {
+    if (!user) return;
+    if (!isSuperadmin && granted === null) return;
     let cancelled = false;
     (async () => {
       try {
@@ -81,7 +87,7 @@ export default function Sidebar() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, isSuperadmin, granted]);
 
   // สิทธิ์ฟังก์ชั่นต่อคน: โหลด feature ที่เห็นได้ (ซ้ำได้ ไม่พัง)
   useEffect(() => {
