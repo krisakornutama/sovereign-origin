@@ -906,3 +906,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐานภาพที่ track แล้วใน git: `docs/evidence/desktop-bundle-serve/graphics-v3-dashboard.png` (533,367 ไบต์) และ `graphics-v3-hud-corner-zoom.png` (251,647 ไบต์) · ภาพ JPG เล็กสำหรับเปิดดู: `.freebuff/graphics-v3-view.jpg` (77,369 ไบต์, ไม่ track)
   ตัวตน build ที่ผู้ใช้รัน: `dist-portable/resources/app.asar` sha256 `7049b90808d895973171b2ae1d93f7dbb1efd60b8ce604b108ae56c39727d338` (ตรงกับ `dist-bundle/win-unpacked` และ `dist-electron/win-unpacked`)
   ข้อจำกัด: `main` over origin/main = 2 commits (`e657f47`, `d103830` + docs commit นี้) รอคำสั่ง push · :3000 = 200, :3001/api/health = 200 ก่อน/หลัง ไม่ restart/deploy เว็บ
+  แก้ตัวเลขในบรรทัดก่อนหน้า: `main` เหนือ `origin/main` = **4 commits** (`26646c9` backup, `e657f47` งาน, `d103830` merge, `9ed562d` docs) — ไม่ใช่ 2 · ยังไม่ push ตามคำสั่ง
