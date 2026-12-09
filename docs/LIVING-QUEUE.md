@@ -896,3 +896,13 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐานภาพ (จับจากหน้าต่าง packaged จริงบน `app://localhost/dashboard/`, CDP 9229, deviceScaleFactor 2): `docs/evidence/desktop-bundle-serve/graphics-v3-dashboard.png` (3100x1660, 533,367 ไบต์) + `graphics-v3-hud-corner-zoom.png` (ซูมมุม HUD) — วัดสดในหน้าต่างเดียวกัน: `hud-corners=5`, `hud-brackets=3`, `edge-dual=3`, `fx-grain=1`, `fx-scan=1`, `ping-dot=2`, `nav-rail=1`, `live-dot=2`, sidebar แสดง, ไม่มีแบนเนอร์ "กำลังเชื่อมต่อใหม่", `GET /api/health` = 200 สองครั้ง
   ข้อจำกัดที่บันทึกตรง ๆ: เครื่องนี้ตั้ง reduced-motion ไว้ → `animation-name` ของ sweep อ่านได้ `none` (ถูกต้องตามที่ออกแบบ) · โปรไฟล์ทดสอบใหม่เอาไว้ใช้ไม่ได้เพราะ Setup Wizard เปิดทับแล้ว abort การโหลด `app://` (log: `bundled dashboard load failed: ERR_ABORTED`) จึงใช้โปรไฟล์ที่ setup เสร็จแล้ว · แอปยังรายงาน `backend-port-conflict` (:3001 เป็น API v1.0.0 ของ container) แล้วสปอว์น backend สำรอง :3011 — เป็นพฤติกรรมเดิม ไม่ใช่ของใหม่ · ยังไม่ commit/push ตามคำสั่ง (งานอยู่บน branch `ai/graphics-v3`, backup commit `26646c9`)
   สถานะ: done (รอเจ้าของสั่ง commit/merge) · :3000 = 200, :3001/api/health = 200 ก่อน/หลัง
+
+- 2026-12-10 — `GRAPHICS-V3` (ปิดงาน: commit + merge ตามคำสั่งเจ้าของ — append ต่อท้าย ไม่แก้ย่อหน้าเดิม):
+  สถานะใหม่: **done + merged เข้า main (ยังไม่ push — เจ้าของไม่ได้สั่ง push)**
+  commit งาน (branch `ai/graphics-v3`): `e657f47` — "feat(graphics): GRAPHICS-V3 futuristic layer for desktop HUD" (7 ไฟล์: `globals.css`, `dashboard.tsx`, `Sidebar.tsx`, `tools/test/graphics-v3.test.mjs`, `docs/LIVING-QUEUE.md`, PNG หลักฐาน 2 ไฟล์; 248 insertions, 8 deletions; ไม่มี dependency ใหม่ — เทสต์เทียบ `package.json` กับ backup `26646c9` ผ่าน)
+  merge เข้า main: `d103830` (`--no-ff`, ข้อความ "merge: GRAPHICS-V3 futuristic graphics layer (e657f47)")
+  เทสต์หลัง merge บน main: `node --test tools/test/graphics-v3.test.mjs` = 8/8 pass, 0 fail, exit 0
+  เกตก่อน commit: `npm run verify` ที่ MAIN ผ่าน 6/6 (7.5 นาที, exit 0; log `.freebuff/verify-v3.log`) — ไม่ได้รันซ้ำหลัง merge เพราะ merge ไม่เปลี่ยนเนื้อไฟล์ (tree เดียวกับ `e657f47`)
+  หลักฐานภาพที่ track แล้วใน git: `docs/evidence/desktop-bundle-serve/graphics-v3-dashboard.png` (533,367 ไบต์) และ `graphics-v3-hud-corner-zoom.png` (251,647 ไบต์) · ภาพ JPG เล็กสำหรับเปิดดู: `.freebuff/graphics-v3-view.jpg` (77,369 ไบต์, ไม่ track)
+  ตัวตน build ที่ผู้ใช้รัน: `dist-portable/resources/app.asar` sha256 `7049b90808d895973171b2ae1d93f7dbb1efd60b8ce604b108ae56c39727d338` (ตรงกับ `dist-bundle/win-unpacked` และ `dist-electron/win-unpacked`)
+  ข้อจำกัด: `main` over origin/main = 2 commits (`e657f47`, `d103830` + docs commit นี้) รอคำสั่ง push · :3000 = 200, :3001/api/health = 200 ก่อน/หลัง ไม่ restart/deploy เว็บ
