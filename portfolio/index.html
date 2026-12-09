@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Sovereign Origin demo: based on Lumen template (MIT, Vantle) — Three.js + GSAP + Lenis. Demo content in Thai, real prices from buy.html -->
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -6,6 +7,20 @@
 <title>Project Sovereign — ระบบหลังบ้านร้านค้า ขาย รับเงิน บัญชีพร้อมส่งนักบัญชี</title>
 <meta name="description" content="ระบบหลังบ้านสำหรับร้านค้า ร้านอาหาร และฟาร์มปศุสัตว์: ขาย รับเงิน PromptPay แยก VAT ออกใบกำกับ ลงบัญชี และจัดรูปแบบข้อมูลให้พร้อมส่งต่อนักบัญชี/สรรพากร — self-hosted ทั้งหมด ฟรี">
 <meta name="author" content="กฤษกรณ์ อุตมะ (Krisakorn Utama)">
+<meta name="theme-color" content="#07080b">
+<link rel="canonical" href="https://sovereignoriginshop.dpdns.org/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2322d3ee' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2322d3ee'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="future-home.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -26,886 +41,428 @@
   ]
 }
 </script>
-<meta name="theme-color" content="#030712">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23030712'/%3E%3Crect x='4' y='3' width='8' height='10' rx='1' fill='%23F2D8D8'/%3E%3Crect x='4' y='3' width='1.2' height='10' fill='%23B3352C'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Taviraj:wght@500&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#030712; --panel:rgba(17,24,39,.55); --line:rgba(52,211,153,.16);
-  --green:#34d399; --cyan:#22d3ee; --txt:#e5e7eb; --dim:#9ca3af; --faint:#6b7280;
-  --paper:#F2D8D8; --paper-edge:#D9B2B0; --ink:#2B2320; --stamp:#B3352C;
-  /* กระดาษหนังสือ (front matter) — สต็อกเดียวกับ me.html */
-  --leaf:#F3EADB; --leaf-edge:#E0D2BA; --leaf-ink:#2A2118;
-  --leaf-60:rgba(42,33,24,.6); --leaf-38:rgba(42,33,24,.38);
-  --thai:'IBM Plex Sans Thai Looped','Noto Sans Thai Looped','Segoe UI',sans-serif;
-  --mono:'JetBrains Mono','Noto Sans Thai Looped','Cascadia Code','Courier New',monospace;
-  --body:'Noto Sans Thai Looped','IBM Plex Sans Thai Looped','Segoe UI',sans-serif;
-  --book:'Taviraj','Noto Sans Thai Looped',serif;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--thai);line-height:1.65;-webkit-font-smoothing:antialiased}
-body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-  radial-gradient(1100px 620px at 10% -12%,rgba(52,211,153,.11),transparent 62%),
-  radial-gradient(980px 620px at 90% -8%,rgba(34,211,238,.10),transparent 64%),
-  radial-gradient(1200px 700px at 50% 115%,rgba(52,211,153,.06),transparent 62%)}
-body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:
-  linear-gradient(rgba(52,211,153,.02) 1px,transparent 1px),
-  linear-gradient(90deg,rgba(34,211,238,.015) 1px,transparent 1px);background-size:36px 36px;
-  -webkit-mask-image:radial-gradient(1200px 700px at 50% 40%,#000 30%,transparent 100%);
-  mask-image:radial-gradient(1200px 700px at 50% 40%,#000 30%,transparent 100%)}
-::selection{background:rgba(52,211,153,.35);color:#ecfdf5}
-:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:6px}
-.mono{font-family:var(--mono)}
-a{color:var(--green)}
-
-/* ── topbar ── */
-.topbar{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:13px 24px;border-bottom:1px solid var(--line);background:rgba(3,7,18,.86);backdrop-filter:blur(8px)}
-.topnav{display:flex;gap:15px;font-family:var(--mono);font-size:.72rem;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
-.topnav::-webkit-scrollbar{display:none}
-#progressBar{position:absolute;left:0;right:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--green),var(--cyan))}
-.topnav a{color:var(--dim);text-decoration:none}
-.topnav a:hover{color:var(--green)}
-
-/* ── hero · ปกหนังสือ (front matter บนโต๊ะทำงาน) ── */
-.hero{max-width:760px;margin:0 auto;padding:64px 24px 20px}
-.boot{font-family:var(--mono);font-size:.8rem;line-height:1.7;color:var(--green);min-height:11.6em;
-  background:rgba(3,7,12,.65);border:1px solid rgba(52,211,153,.22);border-radius:10px;
-  padding:18px 22px;max-width:560px;margin-bottom:42px;white-space:pre-wrap}
-.bl{opacity:0;transition:opacity .18s ease}
-.bl.on{opacity:1}
-.bl.cursor::after{content:'█';margin-left:.4em;animation:blink 1.1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;color:var(--cyan);margin:0 0 14px}
-.cover{background:var(--leaf);color:var(--leaf-ink);border:1px solid var(--leaf-edge);border-radius:3px;
-  padding:46px 44px 38px;box-shadow:0 1px 0 rgba(243,234,219,.06),0 24px 60px rgba(0,0,0,.55)}
-.cover-kicker{font-family:var(--mono);font-size:.62rem;letter-spacing:.24em;color:var(--leaf-60);
-  text-align:center;margin:0 0 18px}
-.cover h1{font-family:var(--book);font-weight:500;font-size:clamp(1.6rem,4.4vw,2.15rem);line-height:1.34;
-  text-align:center;margin:0 0 30px;letter-spacing:.01em}
-.cover h1 em{font-style:normal;color:var(--stamp)}
-.cover-rule{border:0;border-top:1px solid var(--leaf-38);width:64px;margin:0 auto 30px;position:relative}
-.cover-rule::after{content:'· · ·';position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);
-  background:var(--leaf);padding:0 10px;color:var(--leaf-38);font-family:var(--mono);font-size:.72rem;
-  letter-spacing:.3em;text-indent:.3em}
-.cover-blurb{max-width:34rem;margin:0 auto;font-size:.94rem;color:var(--leaf-60);line-height:1.9}
-.cover-by{margin:28px 0 0;text-align:center;font-size:.92rem;font-weight:600}
-.cover-by a{color:inherit;text-decoration:none;border-bottom:1px solid var(--leaf-38)}
-.cover-by a:hover{color:var(--stamp);border-bottom-color:var(--stamp)}
-.cover-by .en{font-family:var(--mono);font-size:.68rem;font-weight:400;color:var(--leaf-60)}
-.cover-ed{font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;color:var(--leaf-38);
-  text-align:center;margin:10px 0 0}
-.cover-cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:30px 0 0}
-.cover-cta a{font-weight:600;font-size:.86rem;text-decoration:none;padding:10px 20px;border-radius:6px}
-.cover-cta .go{background:var(--leaf-ink);color:var(--leaf)}
-.cover-cta .go:hover{background:var(--stamp)}
-.cover-cta .alt{border:1px solid var(--leaf-38);color:var(--leaf-ink)}
-.cover-cta .alt:hover{border-color:var(--leaf-ink)}
-.cover :focus-visible,.contents :focus-visible{outline-color:var(--stamp)}
-
-/* ── chapter frame ── */
-html{scroll-padding-top:70px}
-section{max-width:1080px;margin:0 auto;padding:70px 24px}
-.k-ch{font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;color:var(--cyan);margin:0 0 10px}
-.k-ch b{color:var(--green)}
-h2{font-size:1.6rem;font-weight:600;margin:0 0 8px}
-.sub{color:var(--dim);font-size:.92rem;margin:0 0 34px;max-width:680px}
-.bullet{color:var(--dim);font-size:.88rem;padding-left:20px;margin:0;line-height:2}
-.hl{color:#ecfdf5}
-
-/* ── map ── */
-.map{border:1px solid var(--line);border-radius:14px;background:rgba(3,7,12,.6);padding:26px 26px 22px;margin-bottom:26px}
-.map-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
-.map-row:last-child{margin-bottom:0}
-.node{border:1px solid rgba(52,211,153,.3);border-radius:10px;padding:12px 14px;background:rgba(52,211,153,.04)}
-.node .t{font-weight:600;font-size:.88rem;color:#ecfdf5}
-.node .d{font-family:var(--mono);font-size:.66rem;color:var(--faint);margin-top:3px}
-.node.hero-node{border-color:var(--green);background:rgba(52,211,153,.1);box-shadow:0 0 18px rgba(52,211,153,.15)}
-.map-key{font-family:var(--mono);font-size:.68rem;color:var(--faint);margin-top:14px}
-.map-key b{color:var(--green);font-weight:500}
-/* ── สารบัญ (contents leaf — กระดาษเดียวกับปก) ── */
-.front{max-width:760px;margin:0 auto;padding:14px 24px 0}
-.contents{background:var(--leaf);color:var(--leaf-ink);border:1px solid var(--leaf-edge);border-radius:3px;
-  padding:42px 40px 34px;box-shadow:0 1px 0 rgba(243,234,219,.06),0 24px 60px rgba(0,0,0,.55)}
-.contents h2{font-family:var(--book);font-weight:500;font-size:1.4rem;text-align:center;margin:0 0 8px}
-.cnt-note{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;color:var(--leaf-38);
-  text-align:center;margin:0 0 32px}
-.grp{font-family:var(--mono);font-size:.62rem;letter-spacing:.22em;color:var(--leaf-38);
-  margin:26px 0 4px;padding-bottom:5px;border-bottom:1px solid var(--leaf-38)}
-.cnt-note+.grp{margin-top:0}
-.rows{list-style:none;margin:0;padding:0}
-.tr{display:flex;align-items:baseline;gap:9px;padding:7px 0;color:var(--leaf-ink);text-decoration:none}
-.tr .n{flex:0 0 1.55rem;font-family:var(--mono);font-size:.68rem;color:var(--leaf-38)}
-.tr .l{font-weight:600;font-size:.92rem;white-space:nowrap}
-.tr .dots{flex:1;border-bottom:1px dotted var(--leaf-38);transform:translateY(-4px);min-width:14px}
-.tr .d{font-size:.76rem;color:var(--leaf-60);text-align:right}
-.tr:hover .l{color:var(--stamp)}
-.tr:hover .d{color:var(--leaf-ink)}
-
-/* ── ledger visual ── */
-.ledger{font-family:var(--mono);font-size:.78rem;border:1px solid var(--line);border-radius:10px;
-  background:rgba(3,7,12,.65);overflow:hidden;margin-bottom:16px}
-.lrow{display:grid;grid-template-columns:2.2fr 1fr 1fr;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(52,211,153,.09)}
-.lrow:last-child{border-bottom:none}
-.lrow.head{color:var(--faint);font-size:.68rem;letter-spacing:.08em}
-.lrow .cr{color:var(--green);text-align:right;font-variant-numeric:tabular-nums}
-.lrow .dr{text-align:right;font-variant-numeric:tabular-nums}
-.lrow.total{background:rgba(52,211,153,.05)}
-.lrow.total .cr{font-weight:700}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pillcard{border:1px solid rgba(34,211,153,.25);border-radius:10px;padding:14px 16px}
-.pillcard .lab{font-size:.72rem;color:var(--cyan);font-family:var(--mono);letter-spacing:.06em}
-.pillcard .amt{font-family:var(--mono);font-size:1.25rem;color:var(--green);margin-top:4px;font-variant-numeric:tabular-nums}
-.pillcard .note{font-size:.74rem;color:var(--faint);margin-top:4px}
-
-/* ── pipeline ── */
-.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
-.stage{font-family:var(--mono);font-size:.74rem;border:1px solid rgba(34,211,153,.3);border-radius:8px;padding:7px 13px;color:#a7f3d0;background:rgba(52,211,153,.05)}
-.arrow{color:var(--faint);font-family:var(--mono)}
-
-/* ── pp30 paper (shared) ── */
-.taxgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:38px;align-items:start}
-.period{display:flex;align-items:center;gap:10px;margin:18px 0 14px}
-.period label{font-family:var(--mono);font-size:.7rem;color:var(--faint)}
-.period select{font-family:var(--mono);font-size:.8rem;color:#a7f3d0;background:#0b1220;
-  border:1px solid rgba(34,211,153,.35);border-radius:8px;padding:8px 10px;cursor:pointer}
-.pp30{position:relative;background:var(--paper);color:var(--ink);font-family:var(--body);
-  border:1px solid var(--paper-edge);border-radius:3px;padding:26px 28px 30px 48px;
-  box-shadow:0 18px 44px rgba(0,0,0,.55)}
-.pp30::before{content:'';position:absolute;top:0;bottom:0;left:26px;width:1.5px;background:var(--stamp);opacity:.75}
-.pp-kicker{font-size:.68rem;letter-spacing:.08em;color:rgba(43,35,32,.65)}
-.pp-title{font-size:1.18rem;font-weight:700;margin:2px 0 2px}
-.pp-legal{font-size:.72rem;color:rgba(43,35,32,.75);margin:0 0 18px}
-.pp-taxid{font-size:.78rem;margin:0 0 16px}
-.pp-taxid .dots{display:inline-block;width:150px;border-bottom:1.5px dotted rgba(43,35,32,.55);height:1em;vertical-align:baseline}
-.pp-line{display:flex;align-items:baseline;gap:10px;border-bottom:1.5px dotted rgba(43,35,32,.4);padding:9px 2px;font-size:.88rem}
-.pp-n{flex:0 0 auto;width:22px;height:22px;display:grid;place-items:center;border:1px solid rgba(43,35,32,.5);border-radius:3px;font-size:.78rem}
-.pp-line b{margin-left:auto;font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
-.pp-line.net b{color:var(--stamp);font-weight:700}
-.pp-demo{margin:14px 0 0;font-size:.68rem;color:rgba(43,35,32,.55)}
-.stampwrap{position:absolute;top:16px;right:20px;transform:rotate(-3.5deg);pointer-events:none}
-.stampinner{border:3px double var(--stamp);border-radius:4px;padding:6px 14px;text-align:center;color:var(--stamp);
-  font-weight:700;line-height:1.3;letter-spacing:.05em;opacity:.92;filter:url(#grunge)}
-.stampinner small{display:block;font-size:.62rem;font-weight:600;letter-spacing:.14em}
-.stampinner span{font-size:.92rem}
-.stampwrap.reink{animation:inkstamp .38s ease-out}
-@keyframes inkstamp{from{transform:rotate(-3.5deg) scale(1.3);opacity:0}}
-
-/* ── invoice visual ── */
-.invoice{background:#FDFCF8;color:#1A1A1A;border-radius:3px;padding:22px 26px;max-width:430px;
-  box-shadow:0 14px 36px rgba(0,0,0,.5);font-family:var(--body);position:relative}
-.invoice .doc{font-family:var(--thai);font-weight:700;font-size:1.02rem}
-.invoice .meta{font-size:.7rem;color:#555;margin:2px 0 12px;font-family:var(--mono)}
-.inv-row{display:flex;justify-content:space-between;gap:12px;font-size:.8rem;padding:5px 0;border-bottom:1px dotted #bbb}
-.inv-row.sum{border-bottom:none;border-top:1.5px solid #1A1A1A;margin-top:6px;padding-top:8px;font-weight:700}
-.paid-stamp{position:absolute;top:14px;right:16px;transform:rotate(-8deg);border:2.5px solid #8C1D18;color:#8C1D18;
-  font-weight:700;font-size:.78rem;padding:3px 10px;border-radius:3px;opacity:.85;filter:url(#grunge);font-family:var(--thai)}
-.perfor{border-top:2px dashed #999;margin:14px -26px 0;position:relative}
-.perfor::after{content:'✂';position:absolute;top:-11px;right:14px;background:#FDFCF8;padding:0 6px;color:#666;font-size:.8rem}
-.inv-note{font-size:.66rem;color:#666;margin-top:10px}
-
-/* ── telegram visual ── */
-.tg{max-width:400px;display:flex;flex-direction:column;gap:9px}
-.tg .day{font-family:var(--mono);font-size:.64rem;color:var(--faint);text-align:center}
-.bubble{background:#182533;border:1px solid rgba(34,211,238,.18);border-radius:12px 12px 12px 4px;
-  padding:11px 15px;font-size:.8rem;color:#dbe7f0;max-width:92%}
-.bubble b{color:#7dd3fc}
-.bubble .cd{color:var(--faint);font-family:var(--mono);font-size:.64rem;margin-top:5px}
-
-/* ── agents visual ── */
-.agents{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
-.agent{border:1px solid rgba(34,211,153,.22);border-radius:10px;padding:11px 10px;text-align:center;background:rgba(52,211,153,.04)}
-.agent .ic{font-size:1.15rem}
-.agent .nm{font-size:.72rem;font-weight:600;color:#ecfdf5;margin-top:5px}
-.agent .rl{font-family:var(--mono);font-size:.6rem;color:var(--faint);margin-top:2px}
-.offline{border:1px dashed rgba(245,158,11,.45);background:rgba(245,158,11,.05);border-radius:10px;padding:13px 16px;font-size:.8rem;color:var(--dim)}
-.offline b{color:#fbbf24}
-
-/* ── ops visual ── */
-.opsgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.opcard{border:1px solid var(--line);border-radius:10px;padding:15px 17px;background:var(--panel)}
-.opcard .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.opcard .t{font-weight:600;font-size:.88rem;color:#ecfdf5}
-.opcard .st{font-family:var(--mono);font-size:.62rem;color:var(--green)}
-.opcard p{font-size:.76rem;color:var(--dim);margin:7px 0 0;line-height:1.65}
-
-/* ── verticals ── */
-.verts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.vert{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:22px}
-.vert .ic{font-size:1.5rem}
-.vert h3{font-size:1rem;font-weight:600;color:#ecfdf5;margin:10px 0 8px}
-.vert p{font-size:.84rem;color:var(--dim);margin:0;line-height:1.75}
-.vert .fit{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:.64rem;color:var(--green);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:3px 10px}
-.vert-note{font-size:.78rem;color:var(--faint);margin:16px 0 0;line-height:1.8}
-.vert-note b{color:var(--green)}
-
-/* ── full catalog ── */
-.catalog-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.cat{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:20px 22px}
-.cat .h{display:flex;align-items:center;gap:10px}
-.cat .ic{font-size:1.3rem}
-.cat h3{font-size:.98rem;font-weight:600;color:#ecfdf5;margin:0}
-.cat .count{margin-left:auto;font-family:var(--mono);font-size:.62rem;color:var(--cyan);white-space:nowrap}
-.cat ul{list-style:none;margin:10px 0 0;padding:0}
-.cat li{font-size:.78rem;color:var(--dim);padding:5px 0;border-bottom:1px dashed rgba(52,211,153,.09);line-height:1.6}
-.cat li:last-child{border-bottom:none}
-.cat li b{color:#d1fae5;font-weight:500}
-.cat li a{color:inherit;text-decoration:none}
-.cat li a b::after{content:' ↗';font-size:.72em;color:var(--cyan)}
-.cat li a:hover b::after{color:var(--green)}
-.cat li a.sub{color:var(--cyan);font-size:.72em}
-
-/* ── engineering ── */
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
-.chip{font-family:var(--mono);font-size:.7rem;color:#a7f3d0;background:rgba(52,211,153,.06);
-  border:1px solid rgba(34,211,153,.25);border-radius:999px;padding:5px 12px}
-.evid{font-family:var(--mono);font-size:.78rem;line-height:2.05;background:rgba(3,7,12,.65);
-  border:1px solid rgba(52,211,153,.22);border-radius:10px;padding:18px 22px;overflow-x:auto}
-.evid .cmd{color:var(--green)}
-.evid .arr{color:var(--faint)}
-.evid .val{color:var(--cyan)}
-
-/* ── run free ── */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 22px}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
-.step .no{font-family:var(--mono);font-size:.72rem;color:var(--cyan);letter-spacing:.1em}
-.step h3{font-size:1rem;font-weight:600;color:#ecfdf5;margin:10px 0 8px}
-.step p{font-size:.85rem;color:var(--dim);margin:0}
-.step code{font-family:var(--mono);font-size:.76rem;color:#a7f3d0;background:rgba(52,211,153,.08);
-  border:1px solid rgba(52,211,153,.2);border-radius:5px;padding:2px 7px}
-.honest{border:1px dashed rgba(245,158,11,.4);background:rgba(245,158,11,.05);border-radius:12px;padding:20px 24px}
-.honest h3{margin:0 0 10px;font-size:.95rem;color:#fbbf24}
-.honest ul{margin:0;padding-left:20px}
-.honest li{font-size:.85rem;color:var(--dim);margin:6px 0}
-
-.faq details{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:10px}
-.faq summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:.92rem;color:#ecfdf5;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.faq summary::after{content:'+';font-family:var(--mono);color:var(--green);font-size:1.1rem}
-.faq details[open] summary::after{content:'−'}
-.faq details p{margin:0;padding:0 18px 16px;font-size:.86rem;color:var(--dim);line-height:1.8}
-
-footer{border-top:1px solid var(--line);text-align:center;padding:30px 24px 40px;
-  font-family:var(--mono);font-size:.7rem;color:var(--faint);line-height:2}
-
-/* ── responsive + motion floor ── */  @media (max-width:900px){
-  .taxgrid{grid-template-columns:1fr;gap:30px}
-  .steps,.split,.opsgrid,.verts{grid-template-columns:1fr}
-  .catalog-grid{grid-template-columns:1fr}
-  .map-row{grid-template-columns:repeat(2,1fr)}
-  .agents{grid-template-columns:repeat(3,1fr)}
-  .hero{padding:48px 20px 14px}
-  .cover{padding:38px 26px 32px}
-  .front{padding:10px 20px 0}
-  .contents{padding:34px 24px 28px}
-  section{padding:54px 20px}
-  .boot{min-height:13em}
-}
-@media (max-width:480px){
-  .topnav{gap:10px;font-size:.64rem}
-  .pp30{padding:22px 18px 26px 38px}
-  .pp30::before{left:18px}
-  .stampwrap{top:10px;right:12px}
-  .map-row{grid-template-columns:1fr}
-  .cover{padding:32px 20px 28px}
-  .cover-cta a{flex:1 1 100%;text-align:center}
-  .contents{padding:28px 18px 24px}
-  .tr{flex-wrap:wrap;row-gap:1px;padding:8px 0}
-  .tr .l{white-space:normal}
-  .tr .d{flex:1 1 100%;text-align:right}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
-</style>
-<meta name="google-site-verification" content="Nt1Yi4plbBTHeuIL0kRafy28UO8J7Z_WYRsOwZBb2wo" />
-<link rel="stylesheet" href="nav.css">
-<link rel="canonical" href="https://sovereignoriginshop.dpdns.org/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Project Sovereign">
-<meta property="og:locale" content="th_TH">
-<meta property="og:title" content="Project Sovereign — ระบบหลังบ้านร้านค้า ขาย รับเงิน บัญชีพร้อมส่งนักบัญชี">
-<meta property="og:description" content="ระบบหลังบ้านสำหรับร้านค้า ร้านอาหาร และฟาร์มปศุสัตว์: ขาย รับเงิน PromptPay แยก VAT ออกใบกำกับ ลงบัญชี และจัดรูปแบบข้อมูลให้พร้อมส่งต่อนักบัญชี/สรรพากร — self-hosted ทั้งหมด ฟรี">
-<meta property="og:url" content="https://sovereignoriginshop.dpdns.org/">
-<meta property="og:image" content="https://sovereignoriginshop.dpdns.org/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Project Sovereign — ระบบหลังบ้านร้านค้า ขาย รับเงิน บัญชีพร้อมส่งนักบัญชี">
-<meta name="twitter:description" content="ระบบหลังบ้านสำหรับร้านค้า ร้านอาหาร และฟาร์มปศุสัตว์: ขาย รับเงิน PromptPay แยก VAT ออกใบกำกับ ลงบัญชี และจัดรูปแบบข้อมูลให้พร้อมส่งต่อนักบัญชี/สรรพากร — self-hosted ทั้งหมด ฟรี">
-<meta name="twitter:image" content="https://sovereignoriginshop.dpdns.org/og.png">
 </head>
-<body class="shell">
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div id="scrollProg" aria-hidden="true"></div>
+<div id="cursorGlow" aria-hidden="true"></div>
+<div id="cursorDot" aria-hidden="true"></div>
 
-<button class="rail-toggle" type="button" aria-label="เปิดเมนูหมวดหน้าเว็บ">☰</button>
-<aside class="rail" id="siteRail">
-  <a class="spine" href="index.html" aria-label="กลับหน้าภาพรวม (PROJECT SOVEREIGN)"><span class="spine-t">PROJECT SOVEREIGN</span></a>
-  <p class="seclab">หน้าเว็บ</p>
-  <a href="index.html" aria-current="page">ภาพรวม</a>
-  <a href="projects.html">ผลงาน</a>
-  <a href="livestock.html">ปศุสัตว์</a>
-  <a href="fishery.html">ประมง</a>
-  <a href="farm.html">เกษตร &amp; สมุนไพร</a>
-  <a href="guardmini.html">SovereignGuardMini</a>
-  <a href="iot.html">บ้าน IoT</a>
-  <a href="education.html">AI สอนลูก</a>
-  <a href="books.html">คลังหนังสือ</a>
-  <a href="water.html">ชัยภูมิน้ำ</a>
-  <p class="seclab">เครื่องมือ</p>
-  <a href="search.html">ค้นหา</a>
-  <a href="me.html">ผู้เขียน</a>
-  <a href="release-verify.html">ตรวจ release</a>
-  <a href="en.html">EN</a>
-</aside>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="grunge">
-    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/>
-  </filter>
-</svg>
-
-<header class="topbar">
-  <nav class="topnav">
-    <a href="#map">ภาพรวม</a>
-    <a href="#fit">ใครใช้ได้</a>
-    <a href="#all">ทั้งระบบ</a>
-    <a href="#sell">๑ ขาย</a>
-    <a href="#fulfil">๒ ส่ง</a>
-    <a href="#money">๓ เงิน</a>
-    <a href="#tax">๔ ภาษี</a>
-    <a href="#remind">๕ เตือน</a>
-    <a href="#ai">๖ AI</a>
-    <a href="#ops">๗ เฝ้าระบบ</a>
-    <a href="#faq">ถาม-ตอบ</a>
-    <a href="#run">รันเองฟรี</a>
+<header class="nav" id="nav">
+  <a href="#top" class="brand" aria-label="Sovereign Origin home">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="11.5" stroke="#22d3ee" stroke-width="2.4"/><circle cx="16" cy="16" r="4.2" fill="#22d3ee"/></svg>
+    Sovereign<span style="color:#67e8f9">Origin</span>
+  </a>
+  <nav class="nav-links" aria-label="เมนูหลัก">
+    <a href="#platform">ระบบ</a>
+    <a href="#features">ฟีเจอร์</a>
+    <a href="#console">หน้าร้าน</a>
+    <a href="#try">ลองเล่น</a>
+    <a href="#pricing">ราคา</a>
+    <a href="#faq">คำถามที่พบบ่อย</a>
   </nav>
-  <div id="progressBar" aria-hidden="true"></div>
+  <div class="nav-cta">
+    <a href="buy.html" class="btn btn-primary btn-sm magnetic">ซื้อเลย</a>
+  </div>
 </header>
 
-<main>
-  <!-- ═══ HERO · ปกหนังสือ (front matter) ═══ -->
-  <section class="hero">
-    <div class="boot" id="boot" aria-hidden="true"></div>
+<main id="top">
 
-    <article class="cover">
-      <p class="cover-kicker">PROJECT SOVEREIGN · SELF-HOSTED LIFE &amp; BUSINESS OS</p>
-      <h1>ระบบหลังบ้าน ร้านค้า ร้านอาหาร ฟาร์ม<br>ที่<em>พร้อมส่งต่อนักบัญชี</em></h1>
-      <hr class="cover-rule">
-      <p class="cover-blurb">หน้านี้พาเดินทั้งระบบทีละส่วน ตามเงินบาทเดียวที่ลูกค้าจ่ายเข้ามา — ตั้งแต่กดสั่งซื้อ จ่าย QR ตัดสต็อก ออกใบกำกับ ลงสมุด แยก VAT จนถึงแผ่น ภ.พ.30 ที่ระบบเตรียมตัวเลขให้เสร็จ ส่วนการยื่นให้นักบัญชี/เจ้าของกิจการตัดสินใจ และตัวเตือนก่อนกำหนดช่วยไม่ให้พลาด — และนั่นยังเป็นแค่ฝั่งธุรกิจ ด้านล่างคือทั้งหมดที่ระบบทำได้</p>
-      <p class="cover-by">โดย <a href="me.html">กฤษกรณ์ อุตมะ</a> <span class="en">(Krisakorn Utama)</span></p>
-      <p class="cover-ed">พิมพ์ครั้งที่ 1 · กันยายน 2569</p>
-      <div class="cover-cta">
-        <a class="go" href="#map">เริ่มทัวร์ทั้งระบบ →</a>
-        <a class="alt" href="buy.html">ซื้อ / ดูราคา</a>
-        <a class="alt" href="pay.html">จ่ายตรง (โอน)</a>
-        <a class="alt" href="seal.html">ของฟรี: ตราประทับไฟล์</a>
-        <a class="alt" href="launch.html">ประกาศเปิดตัว</a>
-        <a class="alt" href="projects.html">ดูผลงานทีละชิ้น</a>
+<section class="hero" data-gl>
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <a href="#platform" class="launch" data-hero-fade><b>ใหม่</b> ระบบหลังบ้านร้านค้าในเครื่องเดียว
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5 10.5 8 6 12.5"/></svg></a>
+      <h1 class="display">ขาย รับเงิน ทำบัญชี <em>จบในเครื่องเดียว</em></h1>
+      <p class="lead" data-hero-fade>ระบบหลังบ้านสำหรับร้านค้า ร้านอาหาร และฟาร์มปศุสัตว์ ลูกค้าสั่งและจ่ายเอง ระบบแยก VAT ออกใบกำกับ ลงบัญชีให้พร้อมส่งต่อนักบัญชี — ข้อมูลอยู่ในเครื่องคุณ ไม่ต้องฝากใคร</p>
+      <div class="hero-ctas" data-hero-fade>
+        <a href="buy.html" class="btn btn-primary btn-lg magnetic">ดูราคาและสั่งซื้อ
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a href="#console" class="btn btn-ghost btn-lg">ดูหน้าร้านตัวอย่าง</a>
       </div>
-    </article>
-  </section>
-
-  <!-- ═══ CONTENTS · สารบัญ (front matter) ═══ -->
-  <section class="front" id="contents">
-    <div class="contents">
-      <h2>สารบัญ</h2>
-      <p class="cnt-note">เดินครบทั้งทัวร์ ~4 นาที · กดบทที่สนใจเพื่อกระโดดไปได้เลย</p>
-
-      <p class="grp">ส่วนนำ</p>
-      <ul class="rows">
-        <li><a class="tr" href="#fit"><span class="n"></span><span class="l">ใครใช้ได้</span><span class="dots"></span><span class="d">ร้านค้า · ร้านอาหาร · ฟาร์ม</span></a></li>
-        <li><a class="tr" href="#all"><span class="n"></span><span class="l">สายพานธุรกิจ</span><span class="dots"></span><span class="d">ครบทุกด่านที่เก็บเงินได้</span></a></li>
-        <li><a class="tr" href="#eng"><span class="n"></span><span class="l">วิศวกรรมเบื้องหลัง</span><span class="dots"></span><span class="d">เกตคุณภาพ · เทสจริง</span></a></li>
-      </ul>
-
-      <p class="grp">ทัวร์เส้นทางเงิน · ๑–๗</p>
-      <ul class="rows">
-        <li><a class="tr" href="#sell"><span class="n">๑</span><span class="l">ขาย</span><span class="dots"></span><span class="d">ลูกค้าสั่ง + จ่ายเอง</span></a></li>
-        <li><a class="tr" href="#fulfil"><span class="n">๒</span><span class="l">ส่ง</span><span class="dots"></span><span class="d">ยืนยัน ส่ง ใบกำกับ</span></a></li>
-        <li><a class="tr" href="#money"><span class="n">๓</span><span class="l">เงิน</span><span class="dots"></span><span class="d">สมุด + Treasury</span></a></li>
-        <li><a class="tr" href="#tax"><span class="n">๔</span><span class="l">ภาษี</span><span class="dots"></span><span class="d">ข้อมูลพร้อมส่งนักบัญชี</span></a></li>
-        <li><a class="tr" href="#remind"><span class="n">๕</span><span class="l">เตือน</span><span class="dots"></span><span class="d">Telegram 7/3/1 วัน</span></a></li>
-        <li><a class="tr" href="#ai"><span class="n">๖</span><span class="l">AI</span><span class="dots"></span><span class="d">พร้อมเมื่อคุณพร้อม</span></a></li>
-        <li><a class="tr" href="#ops"><span class="n">๗</span><span class="l">เฝ้าระบบ</span><span class="dots"></span><span class="d">backup + ฟื้นเอง</span></a></li>
-      </ul>
-
-      <p class="grp">ภาคผนวก · หน้าอื่นในเว็บ</p>
-      <ul class="rows">
-        <li><a class="tr" href="buy.html"><span class="n"></span><span class="l">ซื้อ / ราคา</span><span class="dots"></span><span class="d">แพ็กเกจ · วิธีโอน · สิ่งที่ได้</span></a></li>
-        <li><a class="tr" href="launch.html"><span class="n"></span><span class="l">ประกาศเปิดตัว</span><span class="dots"></span><span class="d">โพสต์เปิดขาย · ลิงก์ร้าน Gumroad</span></a></li>
-        <li><a class="tr" href="projects.html"><span class="n"></span><span class="l">ผลงานทีละชิ้น</span><span class="dots"></span><span class="d">แนวคิด → เป้าหมาย</span></a></li>
-        <li><a class="tr" href="guardmini.html"><span class="n"></span><span class="l">SovereignGuardMini</span><span class="dots"></span><span class="d">เฝ้าตู้แช่ · หน้าสินค้า B2B</span></a></li>
-        <li><a class="tr" href="livestock.html"><span class="n"></span><span class="l">ปศุสัตว์</span><span class="dots"></span><span class="d">จากคอกถึงกำไร</span></a></li>
-        <li><a class="tr" href="fishery.html"><span class="n"></span><span class="l">การประมง</span><span class="dots"></span><span class="d">แบบแปลนโมดูล</span></a></li>
-        <li><a class="tr" href="farm.html"><span class="n"></span><span class="l">เกษตร &amp; สมุนไพร</span><span class="dots"></span><span class="d">แปลง + ฐานสมุนไพร</span></a></li>
-        <li><a class="tr" href="iot.html"><span class="n"></span><span class="l">บ้าน IoT</span><span class="dots"></span><span class="d">กฎถ้า-แล้วลงมือจริง</span></a></li>
-        <li><a class="tr" href="water.html"><span class="n"></span><span class="l">ชัยภูมิน้ำ</span><span class="dots"></span><span class="d">ราง-บ่อ-แปลง 8 ทิศ</span></a></li>
-        <li><a class="tr" href="education.html"><span class="n"></span><span class="l">AI สอนลูก</span><span class="dots"></span><span class="d">หน้าย่อยการศึกษา</span></a></li>
-        <li><a class="tr" href="books.html"><span class="n"></span><span class="l">คลังหนังสือ</span><span class="dots"></span><span class="d">ผลงานเขียน + ชั้นอ่าน</span></a></li>
-        <li><a class="tr" href="search.html"><span class="n"></span><span class="l">ค้นหา</span><span class="dots"></span><span class="d">ทั้งเว็บจากช่องเดียว</span></a></li>
-        <li><a class="tr" href="me.html"><span class="n"></span><span class="l">ผู้เขียน</span><span class="dots"></span><span class="d">รวมทุกช่องทาง</span></a></li>
-        <li><a class="tr" href="en.html"><span class="n"></span><span class="l">English</span><span class="dots"></span><span class="d">tour in English</span></a></li>
-      </ul>
-
-      <p class="grp">ท้ายเล่ม</p>
-      <ul class="rows">
-        <li><a class="tr" href="#faq"><span class="n"></span><span class="l">ถาม-ตอบ</span><span class="dots"></span><span class="d">8 คำถามที่คนถามจริง</span></a></li>
-        <li><a class="tr" href="#run"><span class="n"></span><span class="l">รันเองฟรี</span><span class="dots"></span><span class="d">3 ขั้นบนเครื่องคุณ</span></a></li>
-      </ul>
     </div>
-  </section>
-
-  <!-- ═══ CH.0a WHO ═══ -->
-  <section id="fit">
-    <p class="k-ch">// ใครใช้ได้บ้าง</p>
-    <h2>ไม่ใช่แค่ร้านค้า — ครัวและคอกก็ใช่</h2>
-    <p class="sub">คนละอาชีพ ใช้ระบบเงิน บัญชี และภาษีชุดเดียวกัน — ส่วนเครื่องมือหน้างานต่างกันตามงาน</p>
-    <div class="verts">
-      <div class="vert"><div class="ic">🛒</div><h3>ร้านค้า / ขายออนไลน์</h3><p>ลิงก์ร้านสั่งเอง จ่าย QR PromptPay สต็อกตัดจริง ออกใบกำกับ แยก VAT อัตโนมัติ — ใช้ได้ทั้งของชิ้น บริการ และรับจ้างที่คิดราคาหน้างาน</p><span class="fit">ครบวงจร · พร้อมใช้</span></div>
-      <div class="vert"><div class="ic">🍜</div><h3>ร้านอาหาร / ครัว</h3><p>เมนูพร้อมสูตร (รู้ทุนต่อจาน) จอครัว KDS ตามออเดอร์แบบเรียลไทม์ ตาชั่งน้ำหนัก+ตู้เย็นเชื่อม IoT รายงานรายรับ-รายจ่าย-กำไรรายวัน และเศษอาหารกลายเป็นปุ๋ยในระบบเดียวกัน</p><span class="fit">หน้าจอครบ · มี KDS + ครัว IoT</span></div>
-      <div class="vert"><div class="ic">🐄</div><h3>ปศุสัตว์ / ฟาร์ม</h3><p>ทะเบียนกลุ่มสัตว์ สุขภาพ+วัคซีน ผลผลิตรายวัน (นม/ไข่/น้ำหนัก) ต้นทุน-กำไรต่อรอบการเลี้ยง อากาศโรงเรือน กักโรค และกล้อง AI ตรวจกลุ่มสัตว์</p><span class="fit">11 โมดูล · จากคอกถึงกำไร</span></div>
+    <div class="telemetry" data-hero-fade>
+      <div><span><i class="live"></i>ออเดอร์วันนี้</span><b id="reqs">128,456</b></div>
+      <div><span>ราคาเริ่มต้น</span><b>$59<small> ครั้งเดียว</small></b></div>
+      <div><span>ติดตั้งเอง</span><b>3<small> ขั้นตอน</small></b></div>
+      <div><span>ข้อมูลออกนอกเครื่อง</span><b>0<small> รายการ</small></b></div>
     </div>
-    <p class="vert-note">+ แปลงเกษตร สมุนไพร และโรงเรือน อยู่ในระบบเดียวกัน (แผนที่แปลง การปลูก ปุ๋ย) · อาชีพอื่นก็เริ่มได้ทันทีจากชุดเดียวกัน: <b>ขาย → เงินเข้า → ภาษี</b> — ตัวเลขภาษีถูกต้องไม่ว่าขายอะไร</p>
-  </section>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"><i></i>เลื่อนลง</div>
+</section>
 
-  <!-- ═══ CH.0 MAP ═══ -->
-  <section id="map">
-    <p class="k-ch">// ภาพรวม · <b>0/7</b></p>
-    <h2>ทั้งระบบในหน้าเดียว</h2>
-    <p class="sub">เจ็ดส่วนต่อกันเป็นสายพานเดียว — เลขบท ๑–๗ ในสารบัญด้านบนพาไปถึงแต่ละส่วนได้เลย</p>
-    <div class="map" role="img" aria-label="แผนผังระบบ: หน้าร้าน ส่งของ สมุดบัญชี ภาษี เตือนความจำ ผู้ช่วย AI และตัวเฝ้าระบบ">
-      <div class="map-row">
-        <div class="node hero-node"><div class="t">🛒 หน้าร้าน</div><div class="d">ลูกค้าสั่งเอง · PromptPay</div></div>
-        <div class="node"><div class="t">📦 ส่งของ</div><div class="d">สต็อกตัดตรงจุด</div></div>
-        <div class="node"><div class="t">📒 สมุดบัญชี</div><div class="d">ทุกบาทมีที่มา</div></div>
-        <div class="node"><div class="t">🧾 ภาษี</div><div class="d">ภ.พ.30 · ภ.ง.ด. · WHT</div></div>
+<section class="logos" data-gl aria-label="ประเภทผู้ใช้งาน">
+  <p>ร้านค้า ร้านอาหาร และฟาร์ม ใช้ระบบเดียวกันทั้งร้าน</p>
+  <div class="marquee"><div class="marquee-track">
+    <span class="logo">ร้านค้าปลีก</span><span class="logo">ร้านอาหาร</span><span class="logo">ฟาร์มปศุสัตว์</span><span class="logo">ร้านกาแฟ</span><span class="logo">ตลาดนัด</span><span class="logo">ร้านวัสดุก่อสร้าง</span><span class="logo">ร้านออนไลน์</span>
+    <span class="logo" aria-hidden="true">ร้านค้าปลีก</span><span class="logo" aria-hidden="true">ร้านอาหาร</span><span class="logo" aria-hidden="true">ฟาร์มปศุสัตว์</span><span class="logo" aria-hidden="true">ร้านกาแฟ</span><span class="logo" aria-hidden="true">ตลาดนัด</span><span class="logo" aria-hidden="true">ร้านวัสดุก่อสร้าง</span><span class="logo" aria-hidden="true">ร้านออนไลน์</span>
+  </div></div>
+</section>
+
+<section class="statement" data-gl>
+  <div class="wrap">
+    <span class="eyebrow">ทำไมเราถึงสร้างระบบนี้</span>
+    <p class="fill-text">โปรแกรมร้านที่ดีที่สุดไร้ค่า ถ้ามัน <em>online ไม่ได้</em> แล้วขายต่อไม่ได้ ข้อมูลร้านของคุณควรอยู่ในเครื่องของคุณ ขายได้แม้เน็ตดับ</p>
+    <div class="statement-foot">
+      <span><b style="color:var(--fg);font-weight:500">Sovereign Origin</b><br>ออกแบบและพัฒนาโดย กฤษกรณ์ อุตมะ</span>
+    </div>
+  </div>
+</section>
+
+<section class="morph" id="platform" data-gl>
+  <div class="wrap morph-inner">
+    <div class="stages">
+      <div class="stage on" data-stage="0">
+        <span class="num">01 / เปิดร้าน</span>
+        <h3>ติดตั้ง <em>ในเครื่องคุณเอง</em></h3>
+        <p>ดาวน์โหลด ติดตั้ง รันเองในเครื่องร้าน ไม่ต้องเช่าเซิร์ฟเวอร์รายเดือน ข้อมูลลูกค้าและยอดขายไม่ต้องออกไปนอกเครื่อง</p>
+        <div class="chips"><span class="chip"><i></i>ร้านค้า</span><span class="chip"><i></i>ร้านอาหาร</span><span class="chip"><i></i>ฟาร์ม</span><span class="chip"><i></i>ขายของออนไลน์</span></div>
       </div>
-      <div class="map-row">
-        <div class="node"><div class="t">🔔 เตือนความจำ</div><div class="d">Telegram ก่อนยื่น</div></div>
-        <div class="node"><div class="t">🤖 ผู้ช่วย AI</div><div class="d">เสริมเมื่อพร้อม</div></div>
-        <div class="node"><div class="t">🛡️ เฝ้าระบบ</div><div class="d">backup · watchdog</div></div>
-        <div class="node" style="border-style:dashed"><div class="t">💰 Treasury</div><div class="d">เงินร้านไหลเข้าเจ้าของ</div></div>
+      <div class="stage" data-stage="1">
+        <span class="num">02 / ขายและรับเงิน</span>
+        <h3>ลูกค้าสั่ง <em>จ่ายเอง</em></h3>
+        <p>ลูกค้าเลือกสินค้า สแกนจ่าย PromptPay ระบบตัดสต็อกให้ทันที ไม่ต้องมีแคชเชียร์ยืนเฝ้าเครื่องคิดเงิน</p>
+        <div class="stat"><b>_promptpay</b><span>สแกนจ่าย<br>ยืนยันอัตโนมัติ</span></div>
       </div>
-      <div class="map-key">เส้นทางเงิน: <b>หน้าร้าน → ออเดอร์ → สมุดบัญชี → ภาษี + Treasury</b> — ทุกด่านทำเองอัตโนมัติหลังรับชำระเงิน ส่วนการยื่นงวดเป็นดุลพินิจของเจ้าของกิจการ/นักบัญชี</div>
+      <div class="stage" data-stage="2">
+        <span class="num">03 / ปิดงวดบัญชี</span>
+        <h3>ข้อมูล <em>พร้อมส่งนักบัญชี</em></h3>
+        <p>แยก VAT ออกใบกำกับ ลงบัญชี จัดรูปแบบให้พร้อมส่งต่อนักบัญชีและสรรพากร ไม่ต้องนั่งรวมยอดเองตอนปิดร้าน</p>
+        <div class="stat"><b>VAT</b><span>แยกให้เสร็จ<br>ในใบกำกับทุกใบ</span></div>
+      </div>
     </div>
-  </section>
+  </div>
+  <div class="hud" aria-hidden="true">
+    <span class="tag" data-hud="0" style="left:-6%;top:6%"><i style="background:var(--accent)"></i><b>ติดตั้งเสร็จ</b> ในเครื่องร้าน</span>
+    <span class="tag" data-hud="0" style="right:-4%;bottom:6%"><i></i><b>ข้อมูลของคุณ</b> อยู่ในเครื่องคุณ</span>
+    <span class="tag" data-hud="1" style="left:0;top:22%"><i></i><b>ออเดอร์ใหม่</b> ชำระแล้ว</span>
+    <span class="tag" data-hud="1" style="right:2%;top:40%"><i></i><b>สต็อก</b> ตัดอัตโนมัติ</span>
+    <span class="tag" data-hud="2" style="left:2%;top:14%"><i></i><b>ใบกำกับ</b> แยก VAT ให้แล้ว</span>
+    <span class="tag" data-hud="2" style="right:0;bottom:16%"><i></i>ปิดงวด <b>ส่งนักบัญชีได้เลย</b></span>
+  </div>
+  <div class="rail" aria-hidden="true"><span id="railNum">01</span><span class="rail-bar"><i id="railBar"></i></span><span>03</span></div>
+</section>
 
-  <!-- ═══ FULL CATALOG ═══ -->
-  <section id="all">
-    <p class="k-ch">// สายพานธุรกิจ · <b>Production-Ready</b></p>
-    <h2>สายพานที่เก็บเงินได้จริง</h2>
-    <p class="sub">สรุปจากเมนูจริงของแอป — แต่ละด่านพิสูจน์ด้วยการรันจริงและชุดทดสอบอัตโนมัติ · ส่วนงานวิจัยและความสนใจส่วนตัวอยู่ใต้รายการนี้แยกชัดเจน</p>
-    <div class="catalog-grid">
-      <div class="cat"><div class="h"><span class="ic">💰</span><h3>Commercial Product — สายพานรายได้</h3><span class="count">ใช้งานจริง · production-ready</span></div>
-        <ul>
-          <li><b>ขายของ (POS)</b> — ออเดอร์ สต็อก ทีม ใบเสนอราคา</li>
-          <li><b>ธุรกิจของฉัน</b> — ลูกค้า B2B ทีม ผู้ติดตั้ง สมุดบัญชี ภาษี ผู้ช่วย AI 5 ตำแหน่ง</li>
-          <li><b>หน้าร้านสาธารณะ /shop</b> — ลูกค้าสั่งเอง + PromptPay QR</li>
-          <li><b>ร้านอาหาร</b> — เมนู+สูตรคิดทุนต่อจาน จอครัว KDS</li>
-          <li><b>สต็อก &amp; บัญชี</b> — ตัดสต็อกจริง แยก VAT/WHT ข้อมูลพร้อมส่งนักบัญชี</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">🍜</span><h3>ร้านอาหาร</h3><span class="count">เมนู+สูตร · KDS · รายวัน</span></div>
-        <ul>
-          <li><b>จัดการเมนู &amp; สูตร</b> — รู้ทุนต่อจานจากวัตถุดิบ</li>
-          <li><b>จอครัว KDS</b> — คิวออเดอร์หน้าเตาเรียลไทม์</li>
-          <li><b>ครัว IoT</b> — ตาชั่งน้ำหนัก + ตู้เย็นเชื่อมระบบ</li>
-          <li><b>รายงานร้าน</b> — รายรับ รายจ่าย กำไรรายวัน</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">🌾</span><h3>ฟาร์ม &amp; ปศุสัตว์</h3><span class="count">4 โดเมน</span></div>
-        <ul>
-          <li><b>แปลงเกษตร</b> — แผนที่แปลง ดิน ปลูก เก็บเกี่ยว</li>
-          <li><b>ปศุสัตว์</b> — ฝูง สุขภาพ วัคซีน ผลผลิต กำไรต่อรอบ</li>
-          <li><b>วิจัยพันธุ์ข้าว</b> — ข้อมูลดิน NPK ผลผลิต</li>
-          <li><b>เสบียง &amp; ทรัพยากร</b> — คลังน้ำ อาหาร เมล็ด ยา</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">🏠</span><h3>บ้าน &amp; IoT</h3><span class="count">8 หน้าจอ</span></div>
-        <ul>
-          <li><b>อุปกรณ์ &amp; เซ็นเซอร์</b> — จัดการ ESP32 ทั้งบ้าน</li>
-          <li><b>ควบคุมรีเลย์</b> — ปั๊มน้ำ ไฟ สวิตช์ทุกจุด</li>
-          <li><b>ระบบอัตโนมัติ</b> — กฎถ้า-แล้วทำงานเอง</li>
-          <li><b>พลังงาน · OTA · โครงสร้างพื้นฐาน</b> — โซลาร์ อัปเดตเฟิร์มแวร์ เน็ตเวิร์ก/กล้อง/น้ำ</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">💰</span><h3>การเงินส่วนตัว</h3><span class="count">3 มุมมอง</span></div>
-        <ul>
-          <li><b>ทรัพย์สิน &amp; เงินสด</b> — net worth รวมทุกบัญชี</li>
-          <li><b>Survival Runway</b> — อยู่รอดได้อีกกี่เดือน</li>
-          <li><b>กลยุทธ์ลงทุน</b> — แผน 5 ตระกูลพร้อมปันผล</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">🧘</span><h3>สุขภาพ &amp; จิตใจ</h3><span class="count">6 หน้าจอ</span></div>
-        <ul>
-          <li><b>ตรวจสุขภาพ + Self-Check 32 ข้อ</b> — คัดกรองตัวเอง</li>
-          <li><b>ธรรมะบำบัด</b> — สมาธิ สมุนไพร เยียวยา</li>
-          <li><b>วิถีชีวิต</b> — จังหวะการใช้ชีวิตตามแสง/อากาศ</li>
-          <li><b>โหมดวิกฤต</b> — แผนฉุกเฉินน้ำท่วม/ดับไฟ</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">🛡️</span><h3>ความปลอดภัย</h3><span class="count">6 หน้าจอ</span></div>
-        <ul>
-          <li><b>ไฟร์วอลล์ &amp; ไซเบอร์</b> — กันภัยระดับบ้าน</li>
-          <li><b>Vision AI</b> — กล้องตรวจจับคนแปลกหน้า</li>
-          <li><b>แผนที่ทรัพย์สิน 3D</b> — ที่ดิน บ้าน จุดยุทธศาสตร์</li>
-          <li><b>เฝ้าระวังความเสี่ยง + แจ้งเตือน</b> — ข่าว/ภัยรอบตัว</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">🤖</span><h3>AI &amp; ความรู้</h3><span class="count">5 หน้าจอ</span></div>
-        <ul>
-          <li><b>ศูนย์บัญชาการ AI</b> — สั่งงาน/สนทนา</li>
-          <li><b>AI Agent + เรียนรู้เอง</b> — ทำงานแทน + เก็บข้อมูลต่อ</li>
-          <li><b>พยากรณ์</b> — คาดการณ์แบต/ทรัพยากรล่วงหน้า</li>
-          <li><a href="education.html"><b>คลังความรู้ + AI สอนลูก</b></a> — บทเรียน งานวิจัย ค้นเชิงความหมาย · <a href="education.html" style="color:var(--cyan)">หน้าโชว์โมดูลนี้ ↗</a></li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">⚙️</span><h3>ระบบหลังบ้าน</h3><span class="count">6 หน้าจอ</span></div>
-        <ul>
-          <li><b>สุขภาพระบบ + ประวัติข้อมูล</b> — เฝ้าเซิร์ฟเวอร์/กราฟย้อนหลัง</li>
-          <li><b>สำรองข้อมูล</b> — backup + ซ้อมกู้จริง</li>
-          <li><b>ผู้ใช้ · ตรวจสอบ · ตั้งค่า</b> — สิทธิ์ audit log ทุกการเปลี่ยน</li>
-        </ul></div>
-      <div class="cat"><div class="h"><span class="ic">🧪</span><h3>Personal Sandbox — งานวิจัย &amp; จำลอง</h3><span class="count">ใช้ในบ้าน · ไม่ใช่สินค้า</span></div>
-        <ul>
-          <li><b>จำลองการปกครอง</b> — war room จำลองสังคม</li>
-          <li><b>ทักษะคน + วันรอด</b> — ประเมินความพร้อมครอบครัว</li>
-          <li><b>ธรรมะบำบัด</b> — สมาธิ สมุนไพร เยียวยา (ส่วนตัว)</li>
-          <li><b>แผนที่ทรัพย์สิน 3D</b> — ที่ดิน บ้าน จุดยุทธศาสตร์ (ส่วนตัว)</li>
-        </ul></div>
+<section class="features solid edge" id="features">
+  <div class="wrap">
+    <div class="sec-head split">
+      <h2 class="h2" data-split>ทั้งระบบ <em>ในหน้าเดียว</em></h2>
+      <p class="lead" data-reveal-one>ขาย รับเงิน สต็อก ใบกำกับ บัญชี — ทำงานต่อเนื่องกันเอง คุณไม่ต้องพิมพ์เลขเดียวกันสองรอบ</p>
     </div>
-    <p class="vert-note">โครงเดียวกันทุกโดเมน: ผู้ใช้/สิทธิ์/audit log/backup ชุดเดียว — เรียนรู้จุดเดียว ใช้ได้ทั้งระบบ · หมวด <b>Commercial</b> ข้างบนคือสายพานที่ขายได้จริง ส่วน <b>Personal Sandbox</b> เป็นงานวิจัยและความสนใจส่วนตัวที่แชร์โครงเดียวกัน แต่ไม่ได้ถูกพัฒนาเพื่อขาย</p>
-  </section>
-
-  <!-- ═══ CH.1 SELL ═══ -->
-  <section id="sell">
-    <p class="k-ch">// ส่วนที่ ๑ · <b>ขาย</b></p>
-    <h2>ลูกค้าสั่งและจ่ายเอง ไม่ต้องมีแคชเชียร์</h2>
-    <p class="sub">เปิดร้านด้วยลิงก์เดียว แชร์ลงแชท/ไบโอได้เลย — ลูกค้าเลือกของ กดสั่ง จ่าย QR PromptPay ที่ฝังยอดไว้แล้ว และตามสถานะได้ด้วยลิงก์ลับของออเดอร์ตัวเอง</p>
-    <div class="split">
-      <div>
-        <div class="pipe" aria-label="ทางเดินลูกค้าบนหน้าร้าน">
-          <span class="stage">เลือกสินค้า</span><span class="arrow">→</span>
-          <span class="stage">กดสั่ง</span><span class="arrow">→</span>
-          <span class="stage">QR PromptPay</span><span class="arrow">→</span>
-          <span class="stage">แจ้งชำระ</span>
+    <div class="bento" data-reveal>
+      <article class="cell spot s4">
+        <div class="lat">
+          <div class="panel lat-chart">
+            <div class="lat-top">
+              <div><span>ออเดอร์ล่าสุดต่อนาที (ตัวอย่าง)</span><br><b id="latNum">38</b></div>
+              <span class="pill-ok"><i class="live"></i>ระบบทำงานปกติ</span>
+            </div>
+            <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="latFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>
+              <path id="latArea" fill="url(#latFill)"/><path id="latLine" fill="none" stroke="#67e8f9" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+          <ul class="panel regions">
+            <li>ยอดขายวันนี้ <span>อัปเดตทันที</span><em style="--w:72%"></em></li>
+            <li>สต็อกคงเหลือ <span>ตัดตอนขาย</span><em style="--w:48%"></em></li>
+            <li>รายการรอยืนยัน <span>ตรวจสแกนจ่าย</span><em style="--w:22%"></em></li>
+            <li>ใบกำกับวันนี้ <span>แยก VAT แล้ว</span><em style="--w:64%"></em></li>
+          </ul>
         </div>
-        <ul class="bullet">
-          <li>QR ฝัง<b class="hl">ยอดที่ต้องจ่าย</b>ไว้ในตัว — ลูกค้าสแกนแล้วโอนถูกจำนวนเอง</li>
-          <li>ลูกค้าเห็นเฉพาะของที่ขาย — <b class="hl">ราคาทุน/สต็อกปิดบัง</b>จากหน้าร้าน</li>
-          <li>ร้านปิด = หน้าร้านเงียบไปเอง ไม่มีใครสั่งทะลุ</li>
-          <li>โอนผิด/โอนแล้ว กด "แจ้งชำระ" — ร้านเห็นและตรวจเงินเข้าจริงก่อนรับ</li>
-        </ul>
-      </div>
-      <div>
-        <div class="tg" aria-label="ตัวอย่างข้อความแจ้งเตือนออเดอร์เข้า (ข้อมูลสาธิต)">
-          <div class="day">— วันนี้ —</div>
-          <div class="bubble">🛒 <b>ออเดอร์ใหม่ S2026…001</b><br>สินค้า 2 รายการ · รวม <b>10,700 ฿</b> (รวม VAT)<div class="cd">ลูกค้าแขก · รอร้านยืนยัน</div></div>
-          <div class="bubble">✅ <b>แจ้งชำระแล้ว</b><br>ลูกค้าโอนผ่าน QR · รอตรวจเงินเข้าจริง<div class="cd">กดรับชำระเมื่อเงินถึงบัญชี</div></div>
-        </div>
-      </div>
-    </div>
-  </section>
+        <div class="txt"><h3>เห็นทั้งร้านในจอเดียว</h3><p>ยอดขาย สต็อก รายการรอชำระ และใบกำกับ อัปเดตพร้อมกัน ไม่ต้องเปิดหลายโปรแกรม</p></div>
+      </article>
 
-  <!-- ═══ CH.2 FULFIL ═══ -->
-  <section id="fulfil">
-    <p class="k-ch">// ส่วนที่ ๒ · <b>ส่งของ</b></p>
-    <h2>สต็อกตัดจริง ใบกำกับออกจริง</h2>
-    <p class="sub">ฝั่งร้านเห็นออเดอร์เข้าเป็นคิว — ยืนยันก็ตัดสต็อกทันที กันขายเกินของ ส่งแล้วปิดงานพร้อมเอกสารให้ลูกค้า</p>
-    <div class="split">
-      <div>
-        <p class="eyebrow" style="margin-bottom:8px">สถานะออเดอร์</p>
-        <div class="pipe" aria-label="วงจรสถานะออเดอร์">
-          <span class="stage">ใบเสนอราคา</span><span class="arrow">→</span>
-          <span class="stage">ยืนยัน · ตัดสต็อก</span><span class="arrow">→</span>
-          <span class="stage">รับชำระ</span><span class="arrow">→</span>
-          <span class="stage">ส่งของแล้ว</span>
-        </div>
-        <p class="eyebrow" style="margin:18px 0 8px">กันพลาดที่คนมักไม่คิดถึง</p>
-        <ul class="bullet">
-          <li>ของไม่พอ = <b class="hl">ระบบบล็อก</b> ไม่ให้ยืนยัน (เช็คใน transaction เดียว)</li>
-          <li>ยกเลิกออเดอร์ = <b class="hl">ของคืนคลังอัตโนมัติ</b></li>
-          <li>สินค้าผูกคลังกลางแบบ mirror — ขยับที่เดียว อีกฝั่งตาม</li>
-          <li>B2B รับชำระพร้อม<b class="hl">ภาษีหัก ณ ที่จ่าย (ท.ป.4)</b> ได้ — ระบบจดเครดิตให้</li>
-        </ul>
-      </div>
-      <div>
-        <div class="invoice" aria-label="ตัวอย่างใบกำกับภาษีที่ระบบสร้าง (ข้อมูลสาธิต)">
-          <div class="paid-stamp">ชำระแล้ว</div>
-          <div class="doc">ใบกำกับภาษี / Tax Invoice</div>
-          <div class="meta">TIV-20260914-0001 · 14 ก.ย. 2569</div>
-          <div class="inv-row"><span>สินค้า A × 1</span><span>10,000.00</span></div>
-          <div class="inv-row"><span>สินค้า B × 2</span><span>0.00</span></div>
-          <div class="inv-row"><span>ภาษีมูลค่าเพิ่ม 7%</span><span>700.00</span></div>
-          <div class="inv-row sum"><span>รวมชำระ</span><span>10,700.00</span></div>
-          <div class="perfor"></div>
-          <div class="inv-note">ต้นฉบับ / สำเนาบันทึกบัญชี · จำนวนเงินตัวหนังสือคิดให้อัตโนมัติ</div>
-        </div>
-      </div>
-    </div>
-  </section>
+      <article class="cell spot s2">
+        <div class="ring-wrap"><div class="ring">
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <circle cx="80" cy="80" r="70" fill="none" stroke="rgb(255 255 255/.07)" stroke-width="10"/>
+            <circle class="ring-arc" cx="80" cy="80" r="70" fill="none" stroke="#22d3ee" stroke-width="10" stroke-linecap="round"/>
+          </svg>
+          <div class="val"><div><b>100%</b><span>ข้อมูลอยู่<br>ในเครื่องคุณ</span></div></div>
+        </div></div>
+        <div class="txt"><h3>เป็นเจ้าของข้อมูลเอง</h3><p>ไม่มีคลาวด์บังคับ ไม่มีรายเดือนเพื่อเข้าถึงข้อมูลของตัวเอง</p></div>
+      </article>
 
-  <!-- ═══ CH.3 MONEY ═══ -->
-  <section id="money">
-    <p class="k-ch">// ส่วนที่ ๓ · <b>เงินเข้า</b></p>
-    <h2>กดรับชำระครั้งเดียว บัญชีเดินเอง</h2>
-    <p class="sub">จุดเดียวที่คุณต้องทำด้วยมือคือกด "รับชำระ" เมื่อเงินถึงบัญชีจริง — หลังจากนั้นทุกบาทถูกแยกและลงสมุดให้อัตโนมัติ แล้วไหลเข้าคลังเงินของเจ้าของต่อทันที</p>
-    <div class="ledger" role="img" aria-label="สมุดบัญชี: รับชำระ 10,700 บาท แยกเป็นรายได้ 10,000 และภาษีขาย 700">
-      <div class="lrow head"><span>รายการ</span><span>ประเภท</span><span style="text-align:right">จำนวน (฿)</span></div>
-      <div class="lrow"><span>ออเดอร์ S2026…001 · รับชำระ</span><span>รายได้</span><span class="dr">10,000.00</span></div>
-      <div class="lrow"><span>ภาษีขาย (แยกอัตโนมัติ 7%)</span><span>ภาษี</span><span class="dr">700.00</span></div>
-      <div class="lrow total"><span>รวมรับทรานแซกชันนี้</span><span></span><span class="cr">10,700.00</span></div>
-    </div>
-    <div class="split">
-      <div class="pillcard"><div class="lab">→ TREASURY เจ้าของ</div><div class="amt">+10,000.00 ฿</div><div class="note">เงินร้านไหลเข้าคลังกลางของเจ้าของทันที (แปลงเป็นหน่วย Treasury ให้เอง) — best-effort ไม่ดันออเดอร์</div></div>
-      <div class="pillcard"><div class="lab">→ บัญชีภาษีขาย</div><div class="amt">+700.00 ฿</div><div class="note">รอรวมเป็นภาษีขายงวดนี้ใน ภ.พ.30 — ไม่ต้องจดจำ ไม่มีทางลืม</div></div>
-    </div>
-  </section>
-
-  <!-- ═══ CH.4 TAX ═══ -->
-  <section id="tax">
-    <p class="k-ch">// ส่วนที่ ๔ · <b>ภาษี</b></p>
-    <h2>จบงวด ข้อมูลพร้อมส่งนักบัญชี</h2>
-    <p class="sub">ภาษีขายจากทุกออเดอร์ ลบภาษีซื้อจากทุกรายจ่าย (ใส่เลขจากใบกำกับซัพพลายเออร์ได้ในฟอร์มเดียว) — ระบบ<em>รวบรวมและจัดรูปแบบข้อมูลบัญชีให้สอดคล้องตามเกณฑ์สรรพากรเพื่อส่งต่อนักบัญชี</em> พร้อมแผ่น ภ.พ.30 เลือกงวดย้อนหลังได้ ครบด้วย ภ.ง.ด.3/50/90 และปฏิทินยื่นนับวันถอยหลัง — การยื่นจริงเป็นดุลพินิจของนักบัญชี/เจ้าของกิจการ</p>
-    <div class="taxgrid">
-      <div>
-        <ul class="bullet">
-          <li><b class="hl">ภาษีหัก ณ ที่จ่าย</b> ทั้งฝั่งที่เราโดนหัก (เครดิต ภ.ง.ด.50/90) และฝั่งที่เราหัก (ท.ป.4) — จดครบสองฝั่ง</li>
-          <li><b class="hl">ภ.ง.ด.50</b> นิติบุคคล SME คิดตามทุนจดทะเบียนที่กรอก · <b class="hl">ภ.ง.ด.90</b> บุคคลธรรมดาประมาณการ</li>
-          <li><b class="hl">ปฏิทินยื่น</b> 5 แบบ นับวันถอยหลังอัตโนมัติ — เหลือ ≤14 วันเริ่มเตือน</li>
-          <li>อัตราตามกฎหมายจริง ณ ก.ย. 2569 (VAT 7% ถึง 30 ก.ย. 2570 แล้วขึ้น 10% เอง)</li>
-        </ul>
-        <div class="period">
-          <label for="periodSel">ลองเลือกงวด:</label>
-          <select id="periodSel">
-            <option value="2569-09" selected>กันยายน 2569</option>
-            <option value="2569-08">สิงหาคม 2569</option>
-            <option value="2569-07">กรกฎาคม 2569</option>
-          </select>
+      <article class="cell spot s2">
+        <div class="panel router">
+          <svg viewBox="0 0 300 180" aria-hidden="true">
+            <path id="w1" class="wire" d="M76 32 C 110 32, 105 90, 128 90"/><path id="w2" class="wire" d="M76 90 L 128 90"/><path id="w3" class="wire" d="M76 148 C 110 148, 105 90, 128 90"/>
+            <path id="w4" class="wire" d="M172 90 C 195 90, 190 32, 224 32"/><path id="w5" class="wire" d="M172 90 L 224 90"/><path id="w6" class="wire" d="M172 90 C 195 90, 190 148, 224 148"/>
+            <g class="node"><rect x="10" y="20" width="66" height="24" rx="7"/><text x="43" y="36" text-anchor="middle">ขาย</text></g>
+            <g class="node"><rect x="10" y="78" width="66" height="24" rx="7"/><text x="43" y="94" text-anchor="middle">รับเงิน</text></g>
+            <g class="node"><rect x="10" y="136" width="66" height="24" rx="7"/><text x="43" y="152" text-anchor="middle">สต็อก</text></g>
+            <g class="node hub"><rect x="128" y="70" width="44" height="40" rx="10"/><circle cx="150" cy="90" r="7" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="150" cy="90" r="2.5" fill="#22d3ee"/></g>
+            <g class="node"><rect x="224" y="20" width="66" height="24" rx="7"/><text x="257" y="36" text-anchor="middle">ใบกำกับ</text></g>
+            <g class="node"><rect x="224" y="78" width="66" height="24" rx="7"/><text x="257" y="94" text-anchor="middle">บัญชี</text></g>
+            <g class="node"><rect x="224" y="136" width="66" height="24" rx="7"/><text x="257" y="152" text-anchor="middle">ส่งออก</text></g>
+            <circle r="3" fill="#67e8f9"><animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath href="#w1"/></animateMotion></circle>
+            <circle r="3" fill="#67e8f9"><animateMotion dur="2.4s" repeatCount="indefinite" begin=".8s"><mpath href="#w2"/></animateMotion></circle>
+            <circle r="3" fill="#fff"><animateMotion dur="2.4s" repeatCount="indefinite" begin="1.6s"><mpath href="#w4"/></animateMotion></circle>
+            <circle r="3" fill="#fff"><animateMotion dur="2.4s" repeatCount="indefinite" begin="2s"><mpath href="#w6"/></animateMotion></circle>
+          </svg>
         </div>
-      </div>
-      <div>
-        <div class="pp30" aria-label="ตัวอย่างแบบ ภ.พ.30 (ข้อมูลสาธิต)">
-          <div class="stampwrap" id="stampWrap"><div class="stampinner"><small>งวดภาษี</small><span id="stampPeriod">กันยายน 2569</span></div></div>
-          <div class="pp-kicker">แบบยื่นรายเดือน · กรมสรรพากร</div>
-          <div class="pp-title">แบบ ภ.พ.30</div>
-          <p class="pp-legal">แบบแสดงรายการภาษีมูลค่าเพิ่ม ตามประมวลรัษฎากร</p>
-          <div class="pp-taxid">เลขประจำตัวผู้เสียภาษี <span class="dots"></span></div>
-          <div class="pp-line"><span class="pp-n">๑</span> ภาษีขาย <b id="amtOut">700.00</b></div>
-          <div class="pp-line"><span class="pp-n">๒</span> ภาษีซื้อ <b id="amtIn">210.00</b></div>
-          <div class="pp-line"><span class="pp-n">๓</span> ยกยอดเดือนก่อน <b id="amtPrev">0.00</b></div>
-          <div class="pp-line net"><span class="pp-n">๔</span> ภาษีสุทธิ <b id="amtNet">490.00</b></div>
-          <p class="pp-demo">* ตัวเลขสาธิต — เลือกงวดด้านบนแล้วตราประทับพิมพ์ใหม่</p>
-        </div>
-      </div>
-    </div>
-  </section>
+        <div class="txt"><h3>สายพานเดียวกันทั้งระบบ</h3><p>กดรับชำระครั้งเดียว สต็อกตัด ใบกำกับออก บัญชีเดินเอง</p></div>
+      </article>
 
-  <!-- ═══ CH.5 REMIND ═══ -->
-  <section id="remind">
-    <p class="k-ch">// ส่วนที่ ๕ · <b>เตือนความจำ</b></p>
-    <h2>ไม่มีวันยื่นลืม</h2>
-    <p class="sub">worker เดินทุก 6 ชั่วโมง เช็คทุกแบบยื่นของทุกธุรกิจ แล้วส่ง Telegram บอกล่วงหน้า 7/3/1 วันก่อนกำหนด — มีระบบกันส่งซ้ำในตัว</p>
-    <div class="split">
-      <div>
-        <div class="tg" aria-label="ตัวอย่างข้อความ Telegram เตือนก่อนกำหนดยื่น (ข้อมูลสาธิต)">
-          <div class="day">— 7 วันก่อนครบกำหนด —</div>
-          <div class="bubble">🔔 <b>ภ.พ.30 งวด ส.ค. 2569</b><br>ครบกำหนด 15 ก.ย. · เหลือ <b>7 วัน</b><br>ภาษีสุทธิ 350.00 ฿<div class="cd">แจ้งล่วงหน้า 7/3/1 วัน · แก้กฎได้ในระบบ</div></div>
-          <div class="day">— 3 วันก่อนครบกำหนด —</div>
-          <div class="bubble">⏳ <b>ภ.พ.30 งวด ส.ค. 2569</b><br>เหลือ <b>3 วัน</b> — เตรียมยื่น<div class="cd">ภาษีสุทธิ 350.00 ฿</div></div>
+      <article class="cell spot s2">
+        <div class="panel code" id="codeType" aria-label="ตัวอย่างคำสั่งเปิดระบบ"></div>
+        <div class="txt"><h3>เริ่มใช้ใน 3 ขั้นตอน</h3><p>ติดตั้ง เปิดโปรแกรม เริ่มขาย ไม่ต้องมีทีมเทคนิคประจำร้าน</p></div>
+      </article>
+
+      <article class="cell spot s2">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column">
+          <div class="bars" id="bars"></div>
+          <div class="bars-meta"><span>ยอดขายรายชั่วโมง (ตัวอย่าง)</span><b>เคลื่อนไหวสด</b></div>
+        </div>
+        <div class="txt"><h3>ดูยอดขายได้ทันที</h3><p>ไม่ต้องรอปิดร้านถึงรู้ว่าวันนี้ขายดีแค่ไหน</p></div>
+      </article>
+
+      <article class="cell spot s3">
+        <div class="leak"></div>
+        <div class="panel toggles" id="toggles">
+          <div class="tg">ข้อมูลอยู่ในเครื่องร้าน <span class="sw on"></span></div>
+          <div class="tg">ขายต่อได้เมื่อเน็ตดับ <span class="sw on"></span></div>
+          <div class="tg">ส่งข้อมูลออกคลาวด์ <span class="sw"></span></div>
+          <div class="tg">สำรองข้อมูลในเครื่อง <span class="sw on"></span></div>
+        </div>
+        <div class="txt"><h3>ส่วนตัวโดยค่าเริ่มต้น</h3><p>ข้อมูลลูกค้าและยอดขายของคุณ ไม่ต้องฝากไว้กับคลาวด์ของใคร</p></div>
+      </article>
+
+      <article class="cell spot s3">
+        <div class="panel budget">
+          <div class="budget-top"><b id="spend">$0</b><span>จ่ายครั้งเดียว ไม่ใช่รายเดือน</span></div>
+          <div class="meter"><i></i><u></u></div>
+          <div class="budget-rows">
+            <div><span>Home</span><b>$59</b></div>
+            <div><span>Business</span><b>$199</b></div>
+            <div><span>Pro</span><b>$599</b></div>
+          </div>
+        </div>
+        <div class="txt"><h3>จ่ายครั้งเดียวจบ</h3><p>เลือกตามขนาดร้าน ไม่ต้องจ่ายรายเดือนเพื่อเข้าถึงข้อมูลของตัวเอง</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="console solid" id="console">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="eyebrow">ตัวอย่างหน้าจอ</span>
+      <h2 class="h2" data-split>หน้าร้าน <em>ที่ลูกค้าเห็น</em></h2>
+      <p class="lead" data-reveal-one>หน้าจอนี้เป็นภาพจำลองเพื่ออธิบายการทำงาน ไม่ใช่ภาพหน้าจอระบบจริง</p>
+    </div>
+    <div class="mock-stage">
+      <div class="mock" id="mock">
+        <div class="mock-bar"><i></i><i></i><i></i><span class="mock-url">ร้านของฉัน / หน้าร้าน</span></div>
+        <div class="mock-body">
+          <aside class="mock-side">
+            <div class="ws"><i></i>ร้านของฉัน</div>
+            <a class="act">ภาพรวมวันนี้</a><a>สินค้าและราคา</a><a>ออเดอร์ล่าสุด</a><a>รับชำระเงิน</a><a>ใบกำกับ / VAT</a>
+            <div class="sep"></div><small>บัญชี</small><a>ปิดงวดรายเดือน</a><a>ส่งออกข้อมูล</a>
+          </aside>
+          <div class="mock-main">
+            <div class="mock-h"><h4>วันนี้ <span>อัปเดตล่าสุด</span></h4><div class="mock-tabs"><span>วันนี้</span><span class="act">เดือนนี้</span></div></div>
+            <div class="kpis">
+              <div class="kpi"><span>ยอดขายวันนี้</span><b>฿12,480</b><em>ตัวอย่างหน้าจอ</em></div>
+              <div class="kpi"><span>ออเดอร์</span><b>86</b><em>ตัวอย่างหน้าจอ</em></div>
+              <div class="kpi"><span>รอชำระ</span><b>4</b><em>ตรวจสแกนจ่าย</em></div>
+              <div class="kpi"><span>ใบกำกับออกแล้ว</span><b>82</b><em>แยก VAT แล้ว</em></div>
+            </div>
+            <div class="chart-card">
+              <header><b>ยอดขายรายชั่วโมง (ตัวอย่าง)</b><div class="legend"><span><i style="background:#22d3ee"></i>ขาย</span><span><i style="background:#34d399"></i>รับเงิน</span></div></header>
+              <svg id="trafficChart" viewBox="0 0 800 170" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+            <div class="table">
+              <div class="tr th"><span>รายการ</span><span>สถานะ</span><span>จำนวนเงิน</span><span>สต็อก</span><span>ใบกำกับ</span></div>
+              <div class="tr"><span>ออเดอร์ #1042</span><span class="st"><i></i>ชำระแล้ว</span><span>฿450</span><span>ตัดแล้ว</span><span class="mono">ออกแล้ว</span></div>
+              <div class="tr"><span>ออเดอร์ #1043</span><span class="st warm"><i></i>รอชำระ</span><span>฿280</span><span>จองไว้</span><span class="mono">รอรับเงิน</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="mock-fade"></div>
+      </div>
+      <div class="float f1" data-speed="1.4"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span><div><b>ชำระเงินเรียบร้อย</b><span>PromptPay · ออเดอร์ #1042</span></div></div>
+      <div class="float f2" data-speed="-1.2"><span class="ic warm"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 13V3M4 7l4-4 4 4"/></svg></span><div><b>สต็อกตัดอัตโนมัติ</b><span>ใบกำกับพร้อมแยก VAT</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="stats solid alt">
+  <div class="giant" aria-hidden="true" data-speed="0.6">$59</div>
+  <div class="wrap stat-grid" data-reveal>
+    <div><b>$<span data-count="59">0</span></b><p>เริ่มต้น จ่ายครั้งเดียว</p></div>
+    <div><b><span data-count="3">0</span></b><p>ขั้นตอน ติดตั้งและเริ่มขาย</p></div>
+    <div><b><span data-count="1">0</span></b><p>เครื่องเดียว ทั้งร้าน</p></div>
+    <div><b><span data-count="0">0</span></b><p>ข้อมูลส่งออกคลาวด์โดยไม่สั่ง</p></div>
+  </div>
+</section>
+
+<section class="steps solid">
+  <div class="wrap">
+    <div class="sec-head"><span class="eyebrow">วิธีเริ่มใช้</span><h2 class="h2" data-split>จากติดตั้ง ถึง <em>เปิดขาย</em></h2></div>
+    <div class="stack">
+      <article class="stack-card">
+        <div><span class="idx">ขั้น 01</span><h3>ติดตั้ง <em>ในเครื่องร้าน</em></h3><p>รันบนเครื่องที่คุณมีอยู่แล้ว ไม่ต้องเช่าเซิร์ฟเวอร์ ไม่ต้องย้ายข้อมูลร้านไปคลาวด์</p>
+          <ul><li>ข้อมูลอยู่ในเครื่องของคุณ</li><li>สำรองข้อมูลกลับคืนได้เอง</li></ul></div>
+        <div class="visual"><div class="dots"></div><div class="term" id="term"><div class="bar"><i></i><i></i><i></i></div>
+          <div class="ln"><span class="k">$</span> <span class="w">sovereign up</span></div>
+          <div class="ln">→ กำลังเปิดระบบร้าน… <span class="g">เสร็จ</span></div>
+          <div class="ln">→ หน้าร้านพร้อมขาย</div>
+          <div class="ln">→ รับชำระ PromptPay <span class="g">พร้อม</span></div></div></div>
+      </article>
+      <article class="stack-card">
+        <div><span class="idx">ขั้น 02</span><h3>ลูกค้าสั่ง <em>และจ่ายเอง</em></h3><p>ลูกค้าเลือกสินค้าเอง สแกนจ่ายเอง ระบบตัดสต็อกและออกใบกำกับให้ในจังหวะเดียวกัน</p>
+          <ul><li>ไม่ต้องยืนเฝ้าแคชเชียร์ทุกออเดอร์</li><li>เน็ตดับก็ยังบันทึกขายต่อได้</li></ul></div>
+        <div class="visual mapv"><svg id="worldMap" viewBox="0 0 600 340" aria-hidden="true"></svg></div>
+      </article>
+      <article class="stack-card">
+        <div><span class="idx">ขั้น 03</span><h3>ปิดงวด <em>ส่งนักบัญชี</em></h3><p>แยก VAT ลงบัญชี จัดรูปแบบข้อมูลให้พร้อมส่งต่อนักบัญชี ไม่ต้องรวมยอดเองปลายเดือน</p>
+          <ul><li>ใบกำกับแยก VAT ทุกใบ</li><li>ส่งออกข้อมูลตรวจย้อนหลังได้</li></ul></div>
+        <div class="visual obsv">
+          <div class="trace"><span>ขาย</span><u style="--l:0%;--w:8%"></u></div>
+          <div class="trace"><span>รับเงิน</span><u style="--l:8%;--w:6%"></u></div>
+          <div class="trace"><span>ตัดสต็อก</span><u style="--l:14%;--w:4%"></u></div>
+          <div class="trace"><span>ใบกำกับ + VAT</span><u class="hot" style="--l:18%;--w:30%"></u></div>
+          <div class="trace"><span>ลงบัญชี</span><u class="hot" style="--l:48%;--w:44%"></u></div>
+          <div class="summary"><span>ปิดงวด</span><span>ส่งนักบัญชี <b>พร้อม</b></span></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+
+<section aria-hidden="true" style="height:0;overflow:hidden"><span id="ai" style="position:relative;top:-90px"></span>
+<span id="fit" style="position:relative;top:-90px"></span>
+<span id="fulfil" style="position:relative;top:-90px"></span>
+<span id="map" style="position:relative;top:-90px"></span>
+<span id="money" style="position:relative;top:-90px"></span>
+<span id="ops" style="position:relative;top:-90px"></span>
+<span id="remind" style="position:relative;top:-90px"></span>
+<span id="sell" style="position:relative;top:-90px"></span>
+<span id="tax" style="position:relative;top:-90px"></span>
+<span id="faq" style="position:relative;top:-90px"></span></section>
+<section class="try solid alt" id="try">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="eyebrow">ลองกดเล่นได้</span>
+      <h2 class="h2" data-split>ลองเปิดร้าน <em>ในหน้านี้</em></h2>
+      <p class="lead" data-reveal-one>กดเพิ่มสินค้า ดูยอดรวม ภาษีมูลค่าเพิ่ม และสถานะชำระเงินเปลี่ยนทันที นี่คือของเล่นสำหรับดูทิศทาง ไม่ใช่ระบบขายจริง</p>
+    </div>
+    <div class="pos" data-reveal>
+      <div class="pos-menu">
+        <h3>เลือกสินค้า</h3>
+        <div class="pos-grid" id="posGrid"></div>
+        <p class="pos-note">ราคาทดสอบในหน้านี้เท่านั้น สินค้าจริงขึ้นอยู่กับร้านของคุณ</p>
+      </div>
+      <div class="pos-cart panel">
+        <h3>ตะกร้าของร้าน</h3>
+        <div id="posItems" class="pos-items"><p class="pos-empty">ยังไม่มีสินค้า กดเลือกสินค้าทางซ้ายได้เลย</p></div>
+        <div class="pos-rows">
+          <div><span>ยอดก่อนภาษี</span><b id="posSub">฿0</b></div>
+          <div><span>ภาษีมูลค่าเพิ่ม 7%</span><b id="posVat">฿0</b></div>
+          <div class="pos-total"><span>ยอดชำระรวม</span><b id="posTotal">฿0</b></div>
+        </div>
+        <div class="pos-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="posClear">ล้างตะกร้า</button>
+          <button type="button" class="btn btn-primary btn-sm magnetic" id="posPay">ชำระเงิน PromptPay</button>
+        </div>
+        <div id="posStatus" class="pos-status" role="status">รอรายการสินค้า</div>
+        <div class="feed">
+          <h4><i class="live"></i> ความเคลื่อนไหวล่าสุดในร้าน (ตัวอย่าง)</h4>
+          <ul id="feedList"></ul>
         </div>
       </div>
-      <div>
-        <ul class="bullet">
-          <li>ครอบคลุม <b class="hl">ภ.พ.30 · ภ.ง.ด.3 · ภ.ง.ด.50 · ภ.ง.ด.51 · ภ.ง.ด.90</b></li>
-          <li>แจ้ง<b class="hl">รายธุรกิจ</b> พร้อมงวด วันครบกำหนด และจำนวนวันที่เหลือ</li>
-          <li>ยื่นแล้ว/ผ่านไปแล้ว = เลื่อนงวดให้เอง ไม่เตือนซ้ำเดือนเก่า</li>
-          <li>ข้อความแนบ<b class="hl">ยอดภาษีที่ระบบคำนวณไว้</b> — เห็นปุ๊บรู้ทันทีว่าต้องเตรียมเงินเท่าไร</li>
-        </ul>
-      </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ═══ CH.6 AI ═══ -->
-  <section id="ai">
-    <p class="k-ch">// ส่วนที่ ๖ · <b>ผู้ช่วย AI</b></p>
-    <h2>พร้อม AI เมื่อคุณพร้อม</h2>
-    <p class="sub">ทุก workspace ธุรกิจมีผู้ช่วย 5 ตำแหน่งในตัว เชื่อมโมเดลในเครื่อง (Ollama) ได้ทันทีที่ติดตั้ง — และวันนี้ถ้ายังไม่มี AI ทุกอย่างก็เดินครบโดยไม่สะดุด</p>
-    <div class="agents" role="list" aria-label="ผู้ช่วย AI ห้าตำแหน่ง">
-      <div class="agent" role="listitem"><div class="ic">📈</div><div class="nm">วิเคราะห์ยอดขาย</div><div class="rl">sales_analyst</div></div>
-      <div class="agent" role="listitem"><div class="ic">📦</div><div class="nm">จัดสต็อก</div><div class="rl">stock_manager</div></div>
-      <div class="agent" role="listitem"><div class="ic">💬</div><div class="nm">บริการลูกค้า</div><div class="rl">customer_service</div></div>
-      <div class="agent" role="listitem"><div class="ic">📣</div><div class="nm">การตลาด</div><div class="rl">marketer</div></div>
-      <div class="agent" role="listitem"><div class="ic">🧮</div><div class="nm">บัญชี</div><div class="rl">accountant</div></div>
+<section class="pricing solid" id="pricing">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="eyebrow">ราคา</span>
+      <h2 class="h2" data-split>จ่ายครั้งเดียว <em>ไม่ใช่รายเดือน</em></h2>
+      <p class="lead" data-reveal-one>ราคา Home $59 · Business $199 · Pro $599 — ดูรายละเอียดและช่องทางชำระทั้งหมดที่หน้า buy.html</p>
     </div>
-    <div class="offline">⚠️ <b>โหมดไร้ AI (วันนี้):</b> แชทตอบสุภาพว่า offline ภายใน ~3 วินาที ไม่ค้าง ไม่แช่ 20 วินาที · รายงานวิเคราะห์ fallback เป็นสรุปจากข้อมูลดิบให้อัตโนมัติ · พอลง Ollama ผู้ช่วยทั้ง 5 ตำแหน่งใช้ได้ทันที — ไม่ต้องตั้งค่าอะไรเพิ่ม</div>
-  </section>
+    <div class="plans" data-reveal>
+      <article class="plan"><h3>Home</h3><p class="desc">ร้านเล็ก เริ่มใช้ระบบทั้งร้าน</p><div class="price"><b>$59</b><small> จ่ายครั้งเดียว</small></div>
+        <ul><li>หน้าร้าน ขาย รับเงิน สต็อก</li><li>ใบกำกับ แยก VAT</li><li>ติดตั้งในเครื่องร้าน</li></ul>
+        <a href="buy.html" class="btn btn-ghost">เลือก Home</a></article>
+      <article class="plan featured"><h3>Business <span>นิยมที่สุด</span></h3><p class="desc">ร้านที่ขายทุกวันและต้องการปิดงวดไว</p><div class="price"><b>$199</b><small> จ่ายครั้งเดียว</small></div>
+        <ul><li>ทุกอย่างใน Home</li><li>บัญชีพร้อมส่งนักบัญชี</li><li>รายงานยอดขายและสต็อก</li></ul>
+        <a href="buy.html" class="btn btn-primary magnetic">เลือก Business</a></article>
+      <article class="plan"><h3>Pro</h3><p class="desc">หลายสาขา หรือยอดขายสูง</p><div class="price"><b>$599</b><small> จ่ายครั้งเดียว</small></div>
+        <ul><li>ทุกอย่างใน Business</li><li>งานบัญชีและส่งออกขั้นสูง</li><li>เหมาะกับร้านหลายจุดขาย</li></ul>
+        <a href="buy.html" class="btn btn-ghost">เลือก Pro</a></article>
+    </div>
+  </div>
+</section>
 
-  <!-- ═══ CH.7 OPS ═══ -->
-  <section id="ops">
-    <p class="k-ch">// ส่วนที่ ๗ · <b>เฝ้าระบบ</b></p>
-    <h2>อยู่รอดด้วยตัวเอง</h2>
-    <p class="sub">ระบบเฝ้าตัวเอง กู้ตัวเอง และสำรองข้อมูลทุกวัน — ข้อมูลภาษีของคุณคือหลักฐาน ต้องกู้คืนได้จริง ไม่ใช่แค่ "มี backup ไว้"</p>
-    <div class="opsgrid">
-      <div class="opcard"><div class="h"><span class="t">🗄️ Backup รายวัน</span><span class="st">03:00 ทุกวัน</span></div><p>dump ฐานข้อมูลอัตโนมัติทุกวันตีสาม — และ<b class="hl">ซ้อม restore จริง</b>: กู้ลงฐานทดสอบ นับแถวตรงทุกตาราง แล้วจึงเชื่อว่ากู้ได้</p></div>
-      <div class="opcard"><div class="h"><span class="t">🩺 Watchdog</span><span class="st">เช็คทุก 30 วิ</span></div><p>ทดสอบหน้าเว็บทุกครึ่งนาที เห็นล้มปลุกกลับมาเองภายในไม่ถึงนาที (ทดสอบจริง: kill เว็บ → ฟื้น &lt; 60 วิ)</p></div>
-      <div class="opcard"><div class="h"><span class="t">🔌 บูตหลังไฟดับ</span><span class="st">auto-start</span></div><p>เปิดเครื่องใหม่ ระบบลุกเองครบทั้งกอง — ไม่ต้องจำว่าต้องกดอะไร</p></div>
-      <div class="opcard"><div class="h"><span class="t">🔐 ความปลอดภัย</span><span class="st">offline-first</span></div><p>รหัสผ่านทดสอบที่เคยหลุดเข้า repo ถูกหมุนใหม่แล้ว · ข้อมูลอยู่ในเครื่องคุณ ไม่มีบริการภายนอกอ่าน — ก่อนเปิดสู่อินเทอร์เน็ตจริงต้องมี domain + HTTPS</p></div>
+<section class="faq solid alt" id="faq">
+  <div class="wrap faq-grid">
+    <div class="sec-head"><span class="eyebrow">คำถามที่พบบ่อย</span><h2 class="h2" data-split>คำถาม <em>ที่ถูกถามบ่อย</em></h2></div>
+    <div class="qas">
+      <div class="qa open"><button aria-expanded="true">ต้องใช้เซิร์ฟเวอร์ไหม?<span class="pm"></span></button><div class="ans"><div><p>ไม่ต้อง ระบบรันในเครื่องร้านของคุณเอง คุณเป็นเจ้าของข้อมูลและเข้าถึงได้ตลอด ไม่ต้องรอคลาวด์</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">เน็ตดับ ขายต่อได้ไหม?<span class="pm"></span></button><div class="ans"><div><p>บันทึกการขายในเครื่องได้ต่อ กลับมามีเน็ตแล้วค่อยเชื่อมชำระและซิงก์ตามขั้นตอนของระบบ</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">จ่ายรายเดือนไหม?<span class="pm"></span></button><div class="ans"><div><p>ไม่ ราคา $59 / $199 / $599 เป็นราคาจ่ายครั้งเดียวตามหน้า buy.html ดูรายละเอียดที่หน้า buy.html</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">นักบัญชีใช้ข้อมูลต่อได้เลยไหม?<span class="pm"></span></button><div class="ans"><div><p>ระบบแยก VAT ออกใบกำกับและจัดรูปแบบบัญชีให้พร้อมส่งต่อ ช่วยลดงานรวมยอดปลายเดือนของคุณและนักบัญชี</p></div></div></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ═══ ENGINEERING ═══ -->
-  <section id="eng">
-    <p class="k-ch">// ENGINEERING</p>
-    <h2>สร้างแบบวิศวกร ไม่ใช่แบบสาธิต</h2>
-    <p class="sub">เกตคุณภาพเดียวกันทุกฟีเจอร์: เทสนำ พิสูจน์บนหน้าจอจริง แล้วค่อย merge</p>
-    <div class="chips">
-      <span class="chip">Next.js</span><span class="chip">NestJS</span><span class="chip">TypeScript</span>
-      <span class="chip">PostgreSQL + Prisma</span><span class="chip">Docker</span><span class="chip">Playwright e2e</span>
-      <span class="chip">Telegram Bot API</span><span class="chip">PromptPay QR</span><span class="chip">Ollama-ready</span>
-    </div>
-    <div class="evid">
-      <div><span class="cmd">$ npm run verify -- --db</span> <span class="arr">→</span> <span class="val">6/6</span> build · mock suite · tsc สองฝั่ง · next build · real-DB suite · coverage</div>
-      <div><span class="cmd">$ thai-tax.test.ts</span> <span class="arr">→</span> <span class="val">16/16</span> ฟังก์ชันภาษี pure เทสได้ทุกกฎ</div>
-      <div><span class="cmd">$ full suite</span> <span class="arr">→</span> <span class="val">1,100+ เทส</span> ต่อรอบ merge + ชุด real-Postgres แยกต่างหาก</div>
-      <div><span class="cmd">$ restore rehearsal</span> <span class="arr">→</span> dump → temp DB → <span class="val">row counts ตรง</span></div>
-      <div><span class="cmd">$ watchdog drill</span> <span class="arr">→</span> kill :3000 → <span class="val">ฟื้นเอง &lt; 60 วิ</span></div>
-    </div>
-  </section>
 
-  <!-- ═══ RUN FREE ═══ -->
-  <section id="run">
-    <p class="k-ch">// RUN IT FREE</p>
-    <h2>รันเองในเครื่อง ฟรี 3 ขั้น</h2>
-    <p class="sub">เครื่องของคุณคือเซิร์ฟเวอร์ — ไม่มีค่า cloud ไม่มี subscription ข้อมูลไม่ออกจากบ้าน</p>
-    <div class="steps">
-      <div class="step"><div class="no">[1]</div><h3>เตรียมเครื่อง</h3><p>ติดตั้ง Docker Desktop (ฟรี, Windows / macOS / Linux) — เท่านี้เอง</p></div>
-      <div class="step"><div class="no">[2]</div><h3>ปลุกระบบ</h3><p><code>git clone</code> แล้ว <code>docker compose up -d</code> — ฐานข้อมูล + API + หน้าเว็บลุกในไม่กี่นาที</p></div>
-      <div class="step"><div class="no">[3]</div><h3>เปิดขาย</h3><p>เข้า <code>localhost:3000</code> สร้างธุรกิจ เพิ่มสินค้า แชร์ลิงก์ร้าน — เริ่มขายได้เลย</p></div>
+<section class="solid alt" style="padding:70px 0;border-top:1px solid var(--line)">
+  <div class="wrap" style="display:grid;gap:18px">
+    <h2 class="h2" style="font-size:clamp(30px,4vw,48px)">หน้าอื่นในเว็บนี้</h2>
+    <p class="lead">หน้าแรกเล่าเรื่องระบบ ส่วนรายละเอียดและการซื้ออยู่ตามลิงก์เหล่านี้</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <a class="chip" href="buy.html"><i></i>ราคาและสั่งซื้อ</a>
+      <a class="chip" href="pay.html"><i></i>ช่องทางชำระเงิน</a>
+      <a class="chip" href="me.html"><i></i>ผู้พัฒนา</a>
+      <a class="chip" href="en.html"><i></i>English</a>
+      <a class="chip" href="search.html"><i></i>ค้นหาในเว็บ</a>
+      <a class="chip" href="farm.html"><i></i>ฟาร์ม</a>
+      <a class="chip" href="iot.html"><i></i>IoT</a>
+      <a class="chip" href="books.html"><i></i>หนังสือ</a>
     </div>
-    <div class="honest">
-      <h3>ตรงไปตรงมา</h3>
-      <ul>
-        <li>ยังไม่เปิดสู่อินเทอร์เน็ตสาธารณะ — ต้องมี domain + HTTPS ก่อน (วันนี้เหมาะเป็นหลังบ้านในเครื่อง + หน้าร้านในเครือข่ายของคุณ)</li>
-        <li>ขายบน Shopee / Lazada ได้คู่กัน — บันทึกยอดขายและค่าธรรมเนียมแพลตฟอร์มเข้าระบบ ตัวเลขภาษีก็ยังครบ</li>
-        <li>AI ต้องติดตั้ง Ollama เองเมื่อพร้อม — ระบบถูกออกแบบให้เดินได้เต็มรูปแบบโดยไม่มี AI</li>
-      </ul>
-    </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ═══ FAQ ═══ -->
-  <section class="faq" id="faq">
-    <p class="k-ch">// คำถามที่คนถามจริง</p>
-    <h2>ถาม-ตอบสั้น ๆ</h2>
-    <p class="sub">คำถามที่คนแวะมาดูถามบ่อยที่สุด — กดคำถามเพื่อเปิดคำตอบ</p>
-    <details>
-      <summary>ฟรีจริงไหม ต้องจ่ายอะไรอีกไหม</summary>
-      <p>ฟรีทั้งระบบ — ไม่มีค่ารายเดือน ไม่มีค่า cloud เครื่องของคุณคือเซิร์ฟเวอร์ ค่าใช้จ่ายเดียวคือไฟและเน็ตที่จ่ายอยู่แล้ว ถ้าวันหนึ่งอยากขึ้นเว็บสาธารณะ ค่าใหม่เดียวคือ VPS ราวเดือนละหลักร้อย</p>
-    </details>
-    <details>
-      <summary>ผมขายอยู่บน Shopee / Lazada แล้ว ระบบนี้ช่วยอะไร</summary>
-      <p>ใช้คู่กันได้เลย — บันทึกยอดขายและค่าธรรมเนียมแพลตฟอร์มเข้าสมุดบัญชี (ค่าธรรมเนียมมี VAT = ภาษีซื้อ) ระบบแยกภาษีให้เหมือนออเดอร์ในร้าน ตัวเลข ภ.พ.30 ก็ยังครบ</p>
-    </details>
-    <details>
-      <summary>ไฟดับ / เครื่องดับ ข้อมูลจะหายไหม</summary>
-      <p>ไม่หาย — ฐานข้อมูลถูกสำรองทุกวันตีสาม และเคยซ้อมกู้คืนจริงจนนับแถวตรงทุกตาราง เปิดเครื่องใหม่ระบบบูตกลับมาเอง watchdog ปลุกหน้าเว็บถ้าล้ม</p>
-    </details>
-    <details>
-      <summary>ใครมองเห็นข้อมูลของฉันบ้าง</summary>
-      <p>ข้อมูลทั้งหมดอยู่ในเครื่องของคุณ ไม่มีบริการภายนอกอ่าน ลูกค้าบนหน้าร้านเห็นเฉพาะสินค้าที่ขาย — ราคาทุน สต็อก และบัญชีปิดจากหน้าร้านเสมอ</p>
-    </details>
-    <details>
-      <summary>ต้องมีความรู้เรื่องภาษีไหม</summary>
-      <p>ไม่ต้อง — ระบบแยก VAT อัตโนมัติตอนรับเงิน จดภาษีหัก ณ ที่จ่ายทั้งสองฝั่ง ทำปฏิทินยื่นพร้อมนับวันถอยหลัง สิ่งเดียวที่ต้องทำคือกรอกยอดจากใบกำกับซัพพลายเออร์เมื่อมีรายจ่าย ส่วนการยื่นและตัดสินใจทางภาษี ระบบจัดข้อมูลให้พร้อมส่งต่อนักบัญชีตรวจ/ยื่นต่อได้ทันที</p>
-    </details>
-    <details>
-      <summary>กับร้านอาหารหรือฟาร์มปศุสัตว์ ใช้ได้จริงไหม</summary>
-      <p>ได้ — มีโมดูลเฉพาะทางแล้ว: ร้านอาหารได้เมนู+สูตรคิดทุนต่อจาน จอครัว KDS น้ำหนักครัว/ตู้เย็น IoT และรายงานกำไรรายวัน ส่วนปศุสัตว์ได้ทะเบียนฝูง สุขภาพ+วัคซีน ผลผลิตรายวัน และกำไรต่อรอบการเลี้ยง — และทุกอาชีพใช้บัญชี + ภาษีชุดเดียวกัน</p>
-    </details>
-    <details>
-      <summary>ผมสนใจร่วมพัฒนา/ร่วมมือกับระบบนี้ ต้องเริ่มตรงไหน</summary>
-      <p>ดูหน้า <a href="projects.html">ผลงานทีละชิ้น</a> — แต่ละชิ้นระบุชัดว่ามีอะไรจริงแล้ว กำลังไปทางไหน และต้องการอะไรเพื่อระดับมืออาชีพ เลือกชิ้นที่ถูกใจแล้วเริ่มจากจุดนั้นได้เลย</p>
-    </details>
-    <details>
-      <summary>เดี๋ยวอยากใช้ AI ต้องตั้งค่าเพิ่มไหม</summary>
-      <p>ไม่ต้อง — ระบบตั้งค่าที่อยู่ของ Ollama ไว้ถูกต้องแล้ว พอติดตั้ง Ollama ในเครื่อง ผู้ช่วยทั้ง 5 ตำแหน่งใช้ได้ทันที และช่วงที่ยังไม่มี AI ทุกฟีเจอร์อื่นก็เดินครบ</p>
-    </details>
-  </section>
-
-  <!-- ═══ DEVELOPER CREDIT ═══ -->
-  <section id="credit">
-    <p class="k-ch">// ผู้พัฒนา</p>
-    <h2>ออกแบบและพัฒนาโดย</h2>
-    <p class="sub" style="margin-bottom:18px">กฤษกรณ์ อุตมะ (Krisakorn Utama) — <b style="color:#ecfdf5">System Architect</b> · ผู้ออกแบบและสร้างทุกชิ้นในระบบนี้ ตั้งแต่สถาปัตยกรรมฐานข้อมูลจนถึงหน้าจอใช้งานจริง</p>
-    <div class="cover-cta">
-      <a class="go" href="projects.html">ดูคลังผลงานและวิจัยเชิงวิศวกรรมทั้งหมด →</a>
-      <a class="alt" href="me.html">โปรไฟล์ผู้สร้าง</a>
+<section class="cta" id="cta" data-gl>
+  <div class="wrap cta-inner">
+    <span class="eyebrow">พร้อมเมื่อคุณพร้อม</span>
+    <h2 data-split>เปิดร้าน <em>ด้วยระบบของคุณเอง</em></h2>
+    <p class="lead" data-reveal-one>ขาย รับเงิน ทำบัญชี จบในเครื่องเดียว เริ่มที่ $59 จ่ายครั้งเดียว</p>
+    <div class="cta-ctas" data-reveal>
+      <a href="buy.html" class="btn btn-primary btn-lg magnetic">ดูราคาและสั่งซื้อ</a>
+      <a href="#try" class="btn btn-ghost btn-lg">ลองเล่นหน้าร้านจำลอง</a>
     </div>
-  </section>
+    <small>ข้อมูลอยู่ในเครื่องคุณ · ไม่ส่งออกคลาวด์โดยไม่สั่ง</small>
+  </div>
+</section>
+
 </main>
 
-<footer>
-  PROJECT SOVEREIGN · สร้างบนเครื่องส่วนตัวด้วย AI pair (Codebuff) · ก.ย. 2569<br>
-  ตัวเลขทั้งหมดบนหน้านี้เป็นข้อมูลสาธิต · ระบบเตรียม/จัดรูปแบบข้อมูลบัญชีให้สอดคล้องเกณฑ์สรรพากร ไม่ใช่บริการยื่นแบบหรือคำแนะนำทางภาษี — การยื่นโปรดดุลพินิจนักบัญชี/ผู้มีอำนาจ · หน้านี้โฮสต์ฟรีด้วย GitHub Pages
+<footer class="footer">
+  <div class="wrap"><div class="foot-grid">
+    <div><a href="#top" class="brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="11.5" stroke="#22d3ee" stroke-width="2.4"/><circle cx="16" cy="16" r="4.2" fill="#22d3ee"/></svg>SovereignOrigin</a>
+      <p>ระบบหลังบ้านร้านค้า ขาย รับเงิน บัญชีพร้อมส่ง</p><span class="status"><i class="live"></i>© 2026 Sovereign Origin</span></div>
+    <div><h5>ระบบ</h5><ul><li><a href="#platform">ภาพรวม</a></li><li><a href="#features">ฟีเจอร์</a></li><li><a href="#console">หน้าร้าน</a></li></ul></div>
+    <div><h5>สั่งซื้อ</h5><ul><li><a href="#try">ลองเล่น</a>
+    <a href="#pricing">ราคา</a></li><li><a href="#faq">คำถามที่พบบ่อย</a></li></ul></div>
+    <div><h5>ผู้พัฒนา</h5><ul><li><a href="#top">กฤษกรณ์ อุตมะ</a></li></ul></div>
+  </div></div>
+  <div class="wordmark" aria-hidden="true">sovereign</div>
+  <div class="wrap legal"><span>© 2026 Sovereign Origin — ระบบหลังบ้านร้านค้า</span><span>ต้นแบบเอฟเฟกต์: Lumen (MIT) / Three.js / GSAP / Lenis</span></div>
 </footer>
 
-<script>
-(function(){
-  'use strict';
-  /* ── boot sequence ── */
-  var boot = document.getElementById('boot');
-  var lines = [
-    '$ sovereign up',
-    '[ ok ] postgres · sovereign_v2      117 tables',
-    '[ ok ] core-api :3001               healthz 200',
-    '[ ok ] frontend :3000               production build',
-    '[ ok ] tax-engine                   ภ.พ.30 · ภ.ง.ด.3/50/90 · WHT',
-    '[ ok ] telegram-reminders           เตือน 7/3/1 วันก่อนกำหนด',
-    '[ ok ] backup 03:00                 restore ซ้อมจริงแล้ว'
-  ];
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function addLine(text, cls){
-    var d = document.createElement('div');
-    d.className = 'bl' + (cls ? ' ' + cls : '');
-    d.textContent = text;
-    boot.appendChild(d);
-    requestAnimationFrame(function(){ d.classList.add('on'); });
-  }
-  var i = 0;
-  function next(){
-    if (i < lines.length) { addLine(lines[i++]); setTimeout(next, 240); }
-    else addLine('$', 'cursor');
-  }
-  if (reduced) { lines.forEach(function(t){ addLine(t); }); addLine('$', 'cursor'); }
-  else next();
-
-  /* ── งวด picker → ตราประทับพิมพ์ใหม่ (สัญญาเดียวกับแท็บภาษีของระบบจริง) ── */
-  var PERIODS = {
-    '2569-09': { label: 'กันยายน 2569', out: '700.00', in: '210.00', prev: '0.00', net: '490.00' },
-    '2569-08': { label: 'สิงหาคม 2569', out: '560.00', in: '210.00', prev: '0.00', net: '350.00' },
-    '2569-07': { label: 'กรกฎาคม 2569', out: '420.00', in: '70.00',  prev: '0.00', net: '350.00' }
-  };
-  var sel = document.getElementById('periodSel');
-  var stampWrap = document.getElementById('stampWrap');
-  var stampPeriod = document.getElementById('stampPeriod');
-  /* ── แถบความคืบหน้าการอ่าน ── */
-  var bar = document.getElementById('progressBar');
-  function paintProgress(){
-    var max = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
-  }
-  window.addEventListener('scroll', paintProgress, {passive:true});
-  window.addEventListener('resize', paintProgress);
-  paintProgress();
-
-  sel.addEventListener('change', function(){
-    var d = PERIODS[sel.value];
-    if (!d) return;
-    stampPeriod.textContent = d.label;
-    document.getElementById('amtOut').textContent = d.out;
-    document.getElementById('amtIn').textContent = d.in;
-    document.getElementById('amtPrev').textContent = d.prev;
-    document.getElementById('amtNet').textContent = d.net;
-    stampWrap.classList.remove('reink');
-    void stampWrap.offsetWidth; /* รีสตาร์ท animation ตราประทับ */
-    stampWrap.classList.add('reink');
-  });
-})();
-</script>
-<script src="nav.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script type="module" src="future-scene.js"></script>
+<script src="future-home.js"></script>
+<script src="future-extras.js"></script>
 </body>
 </html>
