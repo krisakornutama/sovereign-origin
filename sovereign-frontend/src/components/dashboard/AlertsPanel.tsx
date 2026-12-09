@@ -1,7 +1,8 @@
 "use client";
 import { fmtLocale } from '../../lib/formatDate';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { authFetch } from '../../lib/apiFetch';
+import { useFeatureStore } from '../../stores/useFeatureStore';
 import Icon from '../ui/Icon';
 
 interface Alert {
@@ -16,21 +17,31 @@ interface Alert {
 
 export default function AlertsPanel() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const granted = useFeatureStore((s) => s.granted);
+  const hasFeature = useFeatureStore((s) => s.has);
+  // หยุดถาม /automation/check ถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
+  const forbiddenRef = useRef(false);
 
   useEffect(() => {
+    // ยังไม่รู้สิทธิ์ (granted === null) = รอ — กันคำขอแรกโดน 403 ก่อนรู้ว่าไม่มีสิทธิ์
+    if (granted === null) return;
+    const canCheck = hasFeature('/automation'); // has('/automation')
     // ผู้เรียก /api/automation/check เพียงจุดเดียวของแอป — ทุก 60 วิพอ (เดิม 5 วิ = 17,000 ครั้ง/วันต่อแท็บ)
+    // คนไม่มีสิทธิ์ /automation: ไม่ถามอะไรเลย (เดิมถาม /dashboard/stats + /automation/check ทุก 60 วิ → 403 ซ้ำ)
     const fetchAlerts = async () => {
+      if (!canCheck || forbiddenRef.current) return;
       try {
         const res = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/dashboard/stats`);
         const data = await res.json();
         
-        // Check metrics against rules
-        if (data.metrics) {
+        // Check metrics against rules — เฉพาะเมื่อมีสิทธิ์ /automation เท่านั้น
+        if (data.metrics && canCheck) {
           const checkRes = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/automation/check`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ metrics: data.metrics }),
           });
+          if (checkRes.status === 403) { forbiddenRef.current = true; return; }
           const checkData = await checkRes.json();
           
           if (checkData.alerts?.length > 0) {
@@ -69,7 +80,7 @@ export default function AlertsPanel() {
     }
 
     return () => clearInterval(interval);
-  }, []);
+  }, [granted, hasFeature]);
 
   if (alerts.length === 0) return null;
 

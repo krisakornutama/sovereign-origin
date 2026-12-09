@@ -1,7 +1,8 @@
 "use client";
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useFeatureStore } from '../../stores/useFeatureStore';
 import { useWealthStore } from '../../stores/useWealthStore';
 import { useLanguageStore } from '../../stores/useLanguageStore';
 import { authFetch } from '../../lib/apiFetch';
@@ -21,16 +22,28 @@ function runwayColor(months: number | null): string {
 
 export default function WealthWidget() {
   const { token, isAuthenticated } = useAuthStore();
+  const granted = useFeatureStore((s) => s.granted);
+  const hasFeature = useFeatureStore((s) => s.has);
+  // หยุดถามถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
+  const forbiddenRef = useRef(false);
   const t = useLanguageStore((s) => s.t);
   const summary = useWealthStore((s) => s.summary);
   const seed = useWealthStore((s) => s.seed);
 
   // Seed ข้อมูลเริ่มต้นจาก REST (ตอนโหลดหน้า) — หลังจากนั้น socket จะอัปเดตให้ real-time
+  // ตรวจสิทธิ์ /treasury ก่อนถาม — ยังไม่รู้สิทธิ์ (null) ให้รอ; รู้ว่าไม่มีให้ไม่ถามเลย
+  // กัน 403 ทุกครั้งที่เปิด /dashboard (หน้า ALWAYS_VISIBLE เปิดได้โดยไม่มี grant)
   useEffect(() => {
     if (!isAuthenticated || !token) return;
+    if (granted === null) return;
+    if (!hasFeature('/treasury')) return;
+    if (forbiddenRef.current) return;
     let cancelled = false;
     authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/portfolio/summary`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (res.status === 403) forbiddenRef.current = true;
+        return res.ok ? res.json() : null;
+      })
       .then((data) => {
         if (cancelled || !data || data.error) return;
         seed(data);
@@ -41,7 +54,7 @@ export default function WealthWidget() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, token, seed]);
+  }, [isAuthenticated, token, seed, granted, hasFeature]);
 
   return (
     <div className="card panel-cyan p-4">
