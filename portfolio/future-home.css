@@ -27,9 +27,9 @@
   --r-sm:8px; --r-md:12px; --r-lg:20px; --r-xl:28px;
   --gutter:clamp(16px,4vw,56px);
   --maxw:1240px;
-  --font:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --font:"IBM Plex Sans Thai Looped","Geist",ui-sans-serif,system-ui,sans-serif;
   --serif:"Instrument Serif",ui-serif,Georgia,serif;
-  --mono:"Geist Mono",ui-monospace,monospace;
+  --mono:"IBM Plex Sans Thai Looped","JetBrains Mono",monospace;
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -658,3 +658,8 @@ body{font-family:var(--font)}
   .nav-links{display:flex!important;order:3;width:100%;overflow-x:auto;white-space:nowrap;padding-bottom:2px}
   .nav-links a{flex:0 0 auto}
 }
+
+.tr .mono,.mono{font-family:"IBM Plex Sans Thai Looped","JetBrains Mono",monospace}
+.pp30{border:1px solid var(--line);border-radius:14px;padding:22px;background:#0b0e14}
+.pp-kicker{color:#67e8f9;font-size:12px;letter-spacing:.06em}.pp-title{font-size:26px;font-weight:600;margin:6px 0}.pp-legal{color:var(--fg-60);font-size:13px}.pp-taxid{color:var(--fg-60);font-size:13px;margin:10px 0}.pp-line{display:flex;justify-content:space-between;padding:6px 0;border-top:1px dashed var(--line)}.pp-line.net b{color:#67e8f9}.pp-demo{color:var(--fg-50);font-size:12px}.stampwrap{display:inline-block;border:2px solid #67e8f9;border-radius:8px;padding:8px 14px;transform:rotate(-3deg);margin-bottom:12px}.stampinner small{display:block;color:var(--fg-60);font-size:11px}.stampinner span{font-weight:600}.stampwrap.reink{animation:reink .5s ease}@keyframes reink{0%{opacity:0;transform:rotate(-3deg) scale(1.25)}100%{opacity:1;transform:rotate(-3deg) scale(1)}}
+.period{margin-top:14px}.period select{background:#0b0e14;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}

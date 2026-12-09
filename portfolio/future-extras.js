@@ -115,3 +115,16 @@
 
   /* reveal try section triggers already handled; add press effect to pos items via CSS */
 })();
+
+/* งวด picker → ตราประทับพิมพ์ใหม่ (สัญญาเดียวกับแท็บภาษีของระบบจริง) */
+(function(){
+  var sel=document.getElementById('periodSel'); if(!sel) return;
+  var P={'2569-09':{label:'กันยายน 2569',out:'700.00',inn:'210.00',prev:'0.00',net:'490.00'},'2569-08':{label:'สิงหาคม 2569',out:'560.00',inn:'210.00',prev:'0.00',net:'350.00'},'2569-07':{label:'กรกฎาคม 2569',out:'420.00',inn:'70.00',prev:'0.00',net:'350.00'}};
+  sel.addEventListener('change',function(){var d=P[sel.value]; if(!d) return;
+    document.getElementById('stampPeriod').textContent=d.label;
+    document.getElementById('amtOut').textContent=d.out;
+    document.getElementById('amtIn').textContent=d.inn;
+    document.getElementById('amtPrev').textContent=d.prev;
+    document.getElementById('amtNet').textContent=d.net;
+    var w=document.getElementById('stampWrap'); w.classList.remove('reink'); void w.offsetWidth; w.classList.add('reink');});
+})();

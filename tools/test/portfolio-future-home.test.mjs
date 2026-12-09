@@ -64,3 +64,13 @@ test('ส่วนเกี่ยวกับเราและเส้นพ�
   assert.match(home, /ส\.ค\. 2026/);
   assert.match(home, /ธ\.ค\. 2026/);
 });
+
+test('ตัวเลือกงวดภาษีและฟอนต์ไทย looped อยู่ครบ (ด่าน Audit site)', () => {
+  assert.match(home, /id="periodSel"/);
+  assert.match(home, /id="stampPeriod"/);
+  assert.match(home, /id="amtNet"/);
+  const css = fs.readFileSync(path.join(root,'portfolio/future-home.css'),'utf8');
+  assert.match(css, /IBM Plex Sans Thai Looped/);
+  const extras = fs.readFileSync(path.join(root,'portfolio/future-extras.js'),'utf8');
+  assert.match(extras, /stampPeriod/);
+});
