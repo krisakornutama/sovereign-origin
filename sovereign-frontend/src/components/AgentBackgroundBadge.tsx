@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useFeatureStore } from '../stores/useFeatureStore';
 import { authFetch } from '../lib/apiFetch';
 import { useLanguageStore } from '../stores/useLanguageStore';
 
@@ -11,23 +12,46 @@ import { useLanguageStore } from '../stores/useLanguageStore';
  */
 export default function AgentBackgroundBadge() {
   const { isAuthenticated, isHydrated, token } = useAuthStore();
+  const granted = useFeatureStore((s) => s.granted);
   const [activeCount, setActiveCount] = useState(0);
   const [show, setShow] = useState(false);
   const prevActive = useRef(0);
   const notifiedIds = useRef<Set<string>>(new Set());
+  // ผู้ใช้ที่ไม่มีสิทธิ์ /ai-agent จะโดน 403 ทุกครั้งที่ถามงานนี้ — หยุดถามหลัง 403 ครั้งแรก
+  // ไม่งั้น console ของทุกหน้า (รวม /business-tax) จะมี error ค้างตลอดเวลา
+  const forbiddenRef = useRef(false);
   const t = useLanguageStore((s) => s.t);
   const router = useRouter();
 
+  // ดึงรายการงาน AI ครั้งเดียวเป็นจุดเดียว — คืน null เมื่อโดนปฏิเสธ (403) หรือออฟไลน์
+  const fetchAgentJobs = async (): Promise<any[] | null> => {
+    if (forbiddenRef.current) return null;
+    try {
+      const res = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/agent/jobs`);
+      if (res.status === 403) {
+        forbiddenRef.current = true;
+        return null;
+      }
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => ({}));
+      return Array.isArray(data.jobs) ? data.jobs : [];
+    } catch {
+      return null;
+    }
+  };
+
   useEffect(() => {
     if (!isHydrated || !isAuthenticated || !token) return;
+    // ยังไม่รู้สิทธิ์ (null) → รอผล /api/features/me ก่อน อย่าเพิ่งถามงาน
+    // รู้แล้วว่าไม่มีสิทธิ์ /ai-agent → ไม่ถามเลย (กัน 403 ครั้งแรกด้วย)
+    if (granted === null) return;
+    if (!useFeatureStore.getState().has('/ai-agent')) return;
 
     let cancelled = false;
     const check = async () => {
       try {
-        const res = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/agent/jobs`);
-        if (!res.ok || cancelled) return;
-        const data = await res.json();
-        const jobs: any[] = data.jobs || [];
+        const jobs = await fetchAgentJobs();
+        if (!jobs || cancelled) return;
         const active = jobs.filter((j) => j.status === 'queued' || j.status === 'running');
         const activeIds = active.map((j) => j.id);
         const finishedIds = jobs
@@ -78,9 +102,8 @@ export default function AgentBackgroundBadge() {
       const t = setTimeout(() => {
         const req = async () => {
           try {
-            const res = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/agent/jobs`);
-            const data = await res.json().catch(() => ({}));
-            const hasActive = ((data.jobs || []) as any[]).some((j) => j.status === 'queued' || j.status === 'running');
+            const jobs = await fetchAgentJobs();
+            const hasActive = (jobs || []).some((j) => j.status === 'queued' || j.status === 'running');
             if (hasActive && 'Notification' in window && Notification.permission === 'default') {
               await Notification.requestPermission();
             }
@@ -102,7 +125,7 @@ export default function AgentBackgroundBadge() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [isHydrated, isAuthenticated, token]);
+  }, [isHydrated, isAuthenticated, token, granted]);
 
   if (!show) return null;
 
