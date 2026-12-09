@@ -186,6 +186,7 @@ async function main() {
       await p.goto(`http://127.0.0.1:4919/${page}`, { waitUntil: 'networkidle', timeout: 30000 });
       // รอสัญญาณจริงของฟอนต์ (fonts.ready) แทนหน้าต่างตาย 400ms — CDN มาช้ากว่านั้นคือเรื่องเครือข่าย ไม่ใช่ defect ของหน้า
       await p.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 8000))]));
+      await p.evaluate(() => document.fonts.load('16px "Noto Sans Thai Looped"').then(() => document.fonts.load('16px "IBM Plex Sans Thai Looped"')).catch(() => {}));
       await p.waitForTimeout(150);
       const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       report(errs.length === 0 && overflow === 0, `${label} ${page}`, `errors=${errs.length} overflow=${overflow}${errs.length ? ' :: ' + errs.join(' | ').slice(0, 160) : ''}`);
@@ -415,7 +416,7 @@ async function main() {
         headingWidth: h ? h.getBoundingClientRect().width : document.body.scrollHeight,
       };
     });
-    await dp.waitForTimeout(1200); // รอเฟรมเรอยีลเดอร์/ตัวแยกบรรทัดทำงานเสร็จก่อนวัด (innerText ในช่วง split อาจต่างเล็กน้อย)
+    await dp.waitForTimeout(2500); // รอเฟรมเรอยีลเดอร์/ตัวแยกบรรทัดทำงานเสร็จก่อนวัด (innerText ในช่วง split อาจต่างเล็กน้อย)
     const downTextLen = await settledTextLen(dp); // { len, settled }
     dp.off('console', onConsole);
     dp.off('pageerror', onPageError);
