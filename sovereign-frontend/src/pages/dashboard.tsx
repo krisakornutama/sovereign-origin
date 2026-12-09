@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from 'react';
-import { roleIsSuperadmin } from '../lib/roles';
+import { useEffect, useRef, useState } from 'react';
+import { roleIsSuperadmin, useIsSuperadmin } from '../lib/roles';
 import Link from 'next/link';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useSocket } from '../hooks/useSocket';
@@ -147,6 +147,8 @@ export default function Dashboard() {
   }> | null>(null);
 
   const hasFeature = useFeatureStore((s) => s.has);
+  const granted = useFeatureStore((s) => s.granted);
+  const isSuperadmin = useIsSuperadmin();
   const loadFeatures = useFeatureStore((s) => s.load);
   useEffect(() => {
     if (isHydrated && isAuthenticated && user && !roleIsSuperadmin(user.role)) loadFeatures();
@@ -187,6 +189,9 @@ export default function Dashboard() {
   const defconLevel = useRiskStore((s) => s.defconLevel);
   const wealthSummary = useWealthStore((s) => s.summary);
 
+  // หยุดถามถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
+  const forbiddenRef = useRef<Record<string, boolean>>({});
+
   useEffect(() => {
     if (!isHydrated || !isAuthenticated || !token) return;
     const fetchData = () => {
@@ -197,9 +202,29 @@ export default function Dashboard() {
       api.getObject<any>('/api/devices/status')
         .then((data:any)=> { if(data && typeof data.online==='number') setDeviceStatus(data); setHealth((h) => recordSuccess(h, 'devices')); })
         .catch((e)=> setHealth((h) => recordFailure(h, 'devices', e)));
-      api.getObject<any>('/api/inventory/status').then((data:any)=> data && setInventoryStatus(data.totals)).catch(()=> setInventoryStatus(null));
-      api.getObject<any>('/api/farm/plots/overview').then((data:any)=> data && setFarmOverview(data.totals && data.upcomingHarvests ? { ...data.totals, upcomingHarvests: data.upcomingHarvests } : null)).catch(()=> setFarmOverview(null));
-      api.getObject<any>('/api/knowledge/teach/dashboard').then((data:any)=> data && setKidsSummary(data.kids||[])).catch(()=> setKidsSummary(null));
+      // ตรวจสิทธิ์ก่อนถามและรอเมื่อยังไม่รู้สิทธิ์ (granted === null)
+      // ยกเว้น SUPERADMIN: ถามได้เลยแม้ granted ยังเป็น null (แบบเดียวกับ Sidebar)
+      if (!isSuperadmin && granted === null) return;
+      const canAsk = (feature: string, name: string) =>
+        !forbiddenRef.current[name] && (isSuperadmin || hasFeature(feature));
+      const markForbidden = (name: string, status?: number) => {
+        if (status === 403) forbiddenRef.current[name] = true;
+      };
+      if (canAsk('/inventory', 'inventory')) {
+        api.getObject<any>('/api/inventory/status')
+          .then((data:any)=> data && setInventoryStatus(data.totals))
+          .catch((err:any)=> { markForbidden('inventory', err?.status); setInventoryStatus(null); });
+      }
+      if (canAsk('/farm', 'farm')) {
+        api.getObject<any>('/api/farm/plots/overview')
+          .then((data:any)=> data && setFarmOverview(data.totals && data.upcomingHarvests ? { ...data.totals, upcomingHarvests: data.upcomingHarvests } : null))
+          .catch((err:any)=> { markForbidden('farm', err?.status); setFarmOverview(null); });
+      }
+      if (canAsk('/knowledge', 'knowledge')) {
+        api.getObject<any>('/api/knowledge/teach/dashboard')
+          .then((data:any)=> data && setKidsSummary(data.kids||[]))
+          .catch((err:any)=> { markForbidden('knowledge', err?.status); setKidsSummary(null); });
+      }
     };
     fetchData();
     const interval = setInterval(fetchData, 5000);
@@ -209,7 +234,7 @@ export default function Dashboard() {
       clearInterval(interval);
       window.removeEventListener(API_RECONNECTED_EVENT, onReconnected);
     };
-  }, [isHydrated, isAuthenticated, token, dataReloadKey]);
+  }, [isHydrated, isAuthenticated, token, dataReloadKey, granted, hasFeature, isSuperadmin]);
 
   if (!isHydrated) {
     // C6: skeleton แดชบอร์ดแทนข้อความเฉย ๆ — ให้รู้สึกว่าโครงหน้ามาแล้ว ข้อมูลกำลังตามมา

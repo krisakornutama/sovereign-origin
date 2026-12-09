@@ -2,6 +2,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { authFetch } from './apiFetch';
 import { asArray } from './fetchJson';
+import { useFeatureStore } from '../stores/useFeatureStore';
+import { useIsSuperadmin } from './roles';
 
 // ─────────────────────────────────────────────────────────────
 // useAiChatHistory — เจ้าของเดียวของ Conversational Memory ฝั่ง client
@@ -29,6 +31,15 @@ export function useAiChatHistory(limit = 50, enabled = true) {
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [loaded, setLoaded] = useState(!enabled); // enabled=false → ถือว่าโหลดแล้ว (โหมดเงียบ)
   const aliveRef = useRef(true);
+  const granted = useFeatureStore((s) => s.granted);
+  const hasFeature = useFeatureStore((s) => s.has);
+  const isSuperadmin = useIsSuperadmin();
+  // หยุดถามถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
+  const forbiddenRef = useRef(false);
+
+  // ตรวจสิทธิ์ /ai ก่อนถาม — ยังไม่รู้สิทธิ์ (null) ให้รอ; รู้ว่าไม่มีให้ไม่ถามเลย
+  // ยกเว้น SUPERADMIN: ถามได้เลยแม้ granted ยังเป็น null (แบบเดียวกับ Sidebar)
+  const canAskHistory = enabled && (isSuperadmin || (granted !== null && hasFeature('/ai')));
 
   useEffect(() => {
     aliveRef.current = true;
@@ -38,9 +49,10 @@ export function useAiChatHistory(limit = 50, enabled = true) {
   }, []);
 
   const load = useCallback(async () => {
-    if (!enabled) return;
+    if (!canAskHistory || forbiddenRef.current) return;
     try {
       const res = await authFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/history?limit=${limit}`);
+      if (res.status === 403) { forbiddenRef.current = true; setLoaded(true); return; }
       if (!res.ok) return;
       const body = await res.json();
       const list = asArray<RawHistoryItem>(body.history ?? body);
@@ -53,11 +65,13 @@ export function useAiChatHistory(limit = 50, enabled = true) {
     } finally {
       if (aliveRef.current) setLoaded(true);
     }
-  }, [limit, enabled]);
+  }, [limit, canAskHistory]);
 
   useEffect(() => {
-    if (enabled) void load();
-  }, [enabled, load]);
+    if (!canAskHistory) return;
+    if (!isSuperadmin && granted === null) return;
+    void load();
+  }, [canAskHistory, load, isSuperadmin, granted]);
 
   const appendLocal = useCallback((msg: AiChatMessage) => {
     setMessages((prev) => [...prev, msg]);
