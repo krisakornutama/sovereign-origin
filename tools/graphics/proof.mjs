@@ -283,6 +283,89 @@ async function probeOffscreen(client, origin, waitMs) {
   return { page: '/hover-cards/', canvases: v.canvases, reducedAttr: v.reducedAttr };
 }
 
+// ── GRAPHICS-MOTION-001: แผง "ทำไมแสงไม่ขยับ" ต้องบอกตรงกับเงื่อนไขที่บังคับจริง ──
+const READ_MOTION_PANEL = `(() => {
+  const el = document.querySelector('[data-shader-motion]');
+  const row = (id) => {
+    const r = document.querySelector('[data-motion-gate="' + id + '"]');
+    return r ? r.getAttribute('data-gate-value') : null;
+  };
+  const summary = document.querySelector('[data-shader-motion-summary]');
+  const rect = el.getBoundingClientRect();
+  return {
+    state: el.getAttribute('data-shader-motion'),
+    rectTop: Math.round(rect.top),
+    hidden: document.hidden,
+    reasons: (el.getAttribute('data-shader-motion-reasons') || '').split(',').filter(Boolean),
+    speed: el.getAttribute('data-shader-motion-speed'),
+    summary: summary ? summary.textContent.trim().slice(0, 160) : null,
+    gates: { reduced: row('reduced'), battery: row('battery'), offscreen: row('offscreen'), quality: row('quality'), hidden: row('hidden') },
+  };
+})()`;
+
+async function probeMotionPanel(client, origin, waitMs) {
+  await client.send('Page.navigate', { url: `${origin}/settings/` });
+  await waitFor(
+    async () => !!(await client.evalJs(`!!document.querySelector('[data-shader-motion]')`)),
+    waitMs,
+    'แผง "ทำไมแสงไม่ขยับ" ในหน้า Settings',
+  );
+  const read = () => client.evalJs(READ_MOTION_PANEL);
+  const out = { page: '/settings/' };
+
+  // 0) การวัดเริ่มจากระดับสูงเสมอ (รอบ matrix จบที่ระดับต่ำ/ธีมสว่าง)
+  await client.evalJs(
+    `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'สูง'); if (b) b.click(); return 'high'; })()`,
+  );
+  await client.evalJs(
+    `(() => { const el = document.querySelector('[data-shader-motion]'); if (el) el.scrollIntoView({ block: 'center' }); return 'center'; })()`,
+  );
+  await client.evalJs(FORCE_VISIBLE);
+  await sleep(900);
+
+  // 1) บังคับ "ไม่ลดการเคลื่อนไหว" เพื่อดูสถานะเคลื่อนจริง (เครื่องนี้อาจเปิด reduce ไว้)
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+  });
+  await client.evalJs(FORCE_VISIBLE);
+  await sleep(900);
+  out.baseline = await read();
+
+  // 2) บังคับ reduced-motion → แผงต้องบอกว่าหยุดเพราะ reduced-motion
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  });
+  await sleep(900);
+  out.reduced = await read();
+
+  // 3) เลือกระดับ "ต่ำ" ผ่านปุ่มจริงในหน้า Settings → แผงต้องบอกว่าหยุดเพราะระดับต่ำ
+  await client.send('Emulation.setEmulatedMedia', { features: [] });
+  await sleep(600);
+  out.lowQualityClicked = await client.evalJs(
+    `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'ต่ำ'); if (!b) return false; b.click(); return true; })()`,
+  );
+  await sleep(900);
+  out.lowQuality = await read();
+
+  // 4) เลื่อนแผงออกนอกจอ → แผงต้องบอกว่าหยุดเพราะอยู่นอกจอ
+  await client.evalJs(
+    `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'สูง'); if (b) b.click(); return 'high'; })()`,
+  );
+  await sleep(600);
+  // เลื่อนขึ้นบนสุด: แผงอยู่ท้ายหน้า (ในโซนทั่วไป) ⇒ ห่างจากจอเกิน 200px = นอกจอแน่นอน
+  await client.evalJs(`window.scrollTo(0, 0); 'scroll-top'`);
+  await sleep(1500);
+  out.offscreen = await read();
+
+  // 5) กลับมาที่เดิม: เลื่อนแผงเข้ากลางจอ + ระดับสูง
+  await client.evalJs(
+    `(() => { const el = document.querySelector('[data-shader-motion]'); if (el) el.scrollIntoView({ block: 'center' }); return 'center'; })()`,
+  );
+  await sleep(900);
+  out.restored = await read();
+  return out;
+}
+
 // ── เก็บค่าจริง ───────────────────────────────────────────────────────────
 async function collect(args) {
   const client = await connect(args.cdp);
@@ -356,6 +439,7 @@ async function collect(args) {
     }
 
     report.probes.offscreen = await probeOffscreen(client, args.origin, args.wait);
+    report.probes.motionPanel = await probeMotionPanel(client, args.origin, args.wait);
 
     // คืนแอปเป็นค่าปกติ (สูง + มืด) ให้เจ้าของใช้ต่อได้ทันที
     await client.evalJs(`(() => {

@@ -10,17 +10,32 @@
  * เบราว์เซอร์ที่ไม่มี navigator.getBattery (Firefox/Safari บางตัว) ต้องไม่พัง:
  * คืน false ตลอด = พฤติกรรมเดิมเป๊ะ ไม่มีอะไรเปลี่ยน
  * ค่าเริ่มต้น = false ทั้งฝั่ง server และไฮเดรตแรกแล้วค่อยปรับ (SSR-safe)
+ *
+ * GRAPHICS-MOTION-001: เพิ่ม useBatteryState ที่คืนค่าดิบ (รองรับ/ชาร์จอยู่/เปอร์เซ็นต์)
+ * ให้แผงใน Settings แสดงของจริง — useBatterySaver ยังคืน boolean ตัวเดิม (พฤติกรรมไม่เปลี่ยน)
  */
 import { useEffect, useState } from "react";
 
 type BatteryLike = {
   charging: boolean;
+  level?: number;
   addEventListener?: (type: string, listener: () => void) => void;
   removeEventListener?: (type: string, listener: () => void) => void;
 };
 
-export function useBatterySaver(): boolean {
-  const [saving, setSaving] = useState(false);
+export type BatteryState = {
+  /** เบราว์เซอร์มี navigator.getBattery และอ่านค่าได้แล้ว */
+  supported: boolean;
+  /** กำลังชาร์จอยู่หรือไม่ (null = ยังไม่รู้/ไม่มี API) */
+  charging: boolean | null;
+  /** ระดับแบต 0..1 (null = ยังไม่รู้/ไม่มี API) */
+  level: number | null;
+  /** ผลสรุปแบบเดิม: ถอดปลั๊กอยู่ = true */
+  saving: boolean;
+};
+
+export function useBatteryState(): BatteryState {
+  const [state, setState] = useState<BatteryState>({ supported: false, charging: null, level: null, saving: false });
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof navigator === "undefined") return;
@@ -32,7 +47,12 @@ export function useBatterySaver(): boolean {
 
     const sync = () => {
       if (disposed || !battery) return;
-      setSaving(!battery.charging);
+      setState({
+        supported: true,
+        charging: battery.charging,
+        level: typeof battery.level === "number" ? battery.level : null,
+        saving: !battery.charging,
+      });
     };
     const onChargingChange = () => sync();
 
@@ -53,6 +73,9 @@ export function useBatterySaver(): boolean {
     };
   }, []);
 
-  return saving;
+  return state;
 }
 
+export function useBatterySaver(): boolean {
+  return useBatteryState().saving;
+}

@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "origin": "app://localhost",
+  "cdp": "http://127.0.0.1:9247",
+  "generatedAt": "2026-12-10T20:21:35.097Z",
+  "reducedMotion": true,
+  "states": {
+    "high/dark": {
+      "level": "high",
+      "theme": "dark",
+      "graphics": "high",
+      "themeAttr": "dark",
+      "fxMotion": "on",
+      "headBefore": {
+        "display": "block",
+        "opacity": "1",
+        "animationName": "fx-v10-diag",
+        "animationPlayState": "running",
+        "backgroundImage": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.07) 47%, rgba(231, 200, 126, 0.06) 56%, rgba(0, 0, 0, 0) 70%)",
+        "hasGradient": true,
+        "backgroundPosition": "130% 0px"
+      },
+      "motion": {
+        "p1": "130% 0px",
+        "p2": "50.0037% 0px",
+        "moved": true,
+        "skipped": "prefers-reduced-motion"
+      },
+      "hasMain": true,
+      "hasSidebar": true
+    },
+    "high/light": {
+      "level": "high",
+      "theme": "light",
+      "graphics": "high",
+      "themeAttr": "light",
+      "fxMotion": "on",
+      "headBefore": {
+        "display": "block",
+        "opacity": "1",
+        "animationName": "fx-v10-diag",
+        "animationPlayState": "running",
+        "backgroundImage": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(5, 122, 85, 0.14) 47%, rgba(180, 83, 9, 0.1) 56%, rgba(0, 0, 0, 0) 70%)",
+        "hasGradient": true,
+        "backgroundPosition": "130% 0px"
+      },
+      "motion": {
+        "p1": "130% 0px",
+        "p2": "116.935% 0px",
+        "moved": true,
+        "skipped": "prefers-reduced-motion"
+      },
+      "hasMain": true,
+      "hasSidebar": true
+    },
+    "medium/dark": {
+      "level": "medium",
+      "theme": "dark",
+      "graphics": "medium",
+      "themeAttr": "dark",
+      "fxMotion": "on",
+      "headBefore": {
+        "display": "block",
+        "opacity": "1",
+        "animationName": "none",
+        "animationPlayState": "running",
+        "backgroundImage": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.05) 47%, rgba(231, 200, 126, 0.043) 56%, rgba(0, 0, 0, 0) 70%)",
+        "hasGradient": true,
+        "backgroundPosition": "45% 0px"
+      },
+      "motion": {
+        "p1": "45% 0px",
+        "p2": "45% 0px",
+        "moved": false,
+        "skipped": "prefers-reduced-motion"
+      },
+      "hasMain": true,
+      "hasSidebar": true
+    },
+    "medium/light": {
+      "level": "medium",
+      "theme": "light",
+      "graphics": "medium",
+      "themeAttr": "light",
+      "fxMotion": "on",
+      "headBefore": {
+        "display": "none",
+        "opacity": "1",
+        "animationName": "none",
+        "animationPlayState": "running",
+        "backgroundImage": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.05) 47%, rgba(231, 200, 126, 0.043) 56%, rgba(0, 0, 0, 0) 70%)",
+        "hasGradient": true,
+        "backgroundPosition": "45% 0px"
+      },
+      "motion": {
+        "p1": "45% 0px",
+        "p2": "45% 0px",
+        "moved": false,
+        "skipped": "prefers-reduced-motion"
+      },
+      "hasMain": true,
+      "hasSidebar": true
+    },
+    "low/dark": {
+      "level": "low",
+      "theme": "dark",
+      "graphics": "low",
+      "themeAttr": "dark",
+      "fxMotion": null,
+      "headBefore": {
+        "display": "block",
+        "opacity": "0",
+        "animationName": "none",
+        "animationPlayState": "running",
+        "backgroundImage": "none",
+        "hasGradient": false,
+        "backgroundPosition": "0% 0%"
+      },
+      "motion": {
+        "p1": "0% 0%",
+        "p2": "0% 0%",
+        "moved": false,
+        "skipped": "prefers-reduced-motion"
+      },
+      "hasMain": true,
+      "hasSidebar": true
+    },
+    "low/light": {
+      "level": "low",
+      "theme": "light",
+      "graphics": "low",
+      "themeAttr": "light",
+      "fxMotion": null,
+      "headBefore": {
+        "display": "none",
+        "opacity": "0",
+        "animationName": "none",
+        "animationPlayState": "running",
+        "backgroundImage": "none",
+        "hasGradient": false,
+        "backgroundPosition": "0% 0%"
+      },
+      "motion": {
+        "p1": "0% 0%",
+        "p2": "0% 0%",
+        "moved": false,
+        "skipped": "prefers-reduced-motion"
+      },
+      "hasMain": true,
+      "hasSidebar": true
+    }
+  },
+  "probes": {
+    "css": {
+      "rules": 1853,
+      "keyframes": true,
+      "highHead": true,
+      "mediumHead": true,
+      "lightHigh": true,
+      "notFxOnGuard": true
+    },
+    "hidden": {
+      "attr": "1",
+      "paused": true,
+      "restored": true
+    },
+    "offscreen": {
+      "page": "/hover-cards/",
+      "canvases": 2,
+      "reducedAttr": "1"
+    },
+    "motionPanel": {
+      "page": "/settings/",
+      "baseline": {
+        "state": "moving",
+        "rectTop": 365,
+        "hidden": false,
+        "reasons": [
+          "none"
+        ],
+        "speed": "0.28",
+        "summary": "ไม่หยุด — ฉากกำลังเคลื่อน (uSpeed=0.28)",
+        "gates": {
+          "reduced": "off",
+          "battery": "off",
+          "offscreen": "off",
+          "quality": "off",
+          "hidden": "off"
+        }
+      },
+      "reduced": {
+        "state": "stopped",
+        "rectTop": 365,
+        "hidden": false,
+        "reasons": [
+          "reduced-motion"
+        ],
+        "speed": "0.28",
+        "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\"",
+        "gates": {
+          "reduced": "on",
+          "battery": "off",
+          "offscreen": "off",
+          "quality": "off",
+          "hidden": "off"
+        }
+      },
+      "lowQualityClicked": true,
+      "lowQuality": {
+        "state": "stopped",
+        "rectTop": 365,
+        "hidden": false,
+        "reasons": [
+          "reduced-motion",
+          "low-quality"
+        ],
+        "speed": "0.28",
+        "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\" + ระดับกราฟิกต่ำ",
+        "gates": {
+          "reduced": "on",
+          "battery": "off",
+          "offscreen": "off",
+          "quality": "on",
+          "hidden": "off"
+        }
+      },
+      "offscreen": {
+        "state": "stopped",
+        "rectTop": 1813,
+        "hidden": false,
+        "reasons": [
+          "reduced-motion",
+          "offscreen"
+        ],
+        "speed": "0.28",
+        "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\" + ฉากอยู่นอกจอ",
+        "gates": {
+          "reduced": "on",
+          "battery": "off",
+          "offscreen": "on",
+          "quality": "off",
+          "hidden": "off"
+        }
+      },
+      "restored": {
+        "state": "stopped",
+        "rectTop": 365,
+        "hidden": false,
+        "reasons": [
+          "reduced-motion"
+        ],
+        "speed": "0.28",
+        "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\"",
+        "gates": {
+          "reduced": "on",
+          "battery": "off",
+          "offscreen": "off",
+          "quality": "off",
+          "hidden": "off"
+        }
+      }
+    }
+  },
+  "badApi": [],
+  "result": {
+    "ok": true,
+    "failures": [],
+    "skipped": [
+      "motion: เครื่องเปิด prefers-reduced-motion — ไม่วัดการกวาดของแสง (ค่าอื่นยังตรวจครบ)",
+      "motion high/dark: ไม่วัดการกวาด (prefers-reduced-motion)",
+      "motion high/light: ไม่วัดการกวาด (prefers-reduced-motion)"
+    ]
+  }
+}

@@ -155,9 +155,13 @@ describe('CSS และการเคลื่อนไหว', () => {
 
     for (const wrapper of ['ShaderGradientBackdrop.tsx', 'GlassOrb.tsx']) {
       const src = readText(path.join(GLASS_DIR, wrapper));
-      assert.match(src, /useReducedMotion/, `${wrapper} ต้องเรียก useReducedMotion`);
+      // GRAPHICS-MOTION-001: ฉากพื้นหลังอ่าน reduced-motion ผ่าน hook ชุดกลาง (useShaderMotionGates)
+      // แต่ต้องยังได้ค่าเดียวกันจริง — GlassOrb ยังเรียก hook ตรง ๆ เหมือนเดิม
+      assert.match(src, /useReducedMotion|useShaderMotionGates/, `${wrapper} ต้องได้ค่า reduced-motion จาก hook`);
       assert.match(src, /animate=/, `${wrapper} ต้องส่ง animate ลงฉาก`);
     }
+    const gates = readText(path.join(GLASS_DIR, 'useShaderMotionGates.ts'));
+    assert.match(gates, /useReducedMotion/, 'hook ชุดกลางต้องอ่าน reduced-motion จริง');
 
     const gradient = readText(path.join(GLASS_DIR, 'ShaderGradientScene.tsx'));
     assert.match(gradient, /animate\s*\?\s*"on"\s*:\s*"off"/, 'ShaderGradientScene ต้องหยุด animation เมื่อ animate=false');

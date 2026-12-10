@@ -56,6 +56,15 @@ function goodReport(mutate) {
       css: { highHead: true, mediumHead: true, lightHigh: true, notFxOnGuard: true, keyframes: true },
       hidden: { attr: '1', paused: true, restored: true },
       offscreen: { page: '/hover-cards/', canvases: 2 },
+      motionPanel: {
+        page: '/settings/',
+        lowQualityClicked: true,
+        baseline: { state: 'moving', reasons: [], speed: '0.28', summary: 'ไม่หยุด — ฉากกำลังเคลื่อน (uSpeed=0.28)', gates: { reduced: 'off', battery: 'off', offscreen: 'off', quality: 'off', hidden: 'off' } },
+        reduced: { state: 'stopped', reasons: ['reduced-motion'], speed: '0.28', summary: 'หยุดเพราะ: ระบบตั้ง "ลดการเคลื่อนไหว"', gates: { reduced: 'on', battery: 'off', offscreen: 'off', quality: 'off', hidden: 'off' } },
+        lowQuality: { state: 'stopped', reasons: ['low-quality'], speed: '0.28', summary: 'หยุดเพราะ: ระดับกราฟิกต่ำ', gates: { reduced: 'off', battery: 'off', offscreen: 'off', quality: 'on', hidden: 'off' } },
+        offscreen: { state: 'stopped', reasons: ['offscreen'], speed: '0.28', summary: 'หยุดเพราะ: ฉากอยู่นอกจอ', gates: { reduced: 'off', battery: 'off', offscreen: 'on', quality: 'off', hidden: 'off' } },
+        restored: { state: 'moving', reasons: [], speed: '0.28', summary: 'ไม่หยุด — ฉากกำลังเคลื่อน', gates: { reduced: 'off', battery: 'off', offscreen: 'off', quality: 'off', hidden: 'off' } },
+      },
     },
     badApi: [],
   };
@@ -115,6 +124,30 @@ test('กฎ V8/V9/V11 และ CSS ที่ถูกแพ็กต้อง�
 
   const e = checkProof(goodReport((r) => { r.badApi = [{ url: 'app://localhost/api/x', status: 500 }]; }));
   assert.ok(e.failures.some((f) => f.where === 'api' && f.field === 'badApi'), JSON.stringify(e.failures));
+});
+
+test('แผงเหตุผลต้องตรงกับเงื่อนไขจริง: บังคับ reduced/ต่ำ/นอกจอ แล้วยังบอกว่าเคลื่อน = แดง', () => {
+  const reducedMoving = checkProof(goodReport((r) => { r.probes.motionPanel.reduced.state = 'moving'; }));
+  assert.ok(reducedMoving.failures.some((f) => f.field === 'reduced.state'), JSON.stringify(reducedMoving.failures));
+
+  const offscreenMoving = checkProof(goodReport((r) => {
+    r.probes.motionPanel.offscreen.state = 'moving';
+    r.probes.motionPanel.offscreen.reasons = [];
+  }));
+  assert.ok(offscreenMoving.failures.some((f) => f.field === 'offscreen.state'), JSON.stringify(offscreenMoving.failures));
+
+  const wrongReason = checkProof(goodReport((r) => { r.probes.motionPanel.lowQuality.reasons = ['reduced-motion']; }));
+  assert.ok(wrongReason.failures.some((f) => f.field === 'lowQuality.reasons'), JSON.stringify(wrongReason.failures));
+
+  const movingWithGate = checkProof(goodReport((r) => { r.probes.motionPanel.baseline.state = 'stopped'; }));
+  assert.ok(movingWithGate.failures.some((f) => f.field === 'baseline.state'), JSON.stringify(movingWithGate.failures));
+
+  const batterySkipped = checkProof(goodReport((r) => {
+    r.probes.motionPanel.baseline.gates.battery = 'on';
+    r.probes.motionPanel.baseline.state = 'stopped';
+  }));
+  assert.equal(batterySkipped.ok, true, JSON.stringify(batterySkipped.failures));
+  assert.ok(batterySkipped.skipped.some((s) => /motionPanel/.test(s)), JSON.stringify(batterySkipped.skipped));
 });
 
 test('reduced-motion: ข้ามการวัดการเคลื่อนอย่างเปิดเผย แต่ยังตรวจค่าอื่นครบ', () => {

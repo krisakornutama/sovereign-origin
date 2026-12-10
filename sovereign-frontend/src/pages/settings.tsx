@@ -21,7 +21,6 @@ import {
   type GraphicsQuality,
 } from '../lib/config';
 import { authFetch } from '../lib/apiFetch';
-import { useLiveFps } from '../hooks/useLiveFps';
 import { roleIsSuperadmin } from '../lib/roles';
 import OfflineQueuePanel from '../components/system/OfflineQueuePanel';
 import Sidebar from '../components/layout/Sidebar';
@@ -30,6 +29,8 @@ import Icon from '../components/ui/Icon';
 import TelegramSection from '../components/system/settings/TelegramSection';
 import MfaSection from '../components/system/settings/MfaSection';
 import VoiceAutoSection from '../components/system/settings/VoiceAutoSection';
+import GraphicsPanel from '../components/settings/GraphicsPanel';
+import MotionStatusPanel from '../components/glass/MotionStatusPanel';
 
 export default function SettingsPage() {
   const { user, isAuthenticated, isHydrated } = useAuthStore();
@@ -43,8 +44,6 @@ export default function SettingsPage() {
   const [theme, setThemeState] = useState<Theme>('dark');
   const [fontScale, setFontScaleState] = useState<FontScale>('normal');
   const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>('high');
-  // GRAPHICS-V14 (แผนข้อ 5): เฟรมปัจจุบันของเครื่องนี้ (ภาพต่อวินาที) ให้ผู้ใช้เห็นเองว่าเครื่องลื่นแค่ไหน
-  const liveFps = useLiveFps(true);
   // GRAPHICS-V12 (แผนข้อ 3): ระดับปัจจุบันลดเพราะผู้ใช้กดยอมจากคำเสนอเครื่องช้า (V9) หรือไม่
   // หน้าจอใช้แค่รู้ว่ามีหรือไม่มีป้าย (cleanup: ไม่เก็บข้อความระดับแล้ว)
   const [perfAccepted, setPerfAccepted] = useState(false);
@@ -525,42 +524,11 @@ export default function SettingsPage() {
         {/* พูดคุยอัตโนมัติ */}
         <VoiceAutoSection />
 
-        {/* ระดับกราฟิก (GRAPHICS-V6) */}
-        <section className="panel p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-gray-200">{t('settings.graphics.title', 'ระดับกราฟิก')}</h2>
-          <div className="flex gap-3">
-            {(['low', 'medium', 'high'] as GraphicsQuality[]).map((q) => (
-              <button
-                key={q}
-                onClick={() => changeGraphicsQuality(q)}
-                className={graphicsQuality === q ? 'btn-primary' : 'btn-secondary'}
-              >
-                {q === 'low'
-                  ? t('settings.graphics.low', 'ต่ำ')
-                  : q === 'medium'
-                    ? t('settings.graphics.medium', 'ปานกลาง')
-                    : t('settings.graphics.high', 'สูง')}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-gray-500">
-            {graphicsQuality === 'low'
-              ? t('settings.graphics.hintLow', 'ต่ำ: หยุดการเคลื่อนไหวและเงาเรืองทั้งหมด เร็วที่สุด (เหมาะกับเครื่องที่แลค)')
-              : graphicsQuality === 'medium'
-                ? t('settings.graphics.hintMedium', 'ปานกลาง: แสงรอบการ์ดหยุดนิ่ง เงาลดลง ยังดูหรูแต่เบากว่า')
-                : t('settings.graphics.hintHigh', 'สูง: เอฟเฟกต์ครบทุกอย่าง หรูหราที่สุด (ค่าเริ่มต้น)')}
-          </p>
-          {/* GRAPHICS-V14 (แผนข้อ 5) + V12 (ข้อ 3): ตัววัดเฟรมสด + ป้ายจำเครื่องช้า */}
-          <p className="text-xs text-gray-400" data-fps-meter="1">
-            {t('settings.graphics.fpsNow', 'เฟรมตอนนี้')}: <span className="readout text-emerald-300">{liveFps > 0 ? liveFps : '—'}</span> {t('settings.graphics.fpsUnit', 'เฟรม/วินาที')}
-            {liveFps > 0 && liveFps < 20 ? ` — ${t('settings.graphics.fpsLow', 'ต่ำกว่าเส้น 20 เฟรม/วินาทีที่ระบบใช้เตือนว่าเครื่องหน่วง')}` : ''}
-          </p>
-          {perfAccepted && (
-            <p className="text-xs text-amber-300" data-perf-accepted="1">
-              {t('settings.graphics.perfAcceptedNotice', 'ระดับนี้จำไว้จากครั้งก่อนที่คุณกดลดเพราะเครื่องหน่วง เปลี่ยนระดับด้านบนได้ทันที ระบบไม่บังคับ')}
-            </p>
-          )}
-        </section>
+        {/* ระดับกราฟิก (GRAPHICS-V6) + แผง "ทำไมแสงไม่ขยับ" (GRAPHICS-MOTION-001)
+            แยกเป็นไฟล์ตามเพดาน 800 บรรทัด — พฤติกรรมเดิมทั้งหมดยังอยู่ครบ */}
+        <GraphicsPanel quality={graphicsQuality} onPick={changeGraphicsQuality} perfAccepted={perfAccepted}>
+          <MotionStatusPanel />
+        </GraphicsPanel>
 
         {/* ขนาดตัวอักษร */}
         <section className="panel p-5 space-y-4">

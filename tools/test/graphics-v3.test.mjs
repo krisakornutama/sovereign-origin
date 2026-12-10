@@ -295,9 +295,13 @@ test('V7 ข้อ 2: hook กลางอ่านระดับกราฟ�
 
 test('V7 ข้อ 2: ShaderGradientBackdrop หยุดฉากเมื่อต่ำและช้าลงเมื่อปานกลาง', () => {
   const src = readGlass('ShaderGradientBackdrop.tsx');
-  assert.ok(src.includes('useGraphicsQuality'), 'backdrop must read graphics quality');
-  assert.ok(src.includes('useReducedMotion'), 'backdrop must keep respecting prefers-reduced-motion');
-  assert.ok(/quality\s*!==\s*'low'/.test(src) || /quality\s*===\s*'low'/.test(src), 'backdrop must special-case low (stop scene)');
+  const gatesSrc = readGlass('useShaderMotionGates.ts');
+  const motionSrc = readGlass('shaderMotion.ts');
+  // GRAPHICS-MOTION-001: สูตรย้ายไปอยู่ที่เดียว (shaderMotion.ts + gates hook) — ฉากกับแผงใช้ร่วมกัน
+  assert.ok(src.includes('useShaderMotionGates'), 'backdrop must read the shared gates hook');
+  assert.ok(gatesSrc.includes('useGraphicsQuality'), 'gates hook must read graphics quality');
+  assert.ok(gatesSrc.includes('useReducedMotion'), 'gates hook must keep respecting prefers-reduced-motion');
+  assert.ok(/quality\s*!==\s*'low'/.test(motionSrc) || /quality\s*===\s*'low'/.test(motionSrc), 'shared decision must special-case low (stop scene)');
   const scene = readGlass('ShaderGradientScene.tsx');
   assert.ok(/speed\?:/.test(scene) && scene.includes('uSpeed'), 'scene must accept a speed prop and drive uSpeed from it (medium = slower)');
 });
@@ -420,7 +424,8 @@ test('V8: hook อ่านสถานะหน้าต่างไม่แ�
   assert.ok(hook.includes('document.hidden'), 'hook must read document.hidden');
   assert.ok(hook.includes('typeof window'), 'hook must be SSR-safe');
   const backdrop = readGlass('ShaderGradientBackdrop.tsx');
-  assert.ok(backdrop.includes('usePageHidden'), 'ShaderGradientBackdrop must stop when the page is hidden');
+  assert.ok(backdrop.includes('useShaderMotionGates'), 'ShaderGradientBackdrop must read the shared gates hook');
+  assert.ok(readGlass('useShaderMotionGates.ts').includes('usePageHidden'), 'gates hook must read the page-hidden state');
   const orb = readGlass('GlassOrb.tsx');
   assert.ok(orb.includes('usePageHidden'), 'GlassOrb must stop when the page is hidden');
 });
@@ -490,7 +495,8 @@ test('V11: ShaderGradientBackdrop หยุดฉากเมื่ออยู�
   const src = readGlass('ShaderGradientBackdrop.tsx');
   assert.ok(src.includes('useOnScreen'), 'backdrop must use the useOnScreen hook (IntersectionObserver inside)');
   assert.ok(/onScreen|inView|visible/.test(src), 'backdrop must track on-screen state');
-  assert.ok(/!onScreen|onScreen\s*&&|animate[^\n]*onScreen/.test(src), 'animate must include the on-screen gate');
+  assert.ok(/decideShaderMotion\(\{[^}]*onScreen/.test(src), 'backdrop must pass onScreen into the shared decision');
+  assert.ok(/!inputs\.onScreen|inputs\.onScreen === false/.test(readGlass('shaderMotion.ts')), 'shared decision must include the on-screen gate');
 });
 
 test('V11-cleanup: GlassOrb ใช้ useOnScreen ตัวเดียวกับพื้นหลัง (ไม่มี IntersectionObserver เขียนเองซ้ำ)', () => {
@@ -551,9 +557,10 @@ test('V13: ระดับปานกลางเห็นแสงเฉีย
 // ── GRAPHICS-V14 (แผนข้อ 5): ตัววัดเฟรม + คำอธิบาย 3 ระดับใน Settings ──
 // ตัววัดต้องใช้ rAF ชุดเดียวกับ useFpsWatch และหยุดเมื่อหน้าต่างซ่อน/เลื่อนออก (Settings เป็นหน้าที่อ่านจบแล้วเลื่อนลง)
 test('V14: Settings มีตัววัดเฟรมปัจจุบันที่หยุดเมื่อหน้าต่างซ่อนและคำอธิบายครบ 3 ระดับ', () => {
-  assert.ok(SETTINGS_TSX.includes('useLiveFps') || SETTINGS_TSX.includes('FpsMeter'), 'settings must show a live fps meter');
-  assert.ok(SETTINGS_TSX.includes('settings.graphics.hintLow') && SETTINGS_TSX.includes('settings.graphics.hintMedium') && SETTINGS_TSX.includes('settings.graphics.hintHigh'), 'settings must explain all three levels');
-  assert.ok(/เฟรม|fps/.test(SETTINGS_TSX), 'settings must use the word frames/fps in plain language');
+  const graphicsPanelSrc = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/components/settings/GraphicsPanel.tsx'), 'utf8');
+  assert.ok(graphicsPanelSrc.includes('useLiveFps') || SETTINGS_TSX.includes('FpsMeter'), 'settings must show a live fps meter');
+  assert.ok(graphicsPanelSrc.includes('settings.graphics.hintLow') && graphicsPanelSrc.includes('settings.graphics.hintMedium') && graphicsPanelSrc.includes('settings.graphics.hintHigh'), 'settings must explain all three levels');
+  assert.ok(/เฟรม|fps/.test(graphicsPanelSrc), 'settings must use the word frames/fps in plain language');
 });
 
 test('V14-cleanup: useLiveFps ตรงไปตรงมา (ไม่มีตัวส่องคืนค่าซ้ำและไม่มี default export ที่ไม่ใช้)', () => {
@@ -592,7 +599,7 @@ test('V15: ถอดปลั๊กแล้วหยุดเฉพาะฉา
   assert.ok(!hook.includes('setGraphicsQuality'), 'battery saver must never change the graphics level');
   const backdrop = readGlass('ShaderGradientBackdrop.tsx');
   const orb = readGlass('GlassOrb.tsx');
-  assert.ok(backdrop.includes('useBatterySaver'), 'backdrop must consult the battery saver');
+  assert.ok(readGlass('useShaderMotionGates.ts').includes('useBatterySaver'), 'gates hook must consult the battery saver');
   assert.ok(orb.includes('useBatterySaver'), 'orb must consult the battery saver');
 });
 

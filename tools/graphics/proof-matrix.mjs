@@ -138,6 +138,45 @@ export function checkProof(report) {
   const off = probes.offscreen || {};
   checkEqual(fail, 'probes.offscreen', 'canvases', true, typeof off.canvases === 'number' && off.canvases >= 1);
 
+  // GRAPHICS-MOTION-001: แผง "ทำไมแสงไม่ขยับ" ต้องบอกตรงกับเงื่อนไขที่บังคับจริง
+  const panel = probes.motionPanel || {};
+  const part = (key) => (panel[key] && typeof panel[key] === 'object' ? panel[key] : null);
+  const baseline = part('baseline');
+  if (!baseline) {
+    fail('probes.motionPanel', 'baseline', 'moving', 'missing');
+  } else if (baseline.gates && baseline.gates.battery === 'on') {
+    skipped.push('motionPanel baseline: แผงรายงานว่าประหยัดแบตทำงาน — ตรวจสถานะ "เคลื่อน" ไม่ได้บนเครื่องนี้');
+  } else {
+    checkEqual(fail, 'probes.motionPanel', 'baseline.state', 'moving', baseline.state);
+    checkEqual(
+      fail,
+      'probes.motionPanel',
+      'baseline.summary',
+      true,
+      /ไม่หยุด|uSpeed/i.test(String(baseline.summary || '')),
+    );
+  }
+  for (const [key, reason, gate] of [
+    ['reduced', 'reduced-motion', 'reduced'],
+    ['lowQuality', 'low-quality', 'quality'],
+    ['offscreen', 'offscreen', 'offscreen'],
+  ]) {
+    const p = part(key);
+    if (!p) {
+      fail('probes.motionPanel', key, 'stopped', 'missing');
+      continue;
+    }
+    checkEqual(fail, 'probes.motionPanel', `${key}.state`, 'stopped', p.state);
+    const reasons = Array.isArray(p.reasons) ? p.reasons : [];
+    checkEqual(fail, 'probes.motionPanel', `${key}.reasons`, reason, reasons.includes(reason) ? reason : reasons.join('|'));
+    checkEqual(fail, 'probes.motionPanel', `${key}.gate.${gate}`, 'on', p.gates ? p.gates[gate] : null);
+    checkEqual(fail, 'probes.motionPanel', `${key}.summaryStopped`, true, /หยุดเพราะ/.test(String(p.summary || '')));
+  }
+  checkEqual(fail, 'probes.motionPanel', 'lowQualityClicked', true, panel.lowQualityClicked);
+  if (part('restored')) {
+    checkEqual(fail, 'probes.motionPanel', 'restored.gates.quality', 'off', part('restored').gates ? part('restored').gates.quality : null);
+  }
+
   checkEqual(fail, 'api', 'badApi', 0, Array.isArray(report.badApi) ? report.badApi.length : 'missing');
 
   return { ok: failures.length === 0, failures, skipped };
