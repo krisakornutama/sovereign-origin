@@ -945,3 +945,12 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   พิสูจน์ในหน้าต่าง packaged ใหม่ (CDP 9234, profile `.freebuff/graphics-profile`, บัญชีทดสอบชั่วคราวลบแล้วเหลือ 0 แถว): `hud-corners=4`, `hud-brackets=2`, `edge-dual=2`, `fx-grain=1`, `fx-scan=1`, `ping-dot=2`, `nav-rail=1`, `readout=1` และ `font-variant-numeric=tabular-nums` · เครื่องนี้เปิด reduced-motion → `animation-name` ของ sweep/ping/scan = `none` (ถูกต้องตามดีไซน์) · bad response = 0 · ไม่มีแบนเนอร์ "กำลังเชื่อมต่อใหม่"
   หลักฐานภาพ (PNG + JPG เล็ก ใน `docs/evidence/desktop-bundle-serve/`): `graphics-v3-dashboard.png` + `.jpg`, `graphics-v3-hud-corner-zoom.png` + `.jpg` (เพิ่ม JPG ที่ขาดรอบก่อน), `graphics-closeout-dashboard.png` + `.jpg` (จาก build ปัจจุบัน)
   สถานะ: done (ยังไม่ commit/push ตามคำสั่ง) · :3000 = 200, :3001/api/health = 200 ก่อน/หลัง
+
+- 2026-12-10 — ปิดงาน 3 รายการ: commit + merge เข้า main (append ต่อท้าย ไม่แก้ย่อหน้าเดิม)
+  commit งาน (branch `ai/app-origin-api-base`): `065f24e` — "fix(desktop): resolve /api paths on app:// origin, hide empty treasury card" (19 ไฟล์, +238/−17: `apiUrlResolve.ts` ใหม่, `apiFetch.ts`, `dashboard.tsx`, เทสต์ 3 ไฟล์, LIVING-QUEUE, ภาพหลักฐาน PNG+JPG 12 ไฟล์; ไม่มี dependency ใหม่)
+  merge เข้า main: `5591c7c` (`--no-ff`, ข้อความ "merge: app:// API base fix, treasury hide, GRAPHICS-V3 closeout (065f24e)")
+  เทสต์หลัง merge บน main: `node --test tools/test/graphics-v3.test.mjs tools/test/api-url-app-origin.test.mjs tools/test/dashboard-wealth-hidden.test.mjs` = 22/22 pass, 0 fail, exit 0 (graphics 9, api-url 9, wealth 4)
+  เกต `npm run verify` 6/6 รันบน tree เดียวกันก่อน merge (log `.freebuff/verify-graphics-closeout.log`, 6.1 นาที, exit 0) — ไม่รันซ้ำหลัง merge เพราะ merge ไม่เปลี่ยนเนื้อไฟล์
+  build ที่ผู้ใช้รัน: `dist-portable/resources/app.asar` sha256 `3158cbf6b9fdb0d6dbee052f6264ffbc18db289f52c66fea0861efc8121ba9ca` ตรงกับ `dist-bundle/win-unpacked` · แอป packaged ยังเปิดจาก `dist-portable` (ตรวจ process แล้ว)
+  ข้อจำกัด: `main` เหนือ `origin/main` = 8 commits (รวม commit docs นี้) — **ยังไม่ push / ไม่ deploy** เพราะเจ้าของไม่ได้สั่ง · :3000 และ :3001 ไม่ถูกแตะ
+  สถานะ: done (commit + merge แล้ว, รอ push เมื่อเจ้าของสั่ง)
