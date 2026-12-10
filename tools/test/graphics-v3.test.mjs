@@ -361,6 +361,48 @@ test('V8: งานถามข้อมูลหลักใช้ pauseWhenHid
   }
 });
 
+// ── GRAPHICS-V9 (แผนข้อ 4, 10/12/69): เสนอลดระดับกราฟิกเมื่อเฟรมตกต่อเนื่องจนเครื่องหน่วงจริง ──
+// ห้ามบังคับเปลี่ยน: คำเสนอต้องรอผู้ใช้กดลดก่อน (setGraphicsQuality/applyAppearance เดิมเท่านั้น)
+// ปฏิเสธ/ปิดแล้วไม่ถามซ้ำในเซสชันเดียวกัน · ไม่นับเฟรมช่วงหน้าต่างไม่แสดงผล · เคารพ reduced-motion และระดับ V6 เหนือกว่า
+const PERF_HINT = 'sovereign-frontend/src/components/layout/PerfHint.tsx';
+const PERF_HOOK = 'sovereign-frontend/src/hooks/useFpsWatch.ts';
+
+test('V9: ตัววัดเฟรมตกต่อเนื่องมีอยู่ วัดด้วย rAF และหยุดนับเมื่อหน้าต่างไม่แสดงผล', () => {
+  const hook = readSrc(PERF_HOOK);
+  assert.ok(hook.length > 0, 'missing useFpsWatch hook');
+  assert.ok(hook.includes('requestAnimationFrame'), 'hook must measure frame rate with requestAnimationFrame');
+  assert.ok(hook.includes('document.hidden'), 'hook must not count frames while the page is hidden (seam: GRAPHICS-V8)');
+  assert.ok(hook.includes('visibilitychange'), 'hook must re-baseline its clock when the page becomes visible');
+  assert.ok(/sustained|continuous|ต่อเนื่อง/.test(hook), 'hook must require sustained low fps, not a single hiccup');
+});
+
+test('V9: กล่องคำเสนอไม่เปลี่ยนระดับเอง — เปลี่ยนเฉพาะเมื่อผู้ใช้กดลดผ่านกลไก V6 เดิม', () => {
+  const hint = readSrc(PERF_HINT);
+  assert.ok(hint.length > 0, 'missing PerfHint component');
+  assert.ok(hint.includes('setGraphicsQuality'), 'accept must call setGraphicsQuality (the existing V6 mechanism)');
+  assert.ok(hint.includes('applyAppearance'), 'accept must call applyAppearance so the change is instant');
+  assert.ok(hint.includes('เครื่องหน่วงอยู่'), 'hint must tell the user why (สาเหตุเครื่องหน่วง)');
+  assert.ok(hint.includes('ลดกราฟิกไหม'), 'hint must ask the user (ลดกราฟิกไหม), not force the change');
+  assert.ok(!/useEffect\([\s\S]{0,300}setGraphicsQuality/.test(hint), 'must never set quality from an effect (no auto-apply)');
+});
+
+test('V9: ปฏิเสธ/ปิดแล้วไม่เปลี่ยนระดับและไม่ถามซ้ำในเซสชันเดียวกัน', () => {
+  const hint = readSrc(PERF_HINT);
+  assert.ok(/sessionStorage/.test(hint), 'dismissal must be remembered for the session (sessionStorage)');
+  assert.ok(/dismiss|decline|ปิด|ปฏิเสธ/i.test(hint), 'hint must have a dismiss/decline action');
+  assert.ok(/onClick/.test(hint), 'level change must happen behind a click handler, not automatically');
+});
+
+test('V9: เคารพระดับต่ำและ reduced-motion เหนือกว่า และไม่ได้ต้องตั้งค่าอะไรเพิ่มเพื่อเปิดใช้', () => {
+  const hint = readSrc(PERF_HINT);
+  assert.ok(hint.includes('useGraphicsQuality'), 'hint must read the current V6 level');
+  assert.ok(/quality\s*===\s*'low'|quality\s*!==\s*'low'/.test(hint), 'hint must not offer anything at low (nothing lower to offer)');
+  assert.ok(hint.includes('useReducedMotion') || hint.includes('prefers-reduced-motion'), 'hint must respect Windows reduced-motion');
+  assert.ok(hint.includes('usePageHidden') || hint.includes('document.hidden'), 'hint must pause measuring while the page is hidden');
+  const APP = readSrc('sovereign-frontend/src/pages/_app.tsx');
+  assert.ok(APP.includes('PerfHint'), '_app must mount PerfHint once for every page (no per-page setup)');
+});
+
 test('V8: hook อ่านสถานะหน้าต่างไม่แสดงผลแบบ SSR-safe และฉาก WebGL หยุดเมื่อซ่อน', () => {
   const hook = readGlass('usePageHidden.ts');
   assert.ok(hook.includes('visibilitychange'), 'hook must listen for visibilitychange');

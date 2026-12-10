@@ -10,6 +10,7 @@ import { installClientErrorReporter } from '../lib/clientErrorReporter';
 import ApiConnectionBanner from '../components/layout/ApiConnectionBanner';
 import CapabilityBanner from '../components/layout/CapabilityBanner';
 import MobileNav from '../components/layout/MobileNav';
+import PerfHint from '../components/layout/PerfHint';
 import AgentBackgroundBadge from '../components/AgentBackgroundBadge';
 import CommandPaletteHost from '../components/CommandPaletteHost';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -159,6 +160,8 @@ export default function MyApp({ Component, pageProps }: AppProps) {
       <ApiConnectionBanner />
       {/* capability guard: เตือนเมื่อ browser/WebView ขาดของที่แอปต้องใช้ (LINE/FB in-app ฯลฯ) */}
       <CapabilityBanner />
+      {/* GRAPHICS-V9 (แผนข้อ 4): เสนอลดระดับกราฟิกเมื่อเฟรมตกต่อเนื่อง — ไม่บังคับเปลี่ยนเอง ไม่ถามซ้ำทั้งเซสชันหลังปฏิเสธ */}
+      <PerfHint />
       {blocked ? (
         <NoAccessScreen />
       ) : (
