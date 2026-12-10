@@ -206,3 +206,65 @@ test('V5: คงข้อยกเว้น tax/atmo/light และไม่ล
   assert.ok(s.includes('[class*="atmo-"]'), 'V5 must still exclude atmo-*');
   assert.ok(s.includes("[data-theme='light']"), 'V5 must still exclude light theme');
 });
+
+// ── GRAPHICS-V6 (คำสั่งเจ้าของ 10/12/69): ปุ่มปรับระดับกราฟิก ต่ำ/ปานกลาง/สูง ──
+// ค่าเริ่มต้นต้องเป็น "สูง" เท่า V5 — ผู้ใช้เดิมไม่เห็นอะไรเปลี่ยนจนกว่าจะกดเอง
+function v6Section() {
+  const start = CSS.indexOf('GRAPHICS-V6');
+  return start > -1 ? CSS.slice(start) : '';
+}
+const CONFIG_TS = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/lib/config.ts'), 'utf8');
+const SETTINGS_TSX = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/pages/settings.tsx'), 'utf8');
+const FXMOTION_TS = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/lib/fxMotion.ts'), 'utf8');
+
+test('V6: config เก็บระดับกราฟิกและตั้ง data-graphics (ค่าเริ่มต้นสูง)', () => {
+  assert.ok(CONFIG_TS.includes('sovereign-graphics-quality'), 'config must persist key sovereign-graphics-quality');
+  assert.match(CONFIG_TS, /GraphicsQuality/, 'config must export GraphicsQuality type');
+  assert.match(CONFIG_TS, /dataset\.graphics/, 'applyAppearance must set data-graphics on html');
+  assert.match(CONFIG_TS, /export function getGraphicsQuality/, 'missing getGraphicsQuality');
+  assert.match(CONFIG_TS, /export function setGraphicsQuality/, 'missing setGraphicsQuality');
+});
+
+test('V6: ระดับต่ำไม่เปิด data-fx-motion (fxMotion อ่านระดับก่อนตัดสิน)', () => {
+  assert.ok(FXMOTION_TS.includes('sovereign-graphics-quality'), 'fxMotion must read graphics quality');
+  assert.match(FXMOTION_TS, /'low'/, "fxMotion must special-case 'low'");
+});
+
+test('V6: Settings มีปุ่ม 3 ระดับ ต่ำ/ปานกลาง/สูง', () => {
+  assert.ok(SETTINGS_TSX.includes('GraphicsQuality'), 'settings must use GraphicsQuality type');
+  assert.ok(SETTINGS_TSX.includes('settings.graphics.'), 'settings must have i18n keys settings.graphics.*');
+  for (const lvl of ["'low'", "'medium'", "'high'"]) {
+    assert.ok(SETTINGS_TSX.includes(lvl), `settings missing level ${lvl}`);
+  }
+});
+
+test('V6: Sidebar มีปุ่มลัดวงรอบระดับกราฟิก', () => {
+  assert.ok(SIDEBAR.includes('GraphicsQuality') || SIDEBAR.includes('graphics'), 'sidebar must reference graphics quality');
+  assert.ok(SIDEBAR.includes('setGraphicsQuality'), 'sidebar shortcut must call setGraphicsQuality');
+});
+
+test('V6: CSS ระดับต่ำปิดการเคลื่อนไหว/เงา/วงเล็บ พื้นเรียบ', () => {
+  const s = v6Section();
+  assert.ok(s.length > 0, 'missing GRAPHICS-V6 section');
+  assert.ok(s.includes("html[data-graphics='low']"), 'V6 must scope low rules under html[data-graphics=low]');
+  assert.ok(s.includes('animation: none'), 'low must kill animations');
+  assert.ok(s.includes('box-shadow: none'), 'low must remove glow shadows');
+  assert.ok(s.includes('display: none'), 'low must hide corner brackets');
+});
+
+test('V6: CSS ระดับปานกลางขอบนิ่งจางลง วงเล็บเล็กลง', () => {
+  const s = v6Section();
+  assert.ok(s.includes("html[data-graphics='medium']"), 'V6 must scope medium rules under html[data-graphics=medium]');
+  assert.ok(s.includes('opacity: 0.6'), 'medium orbit must dim to 0.6');
+  assert.ok(s.includes('22px'), 'medium brackets must shrink to 22px');
+  assert.ok(s.includes('animation: none'), 'medium orbit must stop rotating (static border)');
+});
+
+test('V6: CSS ระดับสูงเพิ่มความล้ำสมัยแบบนิ่ง + คงข้อยกเว้นเดิม', () => {
+  const s = v6Section();
+  assert.ok(s.includes("html[data-graphics='high']"), 'V6 must scope high rules under html[data-graphics=high]');
+  assert.ok(s.includes('linear-gradient'), 'high must add static futuristic decoration (gradient grid/sheens)');
+  assert.ok(s.includes('.tax-paper'), 'V6 must still exclude .tax-paper');
+  assert.ok(s.includes('[class*="atmo-"]'), 'V6 must still exclude atmo-*');
+  assert.ok(s.includes("[data-theme='light']"), 'V6 must still exclude light theme');
+});

@@ -4,7 +4,9 @@
 // เว็บปกติ (http/https) ยังเคารพ prefers-reduced-motion ตามเดิม
 if (typeof window !== 'undefined' && window.location.protocol === 'app:') {
   try {
-    if (localStorage.getItem('sovereign-fx-motion') !== 'off') {
+    // GRAPHICS-V6: ระดับกราฟิกต่ำ (ปุ่มในหน้า Settings/Sidebar) ไม่เปิดการเคลื่อนไหวเลย
+    const quality = localStorage.getItem('sovereign-graphics-quality');
+    if (quality !== 'low' && localStorage.getItem('sovereign-fx-motion') !== 'off') {
       document.documentElement.dataset.fxMotion = 'on';
     }
   } catch {

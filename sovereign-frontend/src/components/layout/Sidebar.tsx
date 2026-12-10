@@ -13,6 +13,12 @@ import { openCommandPalette } from '../CommandPalette';
 import Icon from '../ui/Icon';
 import { useLanguageStore } from '../../stores/useLanguageStore';
 import { useOfflineCachePurge } from '../../hooks/useOfflineCachePurge';
+import {
+  getGraphicsQuality,
+  setGraphicsQuality,
+  applyAppearance,
+  type GraphicsQuality,
+} from '../../lib/config';
 
 // sidebar เป็น scroll container ของตัวเอง และหน้า (Pages Router) remount ใหม่ทุกครั้งที่สลับ
 // → scrollTop หายเป็น 0 ทุกครั้ง จำไว้ระดับ module (module อยู่ข้ามการสลับหน้า) แล้วคืนให้ตอน mount
@@ -66,6 +72,18 @@ export default function Sidebar() {
   const [enabledModules, setEnabledModules] = useState<string[] | null>(null);
   // เมนูที่ผู้ใช้พับไว้ (คีย์ = href ของเมนูแม่)
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
+  // GRAPHICS-V6: ปุ่มลัดวงรอบระดับกราฟิก (ต่ำ→ปานกลาง→สูง) — ลดทันทีตอนรู้สึกแลค ไม่ต้องเข้าหน้า Settings
+  const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>('high');
+  useEffect(() => {
+    setGraphicsQualityState(getGraphicsQuality());
+  }, []);
+  const cycleGraphicsQuality = () => {
+    const next: GraphicsQuality =
+      graphicsQuality === 'high' ? 'medium' : graphicsQuality === 'medium' ? 'low' : 'high';
+    setGraphicsQuality(next);
+    setGraphicsQualityState(next);
+    applyAppearance();
+  };
 
   // ถาม /api/modules เฉพาะเมื่อรู้สิทธิ์ feature แล้ว (granted !== null) — เดิมถามตอน mount
   // ทันทีแม้ยังไม่ login: คำขอไม่มี token โดน authenticate ตี 401 บนทุกหน้า
@@ -302,6 +320,26 @@ export default function Sidebar() {
           })}
         </nav>
       ))}
+
+      {/* GRAPHICS-V6: ปุ่มลัดระดับกราฟิก — กดครั้งเดียวลด/เพิ่มระดับ ใช้ทันทีทุกหน้า */}
+      <div className="mt-auto pt-4 border-t border-gray-800">
+        <button
+          type="button"
+          onClick={cycleGraphicsQuality}
+          className="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-gray-800 bg-gray-800/40 text-[13px] text-gray-400 hover:text-cyan-300 hover:border-cyan-800/60 transition-colors cursor-pointer w-full"
+          title={t('settings.graphics.cycleHint', 'กดเพื่อเปลี่ยนระดับกราฟิก (ต่ำ/ปานกลาง/สูง)')}
+        >
+          <span className="text-cyan-400/80">✦</span>
+          <span className="flex-1 text-left">
+            {t('settings.graphics.title', 'ระดับกราฟิก')}:{' '}
+            {graphicsQuality === 'low'
+              ? t('settings.graphics.low', 'ต่ำ')
+              : graphicsQuality === 'medium'
+                ? t('settings.graphics.medium', 'ปานกลาง')
+                : t('settings.graphics.high', 'สูง')}
+          </span>
+        </button>
+      </div>
     </aside>
   );
 }

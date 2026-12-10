@@ -10,10 +10,13 @@ import {
   setTheme,
   getFontScale,
   setFontScale,
+  getGraphicsQuality,
+  setGraphicsQuality,
   applyAppearance,
   resetUserSettings,
   type Theme,
   type FontScale,
+  type GraphicsQuality,
 } from '../lib/config';
 import { authFetch } from '../lib/apiFetch';
 import { roleIsSuperadmin } from '../lib/roles';
@@ -36,6 +39,7 @@ export default function SettingsPage() {
   const [apiUrl, setApiUrlInput] = useState('');
   const [theme, setThemeState] = useState<Theme>('dark');
   const [fontScale, setFontScaleState] = useState<FontScale>('normal');
+  const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>('high');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false);
@@ -63,6 +67,7 @@ export default function SettingsPage() {
     setApiUrlInput(getApiUrl());
     setThemeState(getTheme());
     setFontScaleState(getFontScale());
+    setGraphicsQualityState(getGraphicsQuality());
   }, []);
 
   useEffect(() => {
@@ -316,11 +321,26 @@ export default function SettingsPage() {
     setError('');
   };
 
+  const changeGraphicsQuality = (next: GraphicsQuality) => {
+    setGraphicsQuality(next);
+    setGraphicsQualityState(next);
+    applyAppearance();
+    const label =
+      next === 'low'
+        ? t('settings.graphics.low', 'ต่ำ')
+        : next === 'medium'
+          ? t('settings.graphics.medium', 'ปานกลาง')
+          : t('settings.graphics.high', 'สูง');
+    setMessage(t('settings.graphics.changed', 'ระดับกราฟิก: {name} (ใช้กับทุกหน้าทันที)', { name: label }));
+    setError('');
+  };
+
   const resetAll = () => {
     resetUserSettings();
     setApiUrlInput(getApiUrl());
     setThemeState(getTheme());
     setFontScaleState(getFontScale());
+    setGraphicsQualityState(getGraphicsQuality());
     setMessage(t('settings.reset.done', 'รีเซ็ตการตั้งค่าทั้งหมดแล้ว'));
     setError('');
   };
@@ -490,6 +510,33 @@ export default function SettingsPage() {
 
         {/* พูดคุยอัตโนมัติ */}
         <VoiceAutoSection />
+
+        {/* ระดับกราฟิก (GRAPHICS-V6) */}
+        <section className="panel p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-gray-200">{t('settings.graphics.title', 'ระดับกราฟิก')}</h2>
+          <div className="flex gap-3">
+            {(['low', 'medium', 'high'] as GraphicsQuality[]).map((q) => (
+              <button
+                key={q}
+                onClick={() => changeGraphicsQuality(q)}
+                className={graphicsQuality === q ? 'btn-primary' : 'btn-secondary'}
+              >
+                {q === 'low'
+                  ? t('settings.graphics.low', 'ต่ำ')
+                  : q === 'medium'
+                    ? t('settings.graphics.medium', 'ปานกลาง')
+                    : t('settings.graphics.high', 'สูง')}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500">
+            {graphicsQuality === 'low'
+              ? t('settings.graphics.hintLow', 'ต่ำ: หยุดการเคลื่อนไหวและเงาเรืองทั้งหมด เร็วที่สุด (เหมาะกับเครื่องที่แลค)')
+              : graphicsQuality === 'medium'
+                ? t('settings.graphics.hintMedium', 'ปานกลาง: แสงรอบการ์ดหยุดนิ่ง เงาลดลง ยังดูหรูแต่เบากว่า')
+                : t('settings.graphics.hintHigh', 'สูง: เอฟเฟกต์ครบทุกอย่าง หรูหราที่สุด (ค่าเริ่มต้น)')}
+          </p>
+        </section>
 
         {/* ขนาดตัวอักษร */}
         <section className="panel p-5 space-y-4">

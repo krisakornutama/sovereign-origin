@@ -5,6 +5,7 @@
 const API_URL_KEY = 'sovereign-api-url';
 const THEME_KEY = 'sovereign-theme';
 const FONT_SCALE_KEY = 'sovereign-font-scale';
+const GRAPHICS_KEY = 'sovereign-graphics-quality';
 
 const DEFAULT_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 const DEFAULT_WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3001';
@@ -94,17 +95,46 @@ export function getFontScalePx(scale: FontScale): string {
   return FONT_SCALE_PX[scale];
 }
 
+// ---------- ระดับกราฟิก (GRAPHICS-V6) ----------
+
+export type GraphicsQuality = 'low' | 'medium' | 'high';
+
+export function getGraphicsQuality(): GraphicsQuality {
+  const value = getStored(GRAPHICS_KEY);
+  return value === 'low' || value === 'medium' ? value : 'high';
+}
+
+export function setGraphicsQuality(quality: GraphicsQuality): void {
+  setStored(GRAPHICS_KEY, quality);
+}
+
 // ---------- ใช้กับ UI ทุกหน้า ----------
 
 export function applyAppearance(): void {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.theme = getTheme();
   document.documentElement.style.fontSize = getFontScalePx(getFontScale());
+  const quality = getGraphicsQuality();
+  document.documentElement.dataset.graphics = quality;
+  // ระดับต่ำ: ปิดการเคลื่อนไหวทันทีโดยไม่ต้องรีโหลด (ลบ data-fx-motion)
+  // ระดับกลาง/สูงในแอป desktop: เปิดคืนตามกติกาเดิม (เว้นเมื่อผู้ใช้ตั้ง sovereign-fx-motion=off)
+  if (quality === 'low') {
+    delete document.documentElement.dataset.fxMotion;
+  } else if (typeof window !== 'undefined' && window.location.protocol === 'app:') {
+    try {
+      if (localStorage.getItem('sovereign-fx-motion') !== 'off') {
+        document.documentElement.dataset.fxMotion = 'on';
+      }
+    } catch {
+      /* ปล่อยตามค่า OS */
+    }
+  }
 }
 
 export function resetUserSettings(): void {
   setApiUrl(null);
   setTheme('dark');
   setFontScale('normal');
+  setGraphicsQuality('high');
   applyAppearance();
 }

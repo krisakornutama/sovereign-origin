@@ -1583,3 +1583,95 @@ html[data-theme='light'] .card:not(.tax-paper), html[data-theme='light'] .panel:
   html:not([data-fx-motion='on']) .machine-panel::after,
   html:not([data-fx-motion='on']) .nav-rail::after { animation: none !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   GRAPHICS-V6 — ปุ่มปรับระดับกราฟิก ต่ำ/ปานกลาง/สูง (คำสั่งเจ้าของ 10/12/69)
+   คุมด้วย html[data-graphics] ที่ตั้งจาก src/lib/config.ts (applyAppearance)
+   ค่าเริ่มต้น = สูง (= V5 ทุกอย่าง + ตกแต่งล้ำสมัยแบบนิ่ง) ผู้ใช้เดิมไม่เห็นอะไรเปลี่ยน
+   ต่ำ: ปิด animation/เงาเรืองแสง/วงเล็บมุม พื้นเรียบ (เบาที่สุด สำหรับเครื่องแลค)
+   ปานกลาง: แสงรอบการ์ดหยุดนิ่งเป็นขอบทองไล่เฉด opacity 0.6, วงเล็บ 22px, เงาลด
+   ยกเว้นเดิมคงไว้: .tax-paper / [class*="atmo-"] / html[data-theme='light']
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── HIGH: ความล้ำสมัยแบบนิ่งราคาถูก (เส้นตารางพื้นหลังจาง + แสงเฉียงหัวปุ่ม) ── */
+html[data-graphics='high'] body::before {
+  background-image:
+    linear-gradient(rgba(var(--lux-gold-rgb), 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--lux-gold-rgb), 0.035) 1px, transparent 1px),
+    radial-gradient(1100px 620px at 12% -8%, rgba(var(--lux-gold-rgb), 0.16), transparent 55%),
+    radial-gradient(900px 560px at 92% 108%, rgba(34, 211, 238, 0.10), transparent 55%);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+}
+html[data-graphics='high'] .btn-primary { position: relative; overflow: hidden; }
+html[data-graphics='high'] .btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.14) 48%, transparent 62%);
+}
+
+/* ── MEDIUM: นิ่งและเบากว่า แต่ยังดูหรู ── */
+html[data-graphics='medium'] body::before { background-image: radial-gradient(1100px 620px at 12% -8%, rgba(var(--lux-gold-rgb), 0.12), transparent 55%); }
+html[data-graphics='medium'] .card:not(.tax-paper):not([class*="atmo-"])::after,
+html[data-graphics='medium'] .panel:not(.tax-paper):not([class*="atmo-"])::after,
+html[data-graphics='medium'] .machine-panel::after {
+  opacity: 0.6;
+  background: linear-gradient(135deg, var(--lux-gold), rgba(var(--lux-gold-rgb), 0.45) 55%, rgba(34, 211, 238, 0.5));
+  animation: none !important;
+}
+html[data-graphics='medium'] .card:not(.tax-paper):not([class*="atmo-"])::before,
+html[data-graphics='medium'] .panel:not(.tax-paper):not([class*="atmo-"])::before,
+html[data-graphics='medium'] .machine-panel::before {
+  background-size: 22px 2px, 2px 22px, 22px 2px, 2px 22px, 22px 2px, 2px 22px, 22px 2px, 2px 22px;
+  opacity: 0.7;
+}
+html[data-graphics='medium'] .card:not(.tax-paper):not([class*="atmo-"]),
+html[data-graphics='medium'] .panel:not(.tax-paper):not([class*="atmo-"]),
+html[data-graphics='medium'] .machine-panel {
+  box-shadow:
+    inset 0 1px 0 var(--lux-edge-top),
+    0 0 0 1px rgba(var(--lux-gold-rgb), 0.10),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+html[data-graphics='medium'] .hud-brackets::after,
+html[data-graphics='medium'] .ping-dot,
+html[data-graphics='medium'] .fx-scan::after,
+html[data-graphics='medium'] .live-dot,
+html[data-graphics='medium'] .nav-rail::after,
+html[data-graphics='medium'] .shimmer-bar::after,
+html[data-graphics='medium'] .skele { animation: none !important; }
+
+/* ── LOW: เบาที่สุด — หยุดทุกการเคลื่อนไหว ไร้เงาเรือง พื้นเรียบ ── */
+html[data-graphics='low'] body::before,
+html[data-graphics='low'] body::after { background-image: none; }
+html[data-graphics='low'] body { background-image: none; }
+html[data-graphics='low'] .card:not(.tax-paper):not([class*="atmo-"]),
+html[data-graphics='low'] .panel:not(.tax-paper):not([class*="atmo-"]),
+html[data-graphics='low'] .machine-panel {
+  background-image: none;
+  box-shadow: none;
+}
+html[data-graphics='low'] .card:not(.tax-paper):not([class*="atmo-"])::before,
+html[data-graphics='low'] .panel:not(.tax-paper):not([class*="atmo-"])::before,
+html[data-graphics='low'] .machine-panel::before { display: none; }
+html[data-graphics='low'] .card:not(.tax-paper):not([class*="atmo-"])::after,
+html[data-graphics='low'] .panel:not(.tax-paper):not([class*="atmo-"])::after,
+html[data-graphics='low'] .machine-panel::after {
+  padding: 1px;
+  opacity: 0.5;
+  background: linear-gradient(180deg, rgba(var(--lux-gold-rgb), 0.8), rgba(var(--lux-gold-rgb), 0.35));
+  animation: none !important;
+}
+html[data-graphics='low'] .hud-brackets::after,
+html[data-graphics='low'] .ping-dot,
+html[data-graphics='low'] .fx-scan::after,
+html[data-graphics='low'] .live-dot,
+html[data-graphics='low'] .nav-rail::after,
+html[data-graphics='low'] .shimmer-bar::after,
+html[data-graphics='low'] .skele,
+html[data-graphics='low'] .pulse-soft { animation: none !important; }
+html[data-graphics='low'] .btn-primary,
+html[data-graphics='low'] .input { background-image: none; box-shadow: none; }
+html[data-graphics='low'] .page-header-rule { animation: none !important; }
+html[data-theme='light'] body::before { background-image: none; }
