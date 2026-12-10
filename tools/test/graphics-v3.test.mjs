@@ -424,3 +424,57 @@ test('V8: hook อ่านสถานะหน้าต่างไม่แ�
   const orb = readGlass('GlassOrb.tsx');
   assert.ok(orb.includes('usePageHidden'), 'GlassOrb must stop when the page is hidden');
 });
+
+// ── GRAPHICS-V10 (แผนข้อ 5, 10/12/69): ตกแต่งเฉพาะระดับสูง — แสงเฉียงบนหัวหน้า + เส้นตารางรายหน้า ──
+// ปรากฏเฉพาะ html[data-graphics='high'] ผ่านกลไก V6 เดิมเท่านั้น ต่ำ/ปานกลางต้องไม่มีชุดนี้
+// เคารพ reduced-motion (เว็บปกติหยุด/ไม่แสดง, desktop fx-on ตามกติกา V3-V6) และหยุดเมื่อหน้าต่างซ่อนตาม V8
+// ห้ามเปลี่ยนระดับเองเด็ดขาด และไม่แตะคำเสนอเฟรมตกของ V9
+const cssFromV10 = () => {
+  const i = CSS.indexOf('GRAPHICS-V10');
+  assert.ok(i >= 0, 'globals.css must have a GRAPHICS-V10 block');
+  return CSS.slice(i);
+};
+
+test('V10: แสงเฉียงบนหัวหน้ามีเฉพาะระดับสูง และหัวหน้าใช้คลาสเดียวกันครบทั้ง PageHeader และแดชบอร์ด', () => {
+  const v10 = cssFromV10();
+  assert.ok(/html\[data-graphics='high'\][^\{]*\.page-head::before/.test(v10), 'V10 diagonal light must be scoped to html[data-graphics=high] .page-head::before');
+  assert.ok(/linear-gradient\(1(15|20|25)deg/.test(v10), 'V10 head light must be a diagonal gradient');
+  assert.ok(/\.page-head::before[\s\S]{0,400}pointer-events:\s*none/.test(v10) || /pointer-events:\s*none/.test(v10), 'V10 head light must not block clicks (pointer-events: none)');
+  const header = readSrc('sovereign-frontend/src/components/ui/PageHeader.tsx');
+  assert.ok(header.includes('page-head'), 'PageHeader must carry the page-head class so every page head gets the V10 light');
+  assert.ok(DASH.includes('page-head'), 'dashboard command bar must carry the page-head class (its head is not PageHeader)');
+});
+
+test('V10: เส้นตารางรายหน้าเป็นชั้นระดับสูงแยกต่างหาก ไม่ใช่กริดเดิมของ V5/V6', () => {
+  const v10 = cssFromV10();
+  assert.ok(/html\[data-graphics='high'\][^\{]*body::before/.test(v10), 'V10 page grid must live on the high-only body::before layer');
+  assert.ok(v10.includes('28px 28px'), 'V10 grid must use its own finer 28px spacing, distinct from the V5 36px / V6 44px grids');
+});
+
+test('V10: ระดับต่ำและปานกลางไม่มีตกแต่งชุดนี้เด็ดขาด และธีมสว่างถูกยกเว้นตามกติกาเดิม', () => {
+  const v10 = cssFromV10();
+  assert.ok(!/html\[data-graphics='(low|medium)'\][^\{]*\.page-head/.test(v10), 'V10 head decoration must not exist at low/medium');
+  assert.ok(!/html\[data-graphics='(low|medium)'\][^\{]*28px/.test(v10), 'V10 grid must not exist at low/medium');
+  assert.ok(/data-theme='light'/.test(v10), 'V10 block must exempt the light theme like V5/V6');
+});
+
+test('V10: เคารพ reduced-motion — เว็บปกติ (ไม่มี fx-on) ไม่แสดงและไม่วิ่ง ส่วน desktop fx-on เป็นข้อยกเว้นเดิม', () => {
+  const v10 = cssFromV10();
+  assert.ok(/@media \(prefers-reduced-motion: reduce\)/.test(v10), 'V10 block must include a reduced-motion guard');
+  assert.ok(/html:not\(\[data-fx-motion='on'\]\)[^\{]*\.page-head::before/.test(v10), 'reduced-motion guard must target the web case (no data-fx-motion=on) head light');
+  assert.ok(/animation:\s*none/.test(v10), 'reduced-motion guard must stop the V10 sweep animation');
+});
+
+test('V10: หยุดเมื่อหน้าต่างไม่แสดงผลตามกติกา V8 โดยอัตโนมัติ ไม่ต้องตั้งค่าอะไรเพิ่ม', () => {
+  assert.ok(/html\[data-app-hidden='1'\] \*, html\[data-app-hidden='1'\] \*::after/.test(CSS) || /html\[data-app-hidden='1'\][\s\S]{0,200}animation-play-state:\s*paused/.test(CSS), 'V8 hidden rule must pause every animation including ::before (covers the V10 sweep)');
+  assert.ok(CSS_FROM_V8_PAUSES(), 'hidden rule must keep pause behavior');
+  function CSS_FROM_V8_PAUSES() { return /html\[data-app-hidden='1'\] \*::before/.test(CSS); }
+});
+
+test('V10: ไม่เปลี่ยนระดับกราฟิกเองและไม่แตะกลไกคำเสนอเฟรมตกของ V9', () => {
+  const header = readSrc('sovereign-frontend/src/components/ui/PageHeader.tsx');
+  assert.ok(!header.includes('setGraphicsQuality'), 'PageHeader must never change the graphics level');
+  assert.ok(!header.includes('applyAppearance'), 'PageHeader must never re-apply appearance');
+  const v10 = cssFromV10();
+  assert.ok(!/PerfHint|useFpsWatch/.test(v10), 'V10 CSS must not touch the V9 perf hint');
+});

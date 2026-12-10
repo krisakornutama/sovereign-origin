@@ -665,7 +665,7 @@ export default function Dashboard() {
         <Sidebar />
         <div className="flex-1 min-w-0 p-3 lg:p-4 overflow-y-auto">
           {/* Command bar — dense replacement for PageHeader */}
-          <div className="fx-scan flex flex-wrap items-end justify-between gap-3 mb-3">
+          <div className="fx-scan page-head flex flex-wrap items-end justify-between gap-3 mb-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="w-6 h-px bg-gradient-to-r from-emerald-500/60 to-transparent" />

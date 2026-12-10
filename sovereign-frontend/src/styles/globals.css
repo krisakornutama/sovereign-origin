@@ -1686,3 +1686,43 @@ html[data-theme='light'] body::before { background-image: none; }
 html[data-app-hidden='1'] *, html[data-app-hidden='1'] *::before, html[data-app-hidden='1'] *::after {
   animation-play-state: paused !important;
 }
+/* ═══════════════════════════════════════════════════════════════════
+   GRAPHICS-V10 — ตกแต่งเฉพาะระดับสูง: แสงเฉียงบนหัวหน้า + เส้นตารางรายหน้า (แผนไอเดียต่อยอดข้อ 5)
+   ปรากฏเฉพาะ html[data-graphics='high'] ผ่านกลไก V6 เดิม (config.ts/fxMotion.ts) เท่านั้น
+   ต่ำ/ปานกลางไม่มีชุดนี้เด็ดขาด และไม่เปลี่ยนระดับเอง ไม่แตะคำเสนอเฟรมตกของ V9
+   ── เส้นตารางรายหน้า: ชั้น body::before ระดับสูง ขนาดตาราง 28px แยกจากกริดเดิม V5 (36px ทุกหน้า)
+      และ V6 (44px เฉพาะสูงแบบพื้นหลังรวม) — กฎนี้อยู่ท้ายสุดจึงคุมขนาดตารางของชั้นระดับสูง
+   ── แสงเฉียงบนหัวหน้า: .page-head::before (PageHeader ทุกหน้า + แถบคำสั่งแดชบอร์ด) ไล่เฉียงช้า ๆ
+   ── reduced-motion: เว็บปกติ (ไม่มี data-fx-motion='on') ไม่แสดงและไม่วิ่งตามกติกา V3-V6
+      ส่วนแอป desktop ที่เปิด fx-on เองยังเห็นแสงตามคำสั่งเจ้าของ (ข้อยกเว้นเดิม ห้ามถอด)
+   ── หน้าต่างไม่แสดงผล: หยุดตามกฎ V8 (html[data-app-hidden='1'] paused !important) โดยอัตโนมัติ
+   ── ธีมสว่างถูกยกเว้นเหมือน V5/V6
+   หมายเหตุ minifier: selector กลุ่มแรกที่ขึ้นต้นด้วยเงื่อนไขปฏิเสธอาจถูกตัด prefix —
+   จึงใส่ตัวดัมมี่ไว้ก่อนเสมอ (บทเรียน V4/V5)
+   ═══════════════════════════════════════════════════════════════════ */
+@keyframes fx-v10-diag {
+  from { background-position: 130% 0; }
+  to   { background-position: -30% 0; }
+}
+html:not([data-fx-motion='on']) .page-head::before { animation: none !important; opacity: 0 !important; }
+html[data-fx-motion='on'] .page-head::before { opacity: 1; }
+html[data-graphics='high'] body::before {
+  background-size: 28px 28px, 28px 28px, auto, auto;
+}
+html[data-graphics='high'] .page-head { position: relative; overflow: hidden; }
+html[data-graphics='high'] .page-head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.07) 47%, rgba(var(--lux-gold-rgb), 0.06) 56%, transparent 70%);
+  background-size: 230% 100%;
+  background-repeat: no-repeat;
+  animation: fx-v10-diag 9s ease-in-out infinite alternate;
+}
+html[data-theme='light'] body::before { background-image: none; }
+html[data-theme='light'] .page-head::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .page-head-v10-never, html:not([data-fx-motion='on']) .page-head::before { animation: none !important; opacity: 0 !important; }
+  html[data-fx-motion='on'] .page-head::before { animation: fx-v10-diag 9s ease-in-out infinite alternate; opacity: 1; }
+}

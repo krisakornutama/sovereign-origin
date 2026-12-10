@@ -1064,3 +1064,8 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - หลักฐานภาพ: docs/evidence/desktop-bundle-serve/v9-lag-hint.png, v9-lag-hint-accept.png, v9-normal.png, v9-dismissed.png
 - เก็บกวาด: ลบบัญชีทดสอบ proofapp_c1bf04 เหลือ proofapp_* = 0 (ยืนยัน Prisma count), ลบไฟล์ token ชั่วคราวแล้ว; เปิดแอปจริงจาก dist-portable ค้างไว้; ไม่ merge/push/deploy ในรอบนี้
 - สถานะ: done (รอคำสั่ง merge แยกต่างหาก) · ข้อ 5 ของแผนยังรอคำสั่งแยก
+
+### GRAPHICS-V10 — ตกแต่งเฉพาะระดับสูง: แสงเฉียงบนหัวหน้าและเส้นตารางรายหน้า (แผนไอเดียต่อยอดข้อ 5, 10/12/69) [in-progress]
+- ที่มา: แผนที่เจ้าของอนุมัติ ข้อ 5 (ต่อจาก GRAPHICS-V7 ข้อ 1-2, GRAPHICS-V8 ข้อ 3 และ GRAPHICS-V9 ข้อ 4 done บน branch ai/graphics-v7-mobile-webgl) — ชุดสุดท้ายของแผน 5 ข้อ
+- งาน: เพิ่มแสงเฉียงบนหัวหน้า (PageHeader ทุกหน้า + แถบหัวของแดชบอร์ด) และเส้นตารางรายหน้า (พื้นหลัง) ให้ปรากฏเฉพาะ html[data-graphics=high] ผ่านกลไก GraphicsQuality เดิม ไม่กระทบต่ำ/ปานกลาง (ต้องไม่มีตกแต่งชุดนี้และพฤติกรรมเดิมคงอยู่) · ห้ามแสดงเมื่อ Windows reduced-motion โดยไม่มี data-fx-motion=on (desktop fx-on ตามกติกา V3-V6 อนุญาต) และหยุด/ไม่แสดงเมื่อ document.hidden ตามกติกา V8 · ไม่เปลี่ยนระดับเองและไม่กระทบคำเสนอเฟรมตกข้อ 4
+- เกณฑ์ปิด: เทสต์แดงก่อนแก้ (exit 1) แล้วเขียวหลังแก้, npm run verify ผ่าน 6/6 ที่ MAIN ก่อน commit หลัก, build แอป desktop + ทดลองบนแอปแพ็กจริง: ระดับสูงเห็นแสงเฉียง+เส้นตาราง ต่ำ/ปานกลางหายและแอปปกติ กลับสูงปรากฏอีกครั้ง, asar ตรงกัน, บัญชี/ไฟล์ทดสอบเหลือ 0, tree สะอาด — ไม่ merge/push/deploy ในรอบนี้

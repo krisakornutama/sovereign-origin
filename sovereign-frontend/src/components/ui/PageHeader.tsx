@@ -80,7 +80,7 @@ export default function PageHeader({
   const pendingLabel = t('common.pendingQueue', '{n} รายการรอส่ง');
 
   return (
-    <header className={`flex flex-wrap items-end justify-between gap-4 mb-7 ${resolved}`}>
+    <header className={`page-head flex flex-wrap items-end justify-between gap-4 mb-7 ${resolved}`}>
       <div className="min-w-0 flex-1">
         {eyebrow && (
           <div className="flex items-center gap-2 mb-1.5">
