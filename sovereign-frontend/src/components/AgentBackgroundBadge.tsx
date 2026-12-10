@@ -5,6 +5,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useFeatureStore } from '../stores/useFeatureStore';
 import { authFetch } from '../lib/apiFetch';
 import { useLanguageStore } from '../stores/useLanguageStore';
+import { usePolling } from '../hooks/usePolling';
 
 /**
  * ป้ายแจ้งเตือนทั่วทั้งแอป: เมื่อมีงาน AI ทำงานเบื้องหลัง จะแสดง badge มุมขวาล่าง
@@ -20,6 +21,8 @@ export default function AgentBackgroundBadge() {
   // ผู้ใช้ที่ไม่มีสิทธิ์ /ai-agent จะโดน 403 ทุกครั้งที่ถามงานนี้ — หยุดถามหลัง 403 ครั้งแรก
   // ไม่งั้น console ของทุกหน้า (รวม /business-tax) จะมี error ค้างตลอดเวลา
   const forbiddenRef = useRef(false);
+  // GRAPHICS-V8 (ข้อ 3): ตัวถามงานล่าสุด (เก็บไว้ให้ usePolling + pauseWhenHidden เรียกต่อ)
+  const checkRef = useRef<() => Promise<void>>(async () => {});
   const t = useLanguageStore((s) => s.t);
   const router = useRouter();
 
@@ -120,12 +123,17 @@ export default function AgentBackgroundBadge() {
     }
 
     check();
-    const interval = setInterval(check, 4000);
+    // GRAPHICS-V8 (ข้อ 3): เก็บตัวถามไว้ให้ usePolling ด้านล่างเรียกทุก 4000 มิลลิวินาที
+    // หยุดถามเมื่อหน้าต่างซ่อน (pauseWhenHidden) กลับมาแล้วถามต่อทันที — โค้ดถามเดิมไม่เปลี่ยน
+    checkRef.current = check;
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      checkRef.current = async () => {};
     };
   }, [isHydrated, isAuthenticated, token, granted]);
+
+  // GRAPHICS-V8 (ข้อ 3): ถามงานเบื้องหลังทุก 4000 มิลลิวินาทีเหมือนเดิม แต่หยุดเมื่อหน้าต่างซ่อน
+  usePolling(() => { void checkRef.current(); }, 4000, { pauseWhenHidden: true });
 
   if (!show) return null;
 

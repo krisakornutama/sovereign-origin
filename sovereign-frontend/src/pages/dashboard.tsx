@@ -4,6 +4,7 @@ import { roleIsSuperadmin, useIsSuperadmin } from '../lib/roles';
 import Link from 'next/link';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useSocket } from '../hooks/useSocket';
+import { usePolling } from '../hooks/usePolling';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 import { API_RECONNECTED_EVENT } from '../hooks/useApiConnection';
 import QuickDeck from '../components/ui/QuickDeck';
@@ -191,8 +192,8 @@ export default function Dashboard() {
   const defconLevel = useRiskStore((s) => s.defconLevel);
   const wealthSummary = useWealthStore((s) => s.summary);
 
-  // หยุดถามถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge
-  const forbiddenRef = useRef<Record<string, boolean>>({});
+  // หยุดถามถาวรหลังเจอ 403 ครั้งแรก — รูปแบบเดียวกับ AgentBackgroundBadge (V8: fetchDataRef เก็บตัวถามล่าสุด)
+  const forbiddenRef = useRef<Record<string, boolean>>({}); const fetchDataRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!isHydrated || !isAuthenticated || !token) return;
@@ -228,16 +229,15 @@ export default function Dashboard() {
           .catch((err:any)=> { markForbidden('knowledge', err?.status); setKidsSummary(null); });
       }
     };
-    fetchData();
-    const interval = setInterval(fetchData, 5000);
+    fetchData(); fetchDataRef.current = fetchData; // V8: ให้ usePolling ด้านล่างเรียกต่อ (แทน setInterval เดิม)
     const onReconnected = () => fetchData();
     window.addEventListener(API_RECONNECTED_EVENT, onReconnected);
     return () => {
-      clearInterval(interval);
       window.removeEventListener(API_RECONNECTED_EVENT, onReconnected);
     };
   }, [isHydrated, isAuthenticated, token, dataReloadKey, granted, hasFeature, isSuperadmin]);
-
+  // V8: ถามทุก 5000 มิลลิวินาทีเหมือนเดิม แต่หยุดเมื่อหน้าต่างซ่อน (pauseWhenHidden) กลับมาแล้วถามต่อทันที
+  usePolling(() => fetchDataRef.current(), 5000, { pauseWhenHidden: true });
   if (!isHydrated) {
     // C6: skeleton แดชบอร์ดแทนข้อความเฉย ๆ — ให้รู้สึกว่าโครงหน้ามาแล้ว ข้อมูลกำลังตามมา
     return (

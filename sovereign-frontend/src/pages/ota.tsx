@@ -9,6 +9,7 @@ import PageHeader from '../components/ui/PageHeader';
 import Icon from '../components/ui/Icon';
 import { useLanguageStore } from '../stores/useLanguageStore';
 import { fmtLocale } from '../lib/formatDate';
+import { usePolling } from '../hooks/usePolling';
 
 interface Firmware {
   file: string;
@@ -94,10 +95,11 @@ export default function OtaPage() {
   useEffect(() => {
     if (!isAuthenticated || !user) return;
     load();
-    // poll สถานะทุก 5 วิ — ดูผลจากอุปกรณ์แบบสดๆ
-    const interval = setInterval(load, 5000);
-    return () => clearInterval(interval);
   }, [isAuthenticated, user, load]);
+
+  // poll สถานะทุก 5000 มิลลิวินาที — ดูผลจากอุปกรณ์แบบสดๆ
+  // GRAPHICS-V8 (ข้อ 3): หยุดถามเมื่อหน้าต่างซ่อน (pauseWhenHidden) กลับมาแล้วถามต่อทันที
+  usePolling(() => { if (isAuthenticated && user) void load(); }, 5000, { pauseWhenHidden: true });
 
   const onPickFile = (f: File | null) => {
     setSelectedFile(f);

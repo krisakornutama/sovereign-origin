@@ -1676,3 +1676,13 @@ html[data-graphics='low'] .btn-primary,
 html[data-graphics='low'] .input { background-image: none; box-shadow: none; }
 html[data-graphics='low'] .page-header-rule { animation: none !important; }
 html[data-theme='light'] body::before { background-image: none; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   GRAPHICS-V8 — หยุดภาพเคลื่อนไหวอัตโนมัติเมื่อหน้าต่างไม่แสดงผล (แผนข้อ 3)
+   คุมด้วย html[data-app-hidden='1'] ที่ fxMotion.ts ตั้งตาม document.hidden
+   ใช้ animation-play-state: paused (ไม่ลบ animation) — กลับมาที่หน้าต่างแล้วเล่นต่อทันที
+   ไม่ต้องรีโหลดหน้า และไม่กระทบกติกาเดิม: ระดับต่ำของ V6 / reduced-motion ยังหยุดอยู่ก่อนแล้ว
+   ═══════════════════════════════════════════════════════════════════ */
+html[data-app-hidden='1'] *, html[data-app-hidden='1'] *::before, html[data-app-hidden='1'] *::after {
+  animation-play-state: paused !important;
+}

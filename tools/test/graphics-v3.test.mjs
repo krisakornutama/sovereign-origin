@@ -317,3 +317,57 @@ test('V7 ข้อ 2: GlassSurface ปิดหักเหแสงเมื่
   assert.ok(/quality\s*!==\s*'low'/.test(src) && src.includes('refraction'), 'GlassSurface must gate refraction on quality !== low');
   assert.ok(src.includes('refraction ? 1 : 0'), 'GlassSurface must still pass refraction 1/0 to the library');
 });
+
+// ── GRAPHICS-V8 (แผนข้อ 3, 10/12/69): หยุดงานเบื้องหลังเมื่อหน้าต่างไม่แสดงผลอัตโนมัติ ──
+// แอนิเมชัน CSS ต้องหยุดเมื่อ document.hidden และเล่นต่อเมื่อกลับมา (ไม่รีโหลดหน้า)
+// งานถามข้อมูลหลักต้องใช้ pauseWhenHidden ของ usePolling ที่มีอยู่แล้ว — เดิมไม่มีผู้เรียกใช้เลย
+// ฉาก WebGL ต้องหยุดเมื่อหน้าต่างไม่แสดงผลด้วย · ระดับ V6 / reduced-motion ยังเหนือกว่าเหมือนเดิม
+const readSrc = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+function v8Section() {
+  const start = CSS.indexOf('GRAPHICS-V8');
+  return start > -1 ? CSS.slice(start) : '';
+}
+
+test('V8: CSS หยุดแอนิเมชันทุกตัวเมื่อหน้าต่างไม่แสดงผล (data-app-hidden)', () => {
+  const s = v8Section();
+  assert.ok(s.length > 0, 'missing GRAPHICS-V8 CSS section');
+  assert.ok(s.includes("html[data-app-hidden='1']"), 'V8 must scope rules under html[data-app-hidden=1]');
+  assert.ok(s.includes('animation-play-state: paused'), 'hidden must pause animations (not remove them, so resume needs no reload)');
+  assert.ok(s.includes('!important'), 'hidden pause must win over fx-on/V6 rules with higher specificity');
+});
+
+test('V8: fxMotion ตั้ง data-app-hidden ตาม visibilitychange โดยไม่ผูกกับ origin app:// เท่านั้น', () => {
+  const fx = readSrc('sovereign-frontend/src/lib/fxMotion.ts');
+  assert.ok(fx.includes('visibilitychange'), 'fxMotion must listen for visibilitychange');
+  assert.ok(fx.includes('document.hidden') || fx.includes('visibilityState'), 'fxMotion must read hidden state');
+  assert.ok(fx.includes('dataset.appHidden'), 'fxMotion must set data-app-hidden on html');
+  assert.ok(fx.includes('delete') && (fx.includes('appHidden') || fx.includes('data-app-hidden')), 'fxMotion must clear data-app-hidden when visible again');
+});
+
+test('V8: งานถามข้อมูลหลักใช้ pauseWhenHidden ของ usePolling (หยุดตอนซ่อน เดินต่อตอนกลับมา)', () => {
+  assert.ok(/pauseWhenHidden/.test(readSrc('sovereign-frontend/src/hooks/usePolling.ts')), 'usePolling must keep the pauseWhenHidden option');
+  for (const [rel, ms] of [
+    ['sovereign-frontend/src/pages/dashboard.tsx', '5000'],
+    ['sovereign-frontend/src/pages/agent-queue.tsx', '5000'],
+    ['sovereign-frontend/src/pages/ota.tsx', '5000'],
+    ['sovereign-frontend/src/pages/alerts.tsx', '10000'],
+    ['sovereign-frontend/src/components/AgentBackgroundBadge.tsx', '4000'],
+  ]) {
+    const src = readSrc(rel);
+    assert.ok(src.includes('usePolling'), `${rel} must use usePolling`);
+    assert.ok(src.includes('pauseWhenHidden: true'), `${rel} must pass pauseWhenHidden: true`);
+    assert.ok(src.includes(ms), `${rel} must keep its ${ms}ms interval`);
+  }
+});
+
+test('V8: hook อ่านสถานะหน้าต่างไม่แสดงผลแบบ SSR-safe และฉาก WebGL หยุดเมื่อซ่อน', () => {
+  const hook = readGlass('usePageHidden.ts');
+  assert.ok(hook.includes('visibilitychange'), 'hook must listen for visibilitychange');
+  assert.ok(hook.includes('document.hidden'), 'hook must read document.hidden');
+  assert.ok(hook.includes('typeof window'), 'hook must be SSR-safe');
+  const backdrop = readGlass('ShaderGradientBackdrop.tsx');
+  assert.ok(backdrop.includes('usePageHidden'), 'ShaderGradientBackdrop must stop when the page is hidden');
+  const orb = readGlass('GlassOrb.tsx');
+  assert.ok(orb.includes('usePageHidden'), 'GlassOrb must stop when the page is hidden');
+});

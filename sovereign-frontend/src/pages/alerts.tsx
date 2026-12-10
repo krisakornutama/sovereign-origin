@@ -10,6 +10,7 @@ import Icon from '../components/ui/Icon';
 import EmptyState from '../components/ui/EmptyState';
 import { useLanguageStore } from '../stores/useLanguageStore';
 import { fmtLocale } from '../lib/formatDate';
+import { usePolling } from '../hooks/usePolling';
 
 interface Alert {
   id?: string;
@@ -30,9 +31,10 @@ export default function AlertsPage() {
   useEffect(() => {
     if (!isHydrated || !isAuthenticated || !token) return;
     fetchAlerts();
-    const interval = setInterval(fetchAlerts, 10000);
-    return () => clearInterval(interval);
   }, [isHydrated, isAuthenticated, token]);
+
+  // GRAPHICS-V8 (ข้อ 3): ถามทุก 10000 มิลลิวินาทีเหมือนเดิม แต่หยุดเมื่อหน้าต่างซ่อน
+  usePolling(() => { if (isHydrated && isAuthenticated && token) void fetchAlerts(); }, 10000, { pauseWhenHidden: true });
 
   const fetchAlerts = async () => {
     try {

@@ -8,6 +8,7 @@ import StatusPill from "../components/ui/StatusPill";
 import Icon from "../components/ui/Icon";
 import { authFetch } from "../lib/apiFetch";
 import { useAuthStore } from "../stores/useAuthStore";
+import { usePolling } from "../hooks/usePolling";
 
 /**
  * Agent Queue — สั่งงานให้ agent บนเครื่องคอมอีกเครื่องทำ
@@ -143,11 +144,8 @@ export default function AgentQueuePage() {
   }, [isAuthenticated, load]);
 
   // ดึงใหม่ทุก 5 วินาที — งานบนเครื่องอีกเครื่องรายงานผลเข้ามาตลอด
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const timer = setInterval(() => void load(), 5000);
-    return () => clearInterval(timer);
-  }, [isAuthenticated, load]);
+  // GRAPHICS-V8 (ข้อ 3): หยุดถามเมื่อหน้าต่างซ่อน (pauseWhenHidden) กลับมาแล้วถามต่อทันที
+  usePolling(() => { if (isAuthenticated) void load(); }, 5000, { pauseWhenHidden: true });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

@@ -12,6 +12,7 @@
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "./useReducedMotion";
 import { useGraphicsQuality } from "./useGraphicsQuality";
+import { usePageHidden } from "./usePageHidden";
 import type { GlassGradientPalette } from "./glassPalettes";
 
 const ShaderGradientScene = dynamic(() => import("./ShaderGradientScene"), {
@@ -39,7 +40,9 @@ export default function ShaderGradientBackdrop({
   // GRAPHICS-V7 (ข้อ 2): ระดับ V6 ต้องคุมฉากด้วย — ต่ำ = หยุดฉาก (ภาพนิ่งเฟรมเดียว)
   // ปานกลาง = ยังเคลื่อนแต่ช้าลง (uSpeed ครึ่งหนึ่ง) สูง = ปกติ · reduced-motion ยังชนะเสมอ
   const quality = useGraphicsQuality();
-  const animate = !reduced && quality !== 'low';
+  // GRAPHICS-V8 (ข้อ 3): หน้าต่างไม่แสดงผล = หยุดฉากด้วย (ประหยัดการ์ดจอ/แบต)
+  const pageHidden = usePageHidden();
+  const animate = !reduced && !pageHidden && quality !== 'low';
   const speed = quality === 'medium' ? 0.12 : 0.28;
 
   return (

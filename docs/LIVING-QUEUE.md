@@ -1033,3 +1033,8 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - หลักฐานภาพ: docs/evidence/desktop-bundle-serve/v7-mobile-high.png, v7-mobile-medium.png (เห็นปุ่ม "ปานกลาง" ไอคอนประกายที่แถบล่าง), v7-hover-high.png, v7-hover-medium.png, v7-hover-low.png (เห็นฉาก 3D แบบนิ่งที่ระดับต่ำ)
 - เก็บกวาด: ลบบัญชีทดสอบ proofapp_b4866f เหลือ proofapp_* = 0 (ยืนยัน Prisma count), ลบไฟล์ token ชั่วคราวแล้ว; เปิดแอปจริงจาก dist-portable ค้างไว้; ไม่ merge/push/deploy ในรอบนี้
 - สถานะ: done (commit หลัก a4e3056 บน branch ai/graphics-v7-mobile-webgl, รอคำสั่ง merge แยกต่างหาก) · ข้อ 3-5 ของแผนยังรอคำสั่งแยก
+
+### GRAPHICS-V8 — หยุดภาพเคลื่อนไหวและงานถามข้อมูลอัตโนมัติเมื่อหน้าต่างไม่แสดงผล (แผนไอเดียต่อยอดข้อ 3, 10/12/69) [in-progress]
+- ที่มา: แผนที่เจ้าของอนุมัติ ข้อ 3 (ต่อจาก GRAPHICS-V7 ข้อ 1-2 done บน branch ai/graphics-v7-mobile-webgl) — ข้อ 4-5 รอคำสั่งแยก
+- งาน: เมื่อ document.hidden แอนิเมชัน V3-V6 ต้องหยุดอัตโนมัติและเล่นต่อเมื่อกลับมาโดยไม่รีโหลดหน้า (ตั้ง html[data-app-hidden] จาก fxMotion/CSS ส่วนกลาง) · ผู้เรียก polling หลักต้องใช้ pauseWhenHidden ที่มีอยู่แล้วใน usePolling (หยุดตอนซ่อนหน้าต่าง เดินต่อตอนกลับมา) · พื้นหลัง 3D/WebGL หยุดเมื่อหน้าต่างไม่แสดงผลด้วย · คงกติกาเดิม: ระดับกราฟิก V6 และ Windows reduced-motion ยังมีผลเหนือกว่าตามเดิม
+- เกณฑ์ปิด: เทสต์แดงก่อนแก้ (exit 1) แล้วเขียวหลังแก้, npm run verify ผ่าน 6/6 ที่ MAIN ก่อน commit หลัก, build แอป desktop + ทดลองสลับหน้าต่างบนแอปที่แพ็กจริงพิสูจน์หยุด/เล่นต่อโดยไม่รีโหลด, asar ตรงกัน, บัญชี/ไฟล์ทดสอบเหลือ 0, tree สะอาด — ไม่ merge/push/deploy ในรอบนี้
