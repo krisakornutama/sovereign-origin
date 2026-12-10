@@ -303,7 +303,7 @@ const READ_MOTION_PANEL = `(() => {
   };
 })()`;
 
-async function probeMotionPanel(client, origin, waitMs) {
+async function probeMotionPanel(client, origin, waitMs, shotsDir) {
   await client.send('Page.navigate', { url: `${origin}/settings/` });
   await waitFor(
     async () => !!(await client.evalJs(`!!document.querySelector('[data-shader-motion]')`)),
@@ -337,6 +337,11 @@ async function probeMotionPanel(client, origin, waitMs) {
   });
   await sleep(900);
   out.reduced = await read();
+  // หลักฐานภาพ: แผงบอกเหตุผลตอนถูกบังคับ reduced-motion
+  if (shotsDir) {
+    await client.shot(path.join(shotsDir, 'settings-motion-reduced.png'));
+    out.shots = { ...(out.shots || {}), reduced: 'settings-motion-reduced.png' };
+  }
 
   // 3) เลือกระดับ "ต่ำ" ผ่านปุ่มจริงในหน้า Settings → แผงต้องบอกว่าหยุดเพราะระดับต่ำ
   await client.send('Emulation.setEmulatedMedia', { features: [] });
@@ -363,6 +368,18 @@ async function probeMotionPanel(client, origin, waitMs) {
   );
   await sleep(900);
   out.restored = await read();
+
+  // หลักฐานภาพ: แผงบอก "ไม่หยุด — กำลังเคลื่อน" (บังคับ no-preference เฉพาะตอนถ่าย)
+  if (shotsDir) {
+    await client.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    });
+    await client.evalJs(FORCE_VISIBLE);
+    await sleep(900);
+    await client.shot(path.join(shotsDir, 'settings-motion-moving.png'));
+    out.shots = { ...(out.shots || {}), moving: 'settings-motion-moving.png' };
+    await client.send('Emulation.setEmulatedMedia', { features: [] });
+  }
   return out;
 }
 
@@ -439,7 +456,7 @@ async function collect(args) {
     }
 
     report.probes.offscreen = await probeOffscreen(client, args.origin, args.wait);
-    report.probes.motionPanel = await probeMotionPanel(client, args.origin, args.wait);
+    report.probes.motionPanel = await probeMotionPanel(client, args.origin, args.wait, args.shots);
 
     // คืนแอปเป็นค่าปกติ (สูง + มืด) ให้เจ้าของใช้ต่อได้ทันที
     await client.evalJs(`(() => {
