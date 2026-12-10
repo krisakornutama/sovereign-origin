@@ -1046,3 +1046,5 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - หลักฐานภาพ: docs/evidence/desktop-bundle-serve/v8-dash-visible.png, v8-dash-hidden.png, v8-dash-back.png, v8-hover.png, v8b-visible.png, v8b-hidden.png, v8b-back.png
 - เก็บกวาด: ลบบัญชีทดสอบ proofapp_d48cda เหลือ proofapp_* = 0 (ยืนยัน Prisma count), ลบไฟล์ token ชั่วคราวแล้ว; เปิดแอปจริงจาก dist-portable ค้างไว้; ไม่ merge/push/deploy ในรอบนี้
 - สถานะ: done (commit หลัก 0cd32cb บน branch ai/graphics-v7-mobile-webgl, รอคำ세 merge แยกต่างหาก) · ข้อ 4-5 ของแผนยังรอคำสั่งแยก
+
+หมายเหตุแก้ไขคำตกหล่น: บรรทัดสถานะด้านบนให้อ่านว่า “รอคำสั่ง merge แยกต่างหาก” (บรรทัดเดิมมีตัวอักษรเกิน 1 ตัว) — บันทึกนี้ต่อท้ายโดยไม่ลบประวัติเดิม
