@@ -1726,3 +1726,35 @@ html[data-theme='light'] .page-head::before { display: none; }
   .page-head-v10-never, html:not([data-fx-motion='on']) .page-head::before { animation: none !important; opacity: 0 !important; }
   html[data-fx-motion='on'] .page-head::before { animation: fx-v10-diag 9s ease-in-out infinite alternate; opacity: 1; }
 }
+/* ═══════════════════════════════════════════════════════════════════
+   GRAPHICS-V13/V16 — แสงเฉียงหัวหน้า: ปานกลางแบบนิ่ง (V13) + ธีมสว่างเฉพาะสูง (V16)
+   ต่อจาก V10 โดยไม่แตะกฎเดิม: กฎท้ายสุดนี้ชนะตามลำดับ cascade
+   ── V13 (แผนข้อ 4): ระดับปานกลางมีแสงเฉียงที่หัวหน้าแบบนิ่ง ไม่มีภาพเคลื่อนไหว
+      (ไม่เปลืองแรงเครื่องเลย) ต่ำยังไม่มีเด็ดขาดตามกฎปิดของ V10/V6
+   ── V16 (แผนข้อ 7): ธีมสว่างระดับสูงมีแสงเฉียงโทนเข้มเห็นได้บนพื้นสว่าง
+      (กฎปิด display:none ของ V10 สำหรับธีมสว่างยังคงอยู่ — กฎ display:block
+       ที่เฉพาะเจาะจงกว่านี้ชนะเฉพาะเมื่อ data-graphics=high จึงไม่เผยแสงให้ปานกลาง/ต่ำ)
+   ── reduced-motion/หน้าต่างซ่อน: ตามกฎ V10/V8 เดิมโดยอัตโนมัติ
+   หมายเหตุ minifier: ใส่ตัวดัมมี่ไว้ก่อนตัวเลือกปฏิเสธเสมอ (บทเรียน V4/V5)
+   ═══════════════════════════════════════════════════════════════════ */
+html[data-graphics='medium'] .page-head { position: relative; overflow: hidden; }
+html:not([data-fx-motion='on']) .page-head::before { animation: none !important; }
+html[data-graphics='medium'] .page-head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.05) 47%, rgba(var(--lux-gold-rgb), 0.045) 56%, transparent 70%);
+  background-size: 230% 100%;
+  background-repeat: no-repeat;
+  background-position: 45% 0;
+  animation: none !important;
+}
+html[data-theme='light'][data-graphics='high'] .page-head::before {
+  display: block;
+  background: linear-gradient(115deg, transparent 30%, rgba(5, 122, 85, 0.14) 47%, rgba(180, 83, 9, 0.10) 56%, transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-head-v13-never, html:not([data-fx-motion='on']) .page-head::before { animation: none !important; }
+  html[data-graphics='medium'] .page-head::before { animation: none !important; }
+}

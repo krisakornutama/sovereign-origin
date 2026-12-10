@@ -13,6 +13,8 @@ import dynamic from "next/dynamic";
 import { useReducedMotion } from "./useReducedMotion";
 import { useGraphicsQuality } from "./useGraphicsQuality";
 import { usePageHidden } from "./usePageHidden";
+import { useOnScreen } from "./useOnScreen";
+import { useBatterySaver } from "./useBatterySaver";
 import type { GlassGradientPalette } from "./glassPalettes";
 
 const ShaderGradientScene = dynamic(() => import("./ShaderGradientScene"), {
@@ -42,11 +44,16 @@ export default function ShaderGradientBackdrop({
   const quality = useGraphicsQuality();
   // GRAPHICS-V8 (ข้อ 3): หน้าต่างไม่แสดงผล = หยุดฉากด้วย (ประหยัดการ์ดจอ/แบต)
   const pageHidden = usePageHidden();
-  const animate = !reduced && !pageHidden && quality !== 'low';
+  // GRAPHICS-V11 (แผนข้อ 2): อยู่นอกจอ = หยุดฉากด้วย (ผู้ใช้เลื่อนลงไปแล้วไม่มีใครเห็นภาพนี้)
+  const { ref: boxRef, onScreen } = useOnScreen<HTMLDivElement>();
+  // GRAPHICS-V15 (แผนข้อ 6): ถอดปลั๊ก = หยุดเฉพาะฉากนี้ ไม่เปลี่ยนระดับกราฟิกของผู้ใช้
+  const batterySaver = useBatterySaver();
+  const animate = !reduced && !pageHidden && onScreen && !batterySaver && quality !== 'low';
   const speed = quality === 'medium' ? 0.12 : 0.28;
 
   return (
     <div
+      ref={boxRef}
       aria-hidden="true"
       data-reduced-motion={reduced ? "1" : "0"}
       className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}

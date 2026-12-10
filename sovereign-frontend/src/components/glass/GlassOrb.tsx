@@ -16,6 +16,7 @@ import dynamic from "next/dynamic";
 import { useReducedMotion } from "./useReducedMotion";
 import { useGraphicsQuality } from "./useGraphicsQuality";
 import { usePageHidden } from "./usePageHidden";
+import { useBatterySaver } from "./useBatterySaver";
 import type { GlassGradientPalette } from "./glassPalettes";
 
 function OrbPlaceholder() {
@@ -44,6 +45,8 @@ export default function GlassOrb({ palette = "aurora", className = "", height = 
   const quality = useGraphicsQuality();
   // GRAPHICS-V8 (ข้อ 3): หน้าต่างไม่แสดงผล = หยุดหมุน (demand เฟรมเดียว) ด้วย
   const pageHidden = usePageHidden();
+  // GRAPHICS-V15 (แผนข้อ 6): ถอดปลั๊ก = หยุดหมุนฉากนี้ ไม่เปลี่ยนระดับกราฟิกของผู้ใช้
+  const batterySaver = useBatterySaver();
   const boxRef = useRef<HTMLDivElement | null>(null);
   // เริ่มที่ true เพื่อให้เฟรมแรกมีภาพ (observer จะปรับตามจริงทันทีหลัง mount)
   const [onScreen, setOnScreen] = useState(true);
@@ -64,7 +67,7 @@ export default function GlassOrb({ palette = "aurora", className = "", height = 
 
   return (
     <div ref={boxRef} className={`relative w-full ${className}`} style={{ height }}>
-      <GlassOrbScene palette={palette} animate={!reduced && !pageHidden && onScreen && quality !== 'low'} mode={quality} />
+      <GlassOrbScene palette={palette} animate={!reduced && !pageHidden && onScreen && !batterySaver && quality !== 'low'} mode={quality} />
     </div>
   );
 }

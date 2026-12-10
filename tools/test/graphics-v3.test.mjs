@@ -451,9 +451,9 @@ test('V10: เส้นตารางรายหน้าเป็นชั้
   assert.ok(v10.includes('28px 28px'), 'V10 grid must use its own finer 28px spacing, distinct from the V5 36px / V6 44px grids');
 });
 
-test('V10: ระดับต่ำและปานกลางไม่มีตกแต่งชุดนี้เด็ดขาด และธีมสว่างถูกยกเว้นตามกติกาเดิม', () => {
+test('V10: ระดับต่ำไม่มีตกแต่งชุดนี้เด็ดขาด และธีมสว่างถูกยกเว้นตามกติกาเดิม (ปานกลางแบบนิ่งเป็นงานแยก V13)', () => {
   const v10 = cssFromV10();
-  assert.ok(!/html\[data-graphics='(low|medium)'\][^\{]*\.page-head/.test(v10), 'V10 head decoration must not exist at low/medium');
+  assert.ok(!/html\[data-graphics='low'\][^\{]*\.page-head/.test(v10), 'V10 head decoration must not exist at low');
   assert.ok(!/html\[data-graphics='(low|medium)'\][^\{]*28px/.test(v10), 'V10 grid must not exist at low/medium');
   assert.ok(/data-theme='light'/.test(v10), 'V10 block must exempt the light theme like V5/V6');
 });
@@ -477,4 +477,100 @@ test('V10: ไม่เปลี่ยนระดับกราฟิกเอ
   assert.ok(!header.includes('applyAppearance'), 'PageHeader must never re-apply appearance');
   const v10 = cssFromV10();
   assert.ok(!/PerfHint|useFpsWatch/.test(v10), 'V10 CSS must not touch the V9 perf hint');
+});
+// บล็อกเทสต์ใหม่ V11-V16 (แผนไอเดียต่อยอดข้อ 2-7) — ต่อท้าย tools/test/graphics-v3.test.mjs
+// กติกาที่ต้องคงไว้ทุกข้อ: ไม่เปลี่ยนระดับกราฟิกเองโดยไม่ถามผู้ใช้, เคารพ reduced-motion และหน้าต่างซ่อนตาม V8,
+// ไม่ผูกกับ origin เฉพาะ (เว็บปกติก็ได้ประโยชน์) ยกเว้นกติกา desktop fx-on เดิมของ V3-V6/V9
+
+// ── GRAPHICS-V11 (แผนข้อ 2): หยุดฉาก WebGL และแสงที่เคลื่อนไหวเมื่อชิ้นนั้นอยู่นอกจอ ──
+// พื้นหลังไล่สีใช้ ShaderGradientCanvas ของไลบรารีซึ่งมี lazyLoad/threshold อยู่แล้ว แต่ animate ยังเป็น
+// true ตลอดตราบใดที่ไม่ reduced/hidden/low — ต้องผูกกับ IntersectionObserver ของตัวเองด้วย
+// แสงเฉียงหัวหน้า (.page-head::before) ยังวิ่งแม้หัวหน้าเลื่อนหายไปจากจอ — ต้องหยุดด้วย view-timeline
+// หรือ attribute ที่ hook ตั้งให้เมื่อหัวหน้าไม่อยู่ในจอ (CSS ล้วนทำไม่ได้ ต้องมี hook/J S ช่วย)
+test('V11: ShaderGradientBackdrop หยุดฉากเมื่ออยู่นอกจอ (IntersectionObserver) และเดินต่อเมื่อกลับมา', () => {
+  const src = readGlass('ShaderGradientBackdrop.tsx');
+  assert.ok(src.includes('useOnScreen'), 'backdrop must use the useOnScreen hook (IntersectionObserver inside)');
+  assert.ok(/onScreen|inView|visible/.test(src), 'backdrop must track on-screen state');
+  assert.ok(/!onScreen|onScreen\s*&&|animate[^\n]*onScreen/.test(src), 'animate must include the on-screen gate');
+});
+
+test('V11: hook อ่านชิ้นที่อยู่นอกจอแบบตั้งเวลาได้ และฉากหยุดโดยไม่เปลี่ยนระดับกราฟิก', () => {
+  const hookPath = path.join(GLASS_DIR, 'useOnScreen.ts');
+  assert.ok(fs.existsSync(hookPath), 'useOnScreen hook must exist');
+  const hook = fs.readFileSync(hookPath, 'utf8');
+  assert.ok(hook.includes('IntersectionObserver'), 'hook must use IntersectionObserver');
+  assert.ok(hook.includes('typeof window') || hook.includes('typeof IntersectionObserver'), 'hook must be SSR-safe');
+  const backdrop = readGlass('ShaderGradientBackdrop.tsx');
+  assert.ok(!backdrop.includes('setGraphicsQuality'), 'off-screen stop must never change the graphics level');
+});
+
+// ── GRAPHICS-V12 (แผนข้อ 3): จำเครื่องช้าไว้ข้ามการเปิดแอป ──
+// ปัจจุบันยอมลด (accept) เปลี่ยนระดับผ่าน localStorage ของ V6 อยู่แล้ว — ขาดการจำ "เหตุผล/ที่มา" และ
+// ป้าย "ลดเองเพราะเครื่องช้า" ใน Settings พร้อมปุ่มคืนระดับสูงที่ชัด ต้องจำใน localStorage (ไม่ใช่ session)
+// และต้องไม่บังคับ: ผู้ใช้คืนระดับสูงเองได้ทุกครั้งจาก Settings ซึ่งต้องล้างป้ายจำนั้น
+test('V12: กดยอมลดจากคำเสนอแล้วจำที่มาข้ามการเปิดแอป (localStorage แยกคีย์ ไม่ใช่ session อย่างเดียว)', () => {
+  const hint = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/components/layout/PerfHint.tsx'), 'utf8');
+  assert.ok(hint.includes('localStorage'), 'accepted lowering must be remembered across launches via localStorage');
+  assert.ok(/perf|slow|accepted|lowered/.test(hint), 'must record that the user accepted a perf lowering');
+  assert.ok(hint.includes('setGraphicsQuality'), 'lowering still goes through the V6 setter');
+  assert.ok(!/useEffect\([\s\S]{0,300}setGraphicsQuality/.test(hint), 'must never auto-apply from an effect');
+});
+
+test('V12: Settings บอกได้ว่าลดเพราะเครื่องช้า และคืนระดับสูงได้โดยล้างป้ายจำ', () => {
+  assert.ok(SETTINGS_TSX.includes('sovereign-perf-accepted'), 'settings must read the remembered perf-accepted marker');
+  assert.ok(/เครื่องช้า|perf|หน่วง/.test(SETTINGS_TSX), 'settings must explain the remembered lowering in plain words');
+});
+
+// ── GRAPHICS-V13 (แผนข้อ 4): ระดับปานกลางมีแสงเฉียงแบบนิ่ง ──
+// V10 ให้แสงเฉียงเฉพาะสูงและเคลื่อนไหว 9s — ปานกลางต้องมีแสงเดียวกันแบบนิ่ง (animation:none)
+// ต่ำยังต้องไม่มีเลย และธีมสว่างยังยกเว้น (ยกเว้นกฎ V15 แสงธีมสว่างเฉพาะสูง ด้านล่าง)
+test('V13: ระดับปานกลางเห็นแสงเฉียงนิ่งที่หัวหน้า ต่ำไม่มีเด็ดขาด', () => {
+  assert.ok(/html\[data-graphics='medium'\]\s+\.page-head::before/.test(CSS), 'medium must get a static diagonal head light');
+  const med = CSS.match(/html\[data-graphics='medium'\]\s+\.page-head::before\s*\{[^}]*\}/);
+  assert.ok(med && /animation:\s*none/.test(med[0]), 'medium head light must be static (animation: none)');
+  assert.ok(med && /linear-gradient\(115deg/.test(med[0]), 'medium head light must be the same diagonal gradient');
+  const v13block = CSS.slice(CSS.indexOf('GRAPHICS-V13')); assert.ok(!/html\[data-graphics='low'\][^\{]*\.page-head/.test(v13block), 'low must have no head light at all in the V13/V16 block');
+});
+
+// ── GRAPHICS-V14 (แผนข้อ 5): ตัววัดเฟรม + คำอธิบาย 3 ระดับใน Settings ──
+// ตัววัดต้องใช้ rAF ชุดเดียวกับ useFpsWatch และหยุดเมื่อหน้าต่างซ่อน/เลื่อนออก (Settings เป็นหน้าที่อ่านจบแล้วเลื่อนลง)
+test('V14: Settings มีตัววัดเฟรมปัจจุบันที่หยุดเมื่อหน้าต่างซ่อนและคำอธิบายครบ 3 ระดับ', () => {
+  assert.ok(SETTINGS_TSX.includes('useLiveFps') || SETTINGS_TSX.includes('FpsMeter'), 'settings must show a live fps meter');
+  assert.ok(SETTINGS_TSX.includes('settings.graphics.hintLow') && SETTINGS_TSX.includes('settings.graphics.hintMedium') && SETTINGS_TSX.includes('settings.graphics.hintHigh'), 'settings must explain all three levels');
+  assert.ok(/เฟรม|fps/.test(SETTINGS_TSX), 'settings must use the word frames/fps in plain language');
+});
+
+test('V14: ตัววัดเฟรมแยกไฟล์ SSR-safe หยุดนับเมื่อซ่อนและไม่เปลี่ยนระดับเอง', () => {
+  const p = path.join(ROOT, 'sovereign-frontend/src/hooks/useLiveFps.ts');
+  const c = path.join(ROOT, 'sovereign-frontend/src/components/ui/FpsMeter.tsx');
+  assert.ok(fs.existsSync(p) || fs.existsSync(c), 'fps meter hook/component must exist');
+  const src = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : fs.readFileSync(c, 'utf8');
+  assert.ok(src.includes('requestAnimationFrame'), 'meter must measure with rAF');
+  assert.ok(src.includes('document.hidden'), 'meter must not count frames while hidden');
+  assert.ok(!src.includes('setGraphicsQuality'), 'meter must never change the level itself');
+});
+
+// ── GRAPHICS-V15 (แผนข้อ 6): โหมดประหยัดเมื่อใช้แบตเตอรี่ หยุดเฉพาะฉาก WebGL ──
+// ใช้ navigator.getBattery() ถ้ามี (Chrome/Edge) + เหตุการณ์ chargingchange; เบราว์เซอร์ที่ไม่มีต้องไม่พัง
+// ห้ามเปลี่ยนระดับกราฟิก (V12/V6 คงเดิม) — แค่หยุด animate ของฉากเหมือน reduced-motion ชั่วคราว
+test('V15: ถอดปลั๊กแล้วหยุดเฉพาะฉาก WebGL ไม่เปลี่ยนระดับกราฟิก และไม่มี API แบตก็ไม่พัง', () => {
+  const hookPath = path.join(GLASS_DIR, 'useBatterySaver.ts');
+  assert.ok(fs.existsSync(hookPath), 'useBatterySaver hook must exist');
+  const hook = fs.readFileSync(hookPath, 'utf8');
+  assert.ok(hook.includes('getBattery'), 'must use navigator.getBattery when available');
+  assert.ok(hook.includes('typeof window') || hook.includes('typeof navigator'), 'must be SSR-safe');
+  assert.ok(!hook.includes('setGraphicsQuality'), 'battery saver must never change the graphics level');
+  const backdrop = readGlass('ShaderGradientBackdrop.tsx');
+  const orb = readGlass('GlassOrb.tsx');
+  assert.ok(backdrop.includes('useBatterySaver'), 'backdrop must consult the battery saver');
+  assert.ok(orb.includes('useBatterySaver'), 'orb must consult the battery saver');
+});
+
+// ── GRAPHICS-V16 (แผนข้อ 7): แสงเฉียงและตารางสำหรับธีมสว่างเฉพาะระดับสูง ──
+// เดิมธีมสว่างยกเว้นแสง V10 ทั้งหมด (display:none) — ต้องมีแสงเฉียงโทนสว่างเห็นได้บนพื้นสว่าง
+// ระดับปานกลาง/ต่ำธีมสว่างยังไม่มี (V13 นิ่งเฉพาะธีมมืด) และแสงสว่างห้ามใช้สีขาวล้วนจนจางหาย
+test('V16: ธีมสว่างระดับสูงมีแสงเฉียงโทนสว่าง และระดับปานกลาง/ต่ำธีมสว่างยังไม่มี', () => {
+  assert.ok(/html\[data-theme='light'\]\[data-graphics='high'\][^\{]*\.page-head::before/.test(CSS) || /html\[data-graphics='high'\]\[data-theme='light'\][^\{]*\.page-head::before/.test(CSS), 'light theme high must get its own head light');
+  assert.ok(!/html\[data-graphics='(low|medium)'\]\[data-theme='light'\][^\{]*\.page-head/.test(CSS), 'light theme low/medium must stay without the head light');
+  assert.ok(/html\[data-theme='light'\]\[data-graphics='high'\][^\{]*\.page-head::before[^\{]*\{[^}]*display:\s*block/.test(CSS), 'light-theme high override must re-show the head light');
 });

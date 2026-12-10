@@ -19,6 +19,7 @@ import {
   type GraphicsQuality,
 } from '../lib/config';
 import { authFetch } from '../lib/apiFetch';
+import { useLiveFps } from '../hooks/useLiveFps';
 import { roleIsSuperadmin } from '../lib/roles';
 import OfflineQueuePanel from '../components/system/OfflineQueuePanel';
 import Sidebar from '../components/layout/Sidebar';
@@ -40,6 +41,10 @@ export default function SettingsPage() {
   const [theme, setThemeState] = useState<Theme>('dark');
   const [fontScale, setFontScaleState] = useState<FontScale>('normal');
   const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>('high');
+  // GRAPHICS-V14 (แผนข้อ 5): เฟรมปัจจุบันของเครื่องนี้ (ภาพต่อวินาที) ให้ผู้ใช้เห็นเองว่าเครื่องลื่นแค่ไหน
+  const liveFps = useLiveFps(true);
+  // GRAPHICS-V12 (แผนข้อ 3): ระดับปัจจุบันลดเพราะผู้ใช้กดยอมจากคำเสนอเครื่องช้า (V9) หรือไม่
+  const [perfAcceptedLevel, setPerfAcceptedLevel] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false);
@@ -68,6 +73,16 @@ export default function SettingsPage() {
     setThemeState(getTheme());
     setFontScaleState(getFontScale());
     setGraphicsQualityState(getGraphicsQuality());
+    // GRAPHICS-V12: อ่านป้าย "ลดเพราะเครื่องช้า" ที่จำข้ามการเปิดแอปไว้ (ถ้ามี)
+    try {
+      const raw = localStorage.getItem('sovereign-perf-accepted');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { level?: string };
+        if (parsed.level) setPerfAcceptedLevel(parsed.level);
+      }
+    } catch {
+      /* ป้ายอ่านไม่ได้ = ไม่มีป้าย (ปล่อยตามนั้น) */
+    }
   }, []);
 
   useEffect(() => {
@@ -325,6 +340,14 @@ export default function SettingsPage() {
     setGraphicsQuality(next);
     setGraphicsQualityState(next);
     applyAppearance();
+    // GRAPHICS-V12: ผู้ใช้เลือกระดับเองใน Settings = เลิกจำว่า "ลดเพราะเครื่องช้า" ทันที
+    // (รวมถึงกดคืนระดับสูงเอง — ไม่มีใครบังคับให้อยู่ระดับต่ำไว้ได้)
+    try {
+      localStorage.removeItem('sovereign-perf-accepted');
+    } catch {
+      /* ปล่อยตามนั้น */
+    }
+    setPerfAcceptedLevel(null);
     const label =
       next === 'low'
         ? t('settings.graphics.low', 'ต่ำ')
@@ -536,6 +559,16 @@ export default function SettingsPage() {
                 ? t('settings.graphics.hintMedium', 'ปานกลาง: แสงรอบการ์ดหยุดนิ่ง เงาลดลง ยังดูหรูแต่เบากว่า')
                 : t('settings.graphics.hintHigh', 'สูง: เอฟเฟกต์ครบทุกอย่าง หรูหราที่สุด (ค่าเริ่มต้น)')}
           </p>
+          {/* GRAPHICS-V14 (แผนข้อ 5) + V12 (ข้อ 3): ตัววัดเฟรมสด + ป้ายจำเครื่องช้า */}
+          <p className="text-xs text-gray-400" data-fps-meter="1">
+            {t('settings.graphics.fpsNow', 'เฟรมตอนนี้')}: <span className="readout text-emerald-300">{liveFps > 0 ? liveFps : '—'}</span> {t('settings.graphics.fpsUnit', 'เฟรม/วินาที')}
+            {liveFps > 0 && liveFps < 20 ? ` — ${t('settings.graphics.fpsLow', 'ต่ำกว่าเส้น 20 เฟรม/วินาทีที่ระบบใช้เตือนว่าเครื่องหน่วง')}` : ''}
+          </p>
+          {perfAcceptedLevel && (
+            <p className="text-xs text-amber-300" data-perf-accepted="1">
+              {t('settings.graphics.perfAcceptedNotice', 'ระดับนี้จำไว้จากครั้งก่อนที่คุณกดลดเพราะเครื่องหน่วง เปลี่ยนระดับด้านบนได้ทันที ระบบไม่บังคับ')}
+            </p>
+          )}
         </section>
 
         {/* ขนาดตัวอักษร */}

@@ -16,6 +16,9 @@ import Icon from '../ui/Icon';
 
 // ปฏิเสธไปแล้วในเซสชันนี้ = ไม่ถามซ้ำในเซสชันเดียวกัน (ปิดแอปเปิดใหม่ถามได้อีกครั้ง)
 const DISMISSED_KEY = 'sovereign-perf-hint-dismissed';
+// GRAPHICS-V12 (แผนข้อ 3): ผู้ใช้กดยอมลดแล้วจำข้ามการเปิดแอปไว้ใน localStorage
+// เครื่องช้าจะได้ไม่ต้องเริ่มที่ระดับสูงแล้วหน่วงทุกครั้งที่เปิดแอป — ระดับที่ลดไปอยู่
+// ใน sovereign-graphics-quality (V6) อยู่แล้ว คีย์นี้เก็บแค่ "ที่มา" ให้หน้า Settings อธิบายได้\n// ว่าลดเพราะเครื่องช้า และคืนระดับสูงเองได้ทุกครั้ง (ผู้ใช้ไม่เสียการควบคุม)
 
 function alreadyDismissed(): boolean {
   try {
@@ -82,6 +85,12 @@ export default function PerfHint() {
     const next = quality === 'high' ? 'medium' : 'low';
     setGraphicsQuality(next);
     applyAppearance();
+    // GRAPHICS-V12: จำไว้ข้ามการเปิดแอปว่าลดระดับนี้เพราะเครื่องช้า (ผู้ใช้กดยอมเอง)
+    try {
+      localStorage.setItem('sovereign-perf-accepted', JSON.stringify({ level: next, at: new Date().toISOString() }));
+    } catch {
+      /* localStorage ใช้ไม่ได้ = ระดับยังลดตามปกติ แค่จำที่มาไม่ได้ (ปล่อยตามนั้น ไม่พัง) */
+    }
     setSuggested(false);
   };
 
