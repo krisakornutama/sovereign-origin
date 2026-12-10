@@ -454,7 +454,7 @@ export default function MachineConsolePage() {
         </div>
 
         {/* ปุ่มเดียวสั่งทั้งวง LAN + ผลรายเครื่องอยู่ในที่เดียว (เจ้าของสั่ง 11/10/69) */}
-        <div className={popout ? "hidden" : "flex flex-wrap items-center gap-3 rounded border border-gray-800 bg-gray-900/30 px-3 py-2"}>
+        <div className={popout ? "hidden" : "machine-panel flex flex-wrap items-center gap-3 rounded border border-gray-800 bg-gray-900/30 px-3 py-2"}>
           <button
             type="button"
             disabled={bulkBusy || onlineMachines.length === 0}
@@ -575,7 +575,7 @@ export default function MachineConsolePage() {
           </aside>
 
           {/* พื้นที่ทำงานของเครื่องที่เลือก */}
-          <section className="space-y-4">
+          <section className="machine-panel space-y-4 rounded border border-gray-800/60 bg-gray-900/20 p-4">
             {!active ? (
               <p className="text-sm text-gray-500">เลือกเครื่องทางซ้ายก่อน</p>
             ) : (

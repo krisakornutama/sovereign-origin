@@ -16,6 +16,8 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useFeatureStore } from '../stores/useFeatureStore';
 import { useLanguageStore } from '../stores/useLanguageStore';
 import '../styles/globals.css';
+// GRAPHICS-V4: เปิดเอฟเฟกต์ในแอป desktop (app://) ทุกหน้า — ตั้ง data-fx-motion ก่อนวาด
+import '../lib/fxMotion';
 // วัสดุ Liquid Glass (@vepando/liquid-glass-react) — global CSS ของ Pages Router import ได้เฉพาะ _app
 import '@vepando/liquid-glass-react/style.css';
 

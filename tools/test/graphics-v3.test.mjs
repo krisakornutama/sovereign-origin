@@ -126,5 +126,50 @@ test('origin app:// ตั้ง data-fx-motion เอง และปิดไ�
   assert.match(mod, /window\.location\.protocol === 'app:'/, 'ต้องจำกัดที่ origin app:// เท่านั้น');
   assert.match(mod, /localStorage\.getItem\('sovereign-fx-motion'\)/, 'ต้องอ่านค่าปิดจาก localStorage');
   assert.match(mod, /dataset\.fxMotion = 'on'/, 'ต้องตั้ง data-fx-motion=on');
-  assert.match(DASH, /import '\.\.\/lib\/fxMotion';/, 'แดชบอร์ดต้อง import โมดูลนี้');
+  const APP = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/pages/_app.tsx'), 'utf8');
+  assert.match(APP, /import '\.\.\/lib\/fxMotion';/, '_app ต้อง import โมดูลนี้ (ทุกหน้า ไม่ใช่แค่แดชบอร์ด)');
+  assert.doesNotMatch(DASH, /import '\.\.\/lib\/fxMotion';/, 'แดชบอร์ดไม่ต้อง import ซ้ำ (ตั้งครั้งเดียวที่ _app)');
+});
+
+// ── GRAPHICS-V4 (คำสั่งเจ้าของ 10/12/69): เอฟเฟกต์ต้องครอบทุกหน้า ไม่ใช่แค่แดชบอร์ด ──
+function v4Section() {
+  const start = CSS.indexOf('GRAPHICS-V4 — ชั้นกราฟิก');
+  return start > -1 ? CSS.slice(start) : '';
+}
+test('V4: มี selector กลางครอบการ์ดทุกหน้า', () => {
+  const s = v4Section();
+  assert.ok(s.length > 0, 'missing GRAPHICS-V4 section');
+  assert.ok(s.includes('.card:not(.tax-paper)'), 'V4 must target .card globally (every page, not only main)');
+  assert.ok(s.includes(':not(.hud-brackets)::after'), 'V4 orbit must not override the dashboard sweep on hud-brackets cards');
+  assert.ok(s.includes('.panel:not(.tax-paper)'), 'V4 must cover .panel pages like machine-console');
+  const block = reduceMotionText();
+  assert.ok(block.includes("html:not([data-fx-motion='on']) .card:not(.tax-paper)::after"), 'off state must kill orbit via html:not selector');
+  assert.ok(block.includes('.machine-panel::after'), 'off state must kill orbit on machine-console panels too');
+  // machine-console ใช้ Tailwind classes ไม่มี .card/.panel — แผงหลักต้องใช้คลาสกลาง .machine-panel
+  const MC = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/pages/machine-console.tsx'), 'utf8');
+  assert.ok(MC.includes('machine-panel'), 'machine-console must use the global .machine-panel orbit class');
+  // กฎเปิดคืนเฉพาะ data-fx-motion=on ห้ามหลงเหลือในบล็อก reduced-motion (กฎ V4 อยู่ปลายไฟล์ ไม่ใช่ในบล็อกนี้)
+  assert.ok(!block.includes("html[data-fx-motion='on'] .card"), 'reduced block must not re-enable orbit for .card (off must kill it)');
+  assert.ok(s.includes('conic-gradient'), 'V4 orbit light must use conic-gradient');
+  assert.ok(s.includes('@keyframes fx-orbit'), 'V4 must define fx-orbit keyframes');
+  assert.ok(s.includes('@keyframes fx-rail-run'), 'V4 must define fx-rail-run keyframes');
+});
+test('V4: ยกเว้นแท็บภาษี ธีมรายโดเมน และธีมสว่าง', () => {
+  const s = v4Section();
+  assert.ok(s.includes('.tax-paper'), 'V4 must exclude .tax-paper');
+  assert.ok(s.includes('[class*="atmo-"]'), 'V4 must exclude atmo-* themes');
+  assert.ok(s.includes("[data-theme='light']"), 'V4 must exclude light theme');
+});
+test('V4: reduced-motion ปิด orbit/rail และเปิดคืนเฉพาะ data-fx-motion=on', () => {
+  const block = reduceMotionText();
+  assert.ok(block.includes("html:not([data-fx-motion='on']) .card:not(.tax-paper)::after"), 'fx off must stop fx-orbit on cards');
+  assert.ok(block.includes("html:not([data-fx-motion='on']) .nav-rail::after"), 'fx off must stop fx-rail-run');
+  assert.ok(block.includes("html[data-fx-motion='on']"), 'fx-motion must reopen V3 effects');
+  const s = v4Section();
+  assert.ok(s.includes('--fx-orbit-duration'), 'V4 must have orbit duration token');
+});
+test('V4: มือถือลดเอฟเฟกต์ (media max-width 767px)', () => {
+  const s = v4Section();
+  assert.ok(s.includes('@media (max-width: 767px)'), 'V4 must have mobile media block');
+  assert.ok(s.includes('opacity: 0.35'), 'mobile must dim orbit light');
 });

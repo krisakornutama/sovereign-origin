@@ -29,6 +29,9 @@
   --fx-grain-opacity: 0.025;
   --fx-scan: rgba(34, 211, 238, 0.45);
   --fx-sweep-duration: 7s;
+  /* GRAPHICS-V4 — แสงวิ่งรอบการ์ด (conic หมุน) + ความเร็วรางเมนู */
+  --fx-orbit-duration: 9s;
+  --fx-orbit-line: rgba(34, 211, 238, 0.55);
 }
 
 /* ── หน้าเยียวยา: เสียงพระคัมภีร์ (Sarabun — ฟอนต์จารีตไทย) ── */
@@ -1366,4 +1369,131 @@ html[data-theme='light'] .atmo-mind::before { opacity: 0.45; }
   html[data-fx-motion='on'] .ping-dot { animation: fx-ping 2.4s ease-out infinite; }
   html[data-fx-motion='on'] .fx-scan::after { animation: fx-scan-run 5.5s linear infinite; opacity: 0.7; }
   html[data-fx-motion='on'] .live-dot { animation: pulse-soft 2.4s ease-in-out infinite; }
+  /* GRAPHICS-V4 — ปิดแสงรอบการ์ด+รางเมนูในโหมดลดการเคลื่อนไหว เปิดคืนเฉพาะแอป desktop */
+  html:not([data-fx-motion='on']) .card:not(.tax-paper)::after,
+  html:not([data-fx-motion='on']) .panel:not(.tax-paper)::after,
+  html:not([data-fx-motion='on']) .machine-panel::after { animation: none; }
+  html:not([data-fx-motion='on']) .nav-rail::after { animation: none; }
+  html[data-fx-motion='on'] .nav-rail::after { animation: fx-rail-run 3.2s ease-in-out infinite; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GRAPHICS-V4 — ชั้นกราฟิกครอบทุกหน้า (ชั้นทับ ไม่ลบคลาสเดิม)
+   การ์ดทุกใบใต้ main ได้: วงเล็บมุม 4 มุม + ขอบสองสี + แสงวิ่งรอบการ์ด
+   (conic-gradient หมุนด้วย @property --fx-angle) + แสงกวาดขอบล่าง
+   ยกเว้น: .tax-paper (แท็บภาษี), [class*="atmo-"] (ธีมรายโดเมน), ธีมสว่าง
+   ใช้เฉพาะ transform/opacity/background-position/@property — ไม่มี JS ใหม่
+   ══════════════════════════════════════════════════════════════ */
+@property --fx-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes fx-orbit {
+  to { --fx-angle: 360deg; }
+}
+@keyframes fx-rail-run {
+  0%, 100% { transform: translateY(-50%) scaleY(0.35); opacity: 0.25; }
+  50% { transform: translateY(-50%) scaleY(1); opacity: 0.9; }
+}
+.card:not(.tax-paper):not([class*="atmo-"]),
+.panel:not(.tax-paper):not([class*="atmo-"]),
+.machine-panel {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1px rgba(52, 211, 153, 0.10),
+    inset 0 -1px 0 0 rgba(34, 211, 238, 0.20),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 0 0 1px rgba(52, 211, 153, 0.05),
+    0 0 24px -10px rgba(34, 211, 238, 0.28),
+    0 8px 28px rgba(0, 0, 0, 0.42);
+}
+/* วงเล็บมุม 4 มุมทุกการ์ด (ชั้น ::before — การ์ด dashboard ที่ใช้ .hud-brackets อยู่แล้วจะทับซ้อนค่าตรงกัน) */
+.card:not(.tax-paper):not([class*="atmo-"])::before,
+.panel:not(.tax-paper):not([class*="atmo-"])::before,
+.machine-panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  opacity: 0.85;
+  background-image:
+    linear-gradient(var(--surface-edge-green), var(--surface-edge-green)),
+    linear-gradient(var(--surface-edge-green), var(--surface-edge-green)),
+    linear-gradient(var(--surface-edge-cyan), var(--surface-edge-cyan)),
+    linear-gradient(var(--surface-edge-cyan), var(--surface-edge-cyan)),
+    linear-gradient(var(--surface-edge-green), var(--surface-edge-green)),
+    linear-gradient(var(--surface-edge-green), var(--surface-edge-green)),
+    linear-gradient(var(--surface-edge-cyan), var(--surface-edge-cyan)),
+    linear-gradient(var(--surface-edge-cyan), var(--surface-edge-cyan));
+  background-size: 22px 2px, 2px 22px, 22px 2px, 2px 22px, 22px 2px, 2px 22px, 2px 22px, 2px 22px;
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+  background-repeat: no-repeat;
+}
+/* แสงวิ่งรอบการ์ด (conic หมุนรอบขอบ) — ::after ชั้นบนสุด ไม่บังคลิก */
+.card:not(.tax-paper):not([class*="atmo-"]):not(.hud-brackets)::after,
+.panel:not(.tax-paper):not([class*="atmo-"])::after,
+.machine-panel::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0.7;
+  background: conic-gradient(from var(--fx-angle), transparent 0deg, var(--fx-orbit-line) 40deg, transparent 90deg, transparent 180deg, var(--fx-orbit-line) 220deg, transparent 270deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: fx-orbit var(--fx-orbit-duration) linear infinite;
+}
+html[data-theme='light'] .card::before,
+html[data-theme='light'] .panel::before,
+html[data-theme='light'] .machine-panel::before,
+html[data-theme='light'] .card::after,
+html[data-theme='light'] .panel::after,
+html[data-theme='light'] .machine-panel::after { display: none; }
+/* แถบหัวเรื่อง: เส้นสแกนหนาขึ้น + สว่างเฉพาะจุดวิ่ง + เครื่องหมายมุม */
+.fx-scan::after { height: 2px; }
+.fx-scan::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--surface-edge-green-strong);
+  border-left: 2px solid var(--surface-edge-green-strong);
+  pointer-events: none;
+  opacity: 0.85;
+}
+/* เมนูที่เลือก: จุดแสงวิ่งขึ้นลงบนราง (.nav-rail::after) */
+.nav-rail::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) scaleY(0.35);
+  width: 2px;
+  height: 72%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, var(--surface-edge-cyan-strong), transparent);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+  pointer-events: none;
+  opacity: 0.6;
+  animation: fx-rail-run 3.2s ease-in-out infinite;
+}
+@media (max-width: 767px) {
+  .card:not(.tax-paper)::after, .panel:not(.tax-paper)::after, .machine-panel::after { opacity: 0.35; }
+  .card:not(.tax-paper)::before, .panel:not(.tax-paper)::before, .machine-panel::before { opacity: 0.45; }
+  .fx-scan::after { opacity: 0.35; }
+}
+/* GRAPHICS-V4 — กฎปิดท้ายไฟล์ (ต้องชนะกฎเปิดข้างบนเมื่อ fx ปิด): ลดการเคลื่อนไหว + ไม่ได้เปิด fx = แสงนิ่งทุกจุด
+   ใช้ !important เพราะ minifier ของ Next ตัด html:not หน้า selector แรกในกลุ่มทิ้ง (พิสูจน์ 10/12/69) */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-fx-motion='on']) .card:not(.tax-paper)::after,
+  html:not([data-fx-motion='on']) .panel:not(.tax-paper)::after,
+  html:not([data-fx-motion='on']) .machine-panel::after,
+  html:not([data-fx-motion='on']) .nav-rail::after { animation: none !important; }
 }

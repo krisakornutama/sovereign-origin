@@ -35,7 +35,7 @@ import Sidebar from '../components/layout/Sidebar';
 import { useRiskStore } from '../stores/useRiskStore';
 import { useWealthStore } from '../stores/useWealthStore';
 import { useCircadianAtmo } from '../lib/useCircadian';
-import '../lib/fxMotion';
+// data-fx-motion ตั้งครั้งเดียวที่ _app.tsx (GRAPHICS-V4 — ทุกหน้าบน app://)
 
 const categoryMap: Record<string, { name: string; metrics: string[] }> = {
   energy: { name: 'พลังงาน', metrics: ['battery_soc', 'power_kw', 'voltage', 'current'] },
