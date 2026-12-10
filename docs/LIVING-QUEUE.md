@@ -998,7 +998,7 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   เก็บกวาด: ลบบัญชีทดสอบ (`proofapp_*` ลบ 2 `proofapp_b02fbc`/`proofapp_8a1d3a`, เหลือ 0 แถว), ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวบน E: · ไม่ push / ไม่ deploy · ไม่แตะ :3000/.next
   สถานะ: done (commit บน branch `ai/graphics-v4`, รอ merge เข้า main โดยเจ้าของ/รอบถัดไป)
 
-### GRAPHICS-V5 — หรูหรา เห็นชัดทันที (10/12/69) [DONE]
+### GRAPHICS-V5 — หรูหรา เห็นชัดทันที (10/12/69) [DONE] — commit `3bd7890` บน branch `ai/graphics-v5-luxury` (backup ก่อน V5 คือ `0e9b6e7` ซึ่งเป็น tip ของ V4); สำเนาชื่อสั้นภาพหลักฐานอัปเดตเป็นชุด V5 แล้วที่ `dash1.jpg` `dash2.jpg` `console.jpg` โฟลเดอร์หลัก
 - งาน: ปรับ `sovereign-frontend/src/styles/globals.css` ให้หรูเห็นในภาพนิ่ง — พื้นหลังหรูหลายชั้น + vignette, การ์ดพื้นกระจกไล่ชั้น/เงาลึก, วงเล็บมุม 34px, ขอบแสงวิ่งหนา 2px opacity 0.95 ทอง↔ไซอัน (conic หมุนเร็วขึ้น 6s), ปุ่ม/ช่องกรอกมี gradient+เงา; คงข้อยกเว้น `.tax-paper`/`atmo-*`/ธีมสว่าง; กฎปิด motion คงเดิม (`animation: none !important` เมื่อ fx ไม่ on) แต่ผิวหรูแบบนิ่งเห็นบนเว็บด้วยแม้ Windows reduced-motion
 - แก้ข้างเคียง (verify แดงจากดิสก์ E: เต็ม ไม่ใช่โค้ด): ลบโฟลเดอร์ `dist-portable-prev-*` เก่า 12 ชุดคืนพื้นที่ ~12 GB; แก้ `tools/install/install.mjs` ให้รายงานขั้น `source` แม้ preflight ล้ม (เดิมขั้น source หายเงียบเมื่อ doctor fail) — เทสต์ install/doctor กลับมาเขียว 82/82
 - เทสต์: `tools/test/graphics-v3.test.mjs` เคส V5 แดงก่อนแก้ (exit 1) → เขียว 19/19 หลังแก้; `npm run verify` ผ่าน 6/6 (log `.freebuff/verify-v5c.log`, ไม่แตะ :3000/.next); shortcut Desktop/Start Menu ชี้ `dist-portable/Sovereign OS.exe` (ตรวจแล้ว)
