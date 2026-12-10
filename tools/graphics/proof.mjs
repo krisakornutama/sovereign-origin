@@ -4,27 +4,31 @@
 // แล้วคืน JSON ฉบับเดียวที่ตรวจซ้ำได้ (ตัวตัดสินอยู่ tools/graphics/proof-matrix.mjs)
 //
 // ใช้ CDP (WebSocket ในตัว Node 22+) ไม่เพิ่ม dependency และไม่ต้องติดตั้งเบราว์เซอร์ใหม่
-// ต้องมีแอปที่เปิด remote debugging อยู่ก่อน เช่น
-//   Sovereign-OS-1.3.11-portable.exe --remote-debugging-port=9247 --disable-gpu-compositing
+// ต้องมีแอปที่เปิด remote debugging อยู่ก่อน — ใส่ flag กันหน้าต่างถูก throttle ด้วย
+//   Sovereign-OS-1.3.11-portable.exe --remote-debugging-port=9247 --disable-gpu-compositing ^
+//     --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ^
+//     --disable-background-timer-throttling --disable-features=CalculateNativeWinOcclusion
 //
-// ตัวอย่าง
-//   node tools/graphics/proof.mjs --session=.freebuff/proof-session.json --out=.freebuff/graphics-proof.json
-//   node tools/graphics/proof.mjs --check=.freebuff/graphics-proof.json     # ตรวจรายงานเก่า ไม่ต้องเปิดแอป
+// ตัวอย่าง (คำสั่งเดียว = ได้รายงาน 6 เซลล์ + verdict V8/V9/V11/V13/V16)
+//   node tools/graphics/proof.mjs --session=.freebuff/proof-session.json
+//   node tools/graphics/proof.mjs --check=docs/evidence/graphics-proof.json   # ตรวจรายงานเก่า ไม่ต้องเปิดแอป
 //
-// กติกา: รายงานที่ได้ต้องไม่ถูกแก้มือ · ทุกครั้งที่ค่าข้ามการวัด (เช่น reduced-motion) จะบันทึกว่าข้าม
+// กติกา: รายงานที่ได้ต้องไม่ถูกแก้มือ · ด่านบังคับ prefers-reduced-motion = no-preference เอง
+// (ไม่พึ่งสถานะ Windows) และบันทึกจำนวน frame ของ rAF เพื่อพิสูจน์ว่าหน้าต่างไม่ถูกพัก
+// ทุกครั้งที่ค่าข้ามการวัด จะบันทึกว่าข้าม ไม่ปล่อยผ่านเงียบ ๆ
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROOF_VERSION, STATES, checkProof, summarize } from './proof-matrix.mjs';
+import { PROOF_VERSION, RULES, STATES, checkProof, cellVerdicts, isAppOrigin, summarize } from './proof-matrix.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const USAGE = `graphics-proof — ด่านพิสูจน์กราฟิกของตัวแพ็กเดสก์ท็อป (GRAPHICS-PROOF-001)
+const USAGE = `graphics-proof — ด่านพิสูจน์กราฟิกของตัวแพ็กเดสก์ท็อป (GRAPHICS-PROOF-001/002)
 
 ใช้: node tools/graphics/proof.mjs [options]
 
   --cdp=<url>        ที่อยู่ CDP ของแอป (ค่าเริ่มต้น http://127.0.0.1:9247)
   --origin=<url>     origin ของแอป (ค่าเริ่มต้น app://localhost)
   --session=<file>   ไฟล์ JSON {username,password,apiUrl} สำหรับล็อกอินบัญชีทดสอบชั่วคราว
-  --out=<file>       ที่เขียนรายงาน JSON (ค่าเริ่มต้น .freebuff/graphics-proof.json)
+  --out=<file>       ที่เขียนรายงาน JSON (ค่าเริ่มต้น docs/evidence/graphics-proof.json)
   --shots=<dir>      เก็บภาพหน้าจอของแต่ละสถานะ (ไม่ใส่ = ไม่เก็บ)
   --wait=<ms>        เวลารอโหลดแต่ละหน้า (ค่าเริ่มต้น 25000)
   --print            พิมพ์ JSON ทั้งฉบับออกหน้าจอ
@@ -41,7 +45,7 @@ function parseArgs(argv) {
   const args = {
     cdp: 'http://127.0.0.1:9247',
     origin: 'app://localhost',
-    out: path.join(ROOT, '.freebuff/graphics-proof.json'),
+    out: path.join(ROOT, 'docs/evidence/graphics-proof.json'),
     shots: null,
     session: null,
     wait: 25000,
@@ -101,6 +105,9 @@ const MEASURE = `(() => {
     theme: de.dataset.theme || null,
     fx: de.getAttribute('data-fx-motion'),
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    uState: (() => { const m = document.querySelector('[data-shader-motion]'); return m ? m.getAttribute('data-shader-motion') : null; })(),
+    uSpeed: (() => { const m = document.querySelector('[data-shader-motion]'); return m ? m.getAttribute('data-shader-motion-speed') : null; })(),
+    uQuality: de.dataset.graphics || null,
     headBefore: {
       display: cs ? cs.display : null,
       opacity: cs ? cs.opacity : null,
@@ -303,6 +310,30 @@ const READ_MOTION_PANEL = `(() => {
   };
 })()`;
 
+/** เลื่อนแผงเข้าจอจริง แล้วยืนยันด้วย rectTop (หน้า Settings สูง — scrollIntoView ครั้งเดียวไม่พอ) */
+async function centerMotionPanel(client) {
+  let top = null;
+  for (let i = 0; i < 6; i++) {
+    top = await client.evalJs(
+      `(() => {
+        const el = document.querySelector('[data-shader-motion]');
+        if (!el) return null;
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        if (Math.abs(r.top) > 600) window.scrollTo(0, Math.max(0, window.scrollY + r.top - 400));
+        return Math.round(el.getBoundingClientRect().top);
+      })()`,
+    );
+    await sleep(500);
+    const now = await client.evalJs(
+      `(() => { const el = document.querySelector('[data-shader-motion]'); return el ? Math.round(el.getBoundingClientRect().top) : null; })()`,
+    );
+    if (now !== null) top = now;
+    if (top !== null && Math.abs(top) < 500) return top;
+  }
+  return top;
+}
+
 async function probeMotionPanel(client, origin, waitMs, shotsDir) {
   await client.send('Page.navigate', { url: `${origin}/settings/` });
   await waitFor(
@@ -317,9 +348,7 @@ async function probeMotionPanel(client, origin, waitMs, shotsDir) {
   await client.evalJs(
     `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'สูง'); if (b) b.click(); return 'high'; })()`,
   );
-  await client.evalJs(
-    `(() => { const el = document.querySelector('[data-shader-motion]'); if (el) el.scrollIntoView({ block: 'center' }); return 'center'; })()`,
-  );
+  await centerMotionPanel(client);
   await client.evalJs(FORCE_VISIBLE);
   await sleep(900);
 
@@ -327,8 +356,9 @@ async function probeMotionPanel(client, origin, waitMs, shotsDir) {
   await client.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
   });
+  await centerMotionPanel(client);
   await client.evalJs(FORCE_VISIBLE);
-  await sleep(900);
+  await sleep(1500);
   out.baseline = await read();
 
   // 2) บังคับ reduced-motion → แผงต้องบอกว่าหยุดเพราะ reduced-motion
@@ -363,9 +393,7 @@ async function probeMotionPanel(client, origin, waitMs, shotsDir) {
   out.offscreen = await read();
 
   // 5) กลับมาที่เดิม: เลื่อนแผงเข้ากลางจอ + ระดับสูง
-  await client.evalJs(
-    `(() => { const el = document.querySelector('[data-shader-motion]'); if (el) el.scrollIntoView({ block: 'center' }); return 'center'; })()`,
-  );
+  await centerMotionPanel(client);
   await sleep(900);
   out.restored = await read();
 
@@ -383,6 +411,71 @@ async function probeMotionPanel(client, origin, waitMs, shotsDir) {
   return out;
 }
 
+// ── วัด rAF จริง: หน้าต่างต้องไม่ถูกพัก จึงจะวัดการเคลื่อนได้ ───────────────
+const RAF_FRAMES = `new Promise((res) => {
+  let n = 0;
+  const t0 = performance.now();
+  const window_ms = 3000;
+  const timer = setTimeout(() => res({ frames: n, elapsed: Math.round(performance.now() - t0), timedOut: true }), window_ms + 2000);
+  const tick = () => {
+    n++;
+    const dt = performance.now() - t0;
+    if (dt >= window_ms) { clearTimeout(timer); res({ frames: n, elapsed: Math.round(dt) }); }
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})`;
+
+/** นับ frame จริง 3 ครั้ง เอาค่ามากสุด — เครื่องช้าอาจได้ frame น้อยกว่าปกติ แต่ต้องไม่ใช่การถูกพัก */
+async function measureRafFrames(client) {
+  let best = 0;
+  for (let i = 0; i < 3; i++) {
+    const r = await client.evalJs(RAF_FRAMES);
+    const n = r ? Number(r.frames) || 0 : 0;
+    if (n > best) best = n;
+    if (best >= 8) break;
+  }
+  return best;
+}
+
+// บังคับ prefers-reduced-motion = reduce เอง แล้ววัดว่าแสงหยุดจริง (หลักฐานว่าคุมได้ ไม่พึ่ง OS)
+async function probeReduced(client, origin, waitMs) {
+  const out = { emulated: true, matchesReduce: null, stopped: null, movedBefore: null, headAnimation: null };
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+  });
+  await client.evalJs(`(() => {
+    localStorage.setItem('sovereign-graphics-quality', 'high');
+    localStorage.setItem('sovereign-theme', 'dark');
+    return 'high-dark';
+  })()`);
+  await client.send('Page.navigate', { url: `${origin}/dashboard/` });
+  await waitFor(async () => !!(await client.evalJs(`!!document.querySelector('.page-head')`)), waitMs, 'หัวหน้าแดชบอร์ด (ก่อนบังคับ reduce)');
+  await client.evalJs(FORCE_VISIBLE);
+  await sleep(1200);
+  const b1 = await client.evalJs(MEASURE);
+  await sleep(1200);
+  const b2 = await client.evalJs(MEASURE);
+  out.movedBefore = norm(b1.headBefore.backgroundPosition) !== norm(b2.headBefore.backgroundPosition);
+
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  });
+  await sleep(900);
+  out.matchesReduce = await client.evalJs(`matchMedia('(prefers-reduced-motion: reduce)').matches`);
+  const r1 = await client.evalJs(MEASURE);
+  await sleep(1200);
+  const r2 = await client.evalJs(MEASURE);
+  out.headAnimation = r1.headBefore.animationName;
+  out.stopped = norm(r1.headBefore.backgroundPosition) === norm(r2.headBefore.backgroundPosition);
+
+  // คืนค่าที่ด่านใช้ (ไม่พึ่งสถานะ OS)
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+  });
+  return out;
+}
+
 // ── เก็บค่าจริง ───────────────────────────────────────────────────────────
 async function collect(args) {
   const client = await connect(args.cdp);
@@ -391,8 +484,10 @@ async function collect(args) {
     origin: args.origin,
     cdp: args.cdp,
     generatedAt: new Date().toISOString(),
-    reducedMotion: null,
-    states: {},
+    mode: 'forced-motion',
+    ui: { systemReducedMotion: null, forcedReducedMotion: null, rafFrames: null, windowVisible: null },
+    cells: [],
+    rules: {},
     probes: {},
     badApi: [],
   };
@@ -410,6 +505,19 @@ async function collect(args) {
     await sleep(3000);
     if (args.session) await login(client, args.session);
 
+    // อ่านสถานะ OS ไว้รายงานเท่านั้น — ด่านบังคับค่าที่วัดเองด้านล่าง
+    report.ui.systemReducedMotion = await client.evalJs(`matchMedia('(prefers-reduced-motion: reduce)').matches`);
+
+    // กันหน้าต่างถูกพัก: ยกขึ้นหน้า + โฟกัสเทียม + บังคับ no-preference
+    await client.send('Page.bringToFront');
+    await client.send('Page.setWebLifecycleState', { state: 'active' });
+    await client.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await client.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    });
+    report.ui.forcedReducedMotion = 'no-preference';
+    report.ui.windowVisible = await client.evalJs(`document.visibilityState === 'visible'`);
+
     for (const st of STATES) {
       await client.evalJs(`(() => {
         localStorage.setItem('sovereign-graphics-quality', ${JSON.stringify(st.level)});
@@ -423,29 +531,40 @@ async function collect(args) {
         `หัวหน้าแดชบอร์ด ${st.key}`,
       );
       await client.evalJs(FORCE_VISIBLE);
+      await client.send('Page.bringToFront');
       await sleep(1200);
+      const rafFrames = await measureRafFrames(client);
       const first = await client.evalJs(MEASURE);
       await sleep(1400);
       const second = await client.evalJs(MEASURE);
 
       const head = first.headBefore;
-      report.reducedMotion = first.reduced === true;
-      report.states[st.key] = {
+      report.cells.push({
+        key: st.key,
         level: st.level,
         theme: st.theme,
-        graphics: first.graphics,
-        themeAttr: first.theme,
-        fxMotion: first.fx,
-        headBefore: head,
-        motion: {
+        measured: {
+          graphics: first.graphics,
+          themeAttr: first.theme,
+          fxMotion: first.fx,
+          uState: first.uState,
+          uSpeed: first.uSpeed,
+          uQuality: first.uQuality,
+          headDisplay: head.display,
+          headOpacity: head.opacity,
+          headAnimation: head.animationName,
+          headPlayState: head.animationPlayState,
+          headGradient: head.hasGradient,
+          headBackground: head.backgroundImage,
+          headPosition: head.backgroundPosition,
           p1: head.backgroundPosition,
           p2: second.headBefore.backgroundPosition,
           moved: norm(head.backgroundPosition) !== norm(second.headBefore.backgroundPosition),
-          skipped: first.reduced ? 'prefers-reduced-motion' : null,
+          rafFrames,
+          hasMain: first.hasMain,
+          hasSidebar: first.hasSidebar,
         },
-        hasMain: first.hasMain,
-        hasSidebar: first.hasSidebar,
-      };
+      });
 
       if (args.shots) await client.shot(path.join(args.shots, `proof-${st.level}-${st.theme}.png`));
 
@@ -455,8 +574,17 @@ async function collect(args) {
       }
     }
 
+    report.ui.rafFrames = Math.min(...report.cells.map((c) => Number(c.measured.rafFrames) || 0));
     report.probes.offscreen = await probeOffscreen(client, args.origin, args.wait);
+    report.probes.reducedMotion = await probeReduced(client, args.origin, args.wait);
     report.probes.motionPanel = await probeMotionPanel(client, args.origin, args.wait, args.shots);
+
+    // verdict ทุกข้อมาจากค่าที่วัดได้จริง (ฟังก์ชันเดียวกับตัวตัดสิน)
+    const ctx = { appOrigin: isAppOrigin(args.origin), hidden: report.probes.hidden, offscreen: report.probes.offscreen };
+    for (const cell of report.cells) cell.verdict = cellVerdicts(cell, ctx);
+    for (const rule of RULES) {
+      report.rules[rule] = report.cells.every((c) => c.verdict[rule] === 'pass') ? 'pass' : 'fail';
+    }
 
     // คืนแอปเป็นค่าปกติ (สูง + มืด) ให้เจ้าของใช้ต่อได้ทันที
     await client.evalJs(`(() => {

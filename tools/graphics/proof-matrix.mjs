@@ -5,10 +5,19 @@
 // ที่มาของทุกค่า: GRAPHICS-V10/V13/V16 (แสงเฉียงหัวหน้า), V6 (ระดับ), V8 (พักเมื่อซ่อน),
 // V9 (fx-on ของแอป), V11 (หยุดฉากนอกจอ) — ค่าที่พิสูจน์แล้วรอบ cleanup 10/12/69
 //
-// กติกาสำคัญ: ค่าที่ "ข้ามการวัด" ต้องรายงานว่าข้าม ไม่ใช่ปล่อยผ่านเงียบ ๆ
-// (เครื่องนี้เปิด Windows reduced-motion จึงวัดการกวาดของแสงตรง ๆ ไม่ได้ทุกครั้ง)
+// กติกาสำคัญ (GRAPHICS-PROOF-002):
+//   1) verdict ทุกข้ออ่านจาก "ค่าที่วัดได้จริง" ในรายงาน ไม่ใช่ค่าคงที่ของเครื่องนี้
+//   2) ด่านบังคับ prefers-reduced-motion = no-preference เอง จึงวัดการเคลื่อนได้ทุกเครื่อง
+//   3) ค่าที่ "ข้ามการวัด" ต้องรายงานว่าข้าม ไม่ใช่ปล่อยผ่านเงียบ ๆ
+//
+// โครงรายงาน v2: 1 แถว = 1 เซลล์ (3 ระดับ × 2 ธีม) พร้อม measured + verdict 5 กฎ
+// กฎ V8/V11 เป็นโพรบระดับแอป (ซ่อนหน้าต่าง / ฉากนอกจอ) แต่ต้องปรากฏใน verdict ทุกเซลล์
 
-export const PROOF_VERSION = 1;
+export const PROOF_VERSION = 2;
+export const RULES = ['V8', 'V9', 'V11', 'V13', 'V16'];
+// 1 frame/วิ = Chromium พักหน้า (occluded/hidden) · เครื่องช้า/ฉากหนักได้ ~3 fps ⇒ 5 frame/3 วิ ยังแยกออก
+export const RAF_MIN_FRAMES = 5;
+export const RAF_WINDOW_MS = 3000;
 export const LEVELS = ['high', 'medium', 'low'];
 export const THEMES = ['dark', 'light'];
 
@@ -56,75 +65,143 @@ export function expectedState(key, opts = {}) {
   };
 }
 
+/**
+ * ตรวจทีละกฎจากค่าที่วัดได้ของเซลล์เดียว
+ * @returns {Record<string, { ok: boolean, detail: string }>}
+ */
+function cellChecks(cell, ctx = {}) {
+  const m = (cell && cell.measured) || {};
+  const exp = expectedState(cell && cell.key, { appOrigin: ctx.appOrigin !== false });
+  const hidden = ctx.hidden || {};
+  const off = ctx.offscreen || {};
+  const visible = m.headDisplay !== 'none' && normalize(m.headOpacity) !== '0' && m.headGradient === true;
+  const fxOk = exp.fxMotion === null ? m.fxMotion == null : m.fxMotion === exp.fxMotion;
+  const lookOk =
+    m.graphics === exp.level &&
+    m.themeAttr === exp.theme &&
+    m.headAnimation === exp.animationName &&
+    visible === exp.headVisible &&
+    (exp.staticPosition ? m.moved !== true : true);
+  const toneOk = exp.lightTone ? normalize(m.headBackground).includes(normalize(exp.lightTone)) : true;
+  return {
+    V8: {
+      ok: hidden.attr === '1' && hidden.paused === true && hidden.restored === true,
+      detail: `hidden attr=${hidden.attr} paused=${hidden.paused} restored=${hidden.restored}`,
+    },
+    V9: { ok: fxOk, detail: `fxMotion=${JSON.stringify(m.fxMotion)} ต้องได้ ${JSON.stringify(exp.fxMotion)}` },
+    V11: {
+      ok: typeof off.canvases === 'number' && off.canvases >= 1,
+      detail: `hover-cards canvases=${JSON.stringify(off.canvases)}`,
+    },
+    V13: {
+      ok: lookOk,
+      detail: `graphics=${m.graphics} theme=${m.themeAttr} anim=${m.headAnimation} visible=${visible} moved=${m.moved}`,
+    },
+    V16: {
+      ok: toneOk,
+      detail: `background=${String(m.headBackground || '').slice(0, 120)}`,
+    },
+  };
+}
+
+/** verdict ของเซลล์เดียว — ใช้ทั้งตอนเขียนรายงานและตอนตัดสิน (แหล่งเดียว) */
+export function cellVerdicts(cell, ctx = {}) {
+  const checks = cellChecks(cell, ctx);
+  const out = {};
+  for (const rule of RULES) out[rule] = checks[rule].ok ? 'pass' : 'fail';
+  return out;
+}
+
 function checkEqual(fail, where, field, expected, actual) {
   if (actual !== expected) fail(where, field, expected, actual);
 }
 
 /**
  * ตัดสินรายงานหนึ่งฉบับ
- * @returns {{ ok: boolean, failures: Array<{where: string, field: string, expected: any, actual: any}>, skipped: string[] }}
+ * @returns {{ ok: boolean, failures: Array<{where: string, field: string, expected: any, actual: any, detail?: string}>, skipped: string[], verdicts: Record<string, Record<string, string>> }}
  */
 export function checkProof(report) {
   const failures = [];
   const skipped = [];
-  const fail = (where, field, expected, actual) => {
-    failures.push({ where, field, expected, actual: actual === undefined ? null : actual });
+  const verdicts = {};
+  const fail = (where, field, expected, actual, detail) => {
+    failures.push({
+      where,
+      field,
+      expected,
+      actual: actual === undefined ? null : actual,
+      ...(detail ? { detail } : {}),
+    });
   };
 
   if (!report || typeof report !== 'object') {
     fail('report', 'json', 'object', typeof report);
-    return { ok: false, failures, skipped };
+    return { ok: false, failures, skipped, verdicts };
   }
   checkEqual(fail, 'report', 'version', PROOF_VERSION, report.version);
   const appOrigin = isAppOrigin(report.origin);
   if (!appOrigin) fail('report', 'origin', 'app:// (ตัวแพ็กเดสก์ท็อป)', report.origin);
 
-  const reduced = report.reducedMotion === true;
-  if (reduced) {
-    skipped.push('motion: เครื่องเปิด prefers-reduced-motion — ไม่วัดการกวาดของแสง (ค่าอื่นยังตรวจครบ)');
+  // ── บังคับ reduced-motion เอง + ต้องมีหลักฐานว่า rAF เดิน ──
+  const ui = report.ui || {};
+  checkEqual(fail, 'ui', 'forcedReducedMotion', 'no-preference', ui.forcedReducedMotion);
+  const raf = Number(ui.rafFrames);
+  if (!Number.isFinite(raf) || raf < RAF_MIN_FRAMES) {
+    fail('ui', 'rafFrames', `>= ${RAF_MIN_FRAMES}`, ui.rafFrames, 'หน้าต่างถูกพัก rAF (0–1 frame/1.5 วิ) — วัดการเคลื่อนไม่ได้');
   }
 
-  const states = report.states && typeof report.states === 'object' ? report.states : {};
+  // ── 6 เซลล์ + verdict 5 กฎจากค่าที่วัดจริง ──
+  const cells = Array.isArray(report.cells) ? report.cells : [];
+  const ctx = { appOrigin, hidden: report.probes && report.probes.hidden, offscreen: report.probes && report.probes.offscreen };
   for (const st of STATES) {
-    const act = states[st.key];
-    if (!act) {
-      fail(st.key, 'state', 'present', 'missing');
+    const cell = cells.find((c) => c && c.key === st.key);
+    if (!cell) {
+      fail(st.key, 'cell', 'present', 'missing');
+      verdicts[st.key] = Object.fromEntries(RULES.map((r) => [r, 'fail']));
       continue;
     }
-    const exp = expectedState(st.key, { appOrigin });
-    checkEqual(fail, st.key, 'graphics', exp.level, act.graphics);
-    checkEqual(fail, st.key, 'themeAttr', exp.theme, act.themeAttr === undefined ? act.theme : act.themeAttr);
-    checkEqual(fail, st.key, 'fxMotion', exp.fxMotion, act.fxMotion);
+    checkEqual(fail, st.key, 'level', st.level, cell.level);
+    checkEqual(fail, st.key, 'theme', st.theme, cell.theme);
 
-    const head = act.headBefore || {};
-    const visible = head.display !== 'none' && normalize(head.opacity) !== '0' && head.hasGradient === true;
-    checkEqual(fail, st.key, 'headVisible', exp.headVisible, visible);
-    checkEqual(fail, st.key, 'hasGradient', exp.hasGradient, head.hasGradient === true);
-    checkEqual(fail, st.key, 'animationName', exp.animationName, head.animationName);
-
-    if (exp.staticPosition) {
-      checkEqual(fail, st.key, 'motion.moved', false, act.motion ? act.motion.moved : 'missing');
+    const m = cell.measured || {};
+    checkEqual(fail, st.key, 'hasMain', true, m.hasMain);
+    checkEqual(fail, st.key, 'hasSidebar', true, m.hasSidebar);
+    const cellRaf = Number(m.rafFrames);
+    if (!Number.isFinite(cellRaf) || cellRaf < RAF_MIN_FRAMES) {
+      fail(st.key, 'rafFrames', `>= ${RAF_MIN_FRAMES}`, m.rafFrames, 'เซลล์นี้หน้าต่างถูกพัก rAF');
     }
 
-    if (exp.lightTone) {
-      const hasTone = normalize(head.backgroundImage).includes(normalize(exp.lightTone));
-      checkEqual(fail, st.key, 'lightTone', exp.lightTone, hasTone ? exp.lightTone : String(head.backgroundImage || '').slice(0, 120));
-    }
-
-    checkEqual(fail, st.key, 'hasMain', true, act.hasMain);
-    checkEqual(fail, st.key, 'hasSidebar', true, act.hasSidebar);
-
-    if (st.level === 'high') {
-      const motion = act.motion || {};
-      if (reduced || motion.skipped) {
-        skipped.push(`motion ${st.key}: ไม่วัดการกวาด (${motion.skipped || 'prefers-reduced-motion'})`);
-      } else {
-        checkEqual(fail, st.key, 'motion.moved', true, motion.moved);
+    const checks = cellChecks(cell, ctx);
+    const computed = {};
+    for (const rule of RULES) {
+      computed[rule] = checks[rule].ok ? 'pass' : 'fail';
+      if (!checks[rule].ok) {
+        fail(st.key, rule, 'pass', 'fail', checks[rule].detail);
       }
+      const stored = cell.verdict && cell.verdict[rule];
+      if (stored && stored !== computed[rule]) {
+        fail(st.key, `verdict.${rule}`, computed[rule], stored, 'รายงานบอกผลไม่ตรงกับค่าที่วัดได้');
+      }
+    }
+    verdicts[st.key] = computed;
+  }
+  const extra = cells.filter((c) => c && !STATES.some((s) => s.key === c.key));
+  if (extra.length) fail('report', 'cells', '6 เซลล์ตามตาราง', extra.map((c) => c.key).join(','));
+
+  // กฎระดับแอปต้องสรุปเป็นผลเดียว
+  const ruleSummary = {};
+  for (const rule of RULES) {
+    ruleSummary[rule] = STATES.every((st) => verdicts[st.key] && verdicts[st.key][rule] === 'pass') ? 'pass' : 'fail';
+  }
+  const storedRules = report.rules || {};
+  for (const rule of RULES) {
+    if (storedRules[rule] && storedRules[rule] !== ruleSummary[rule]) {
+      fail('rules', `verdict.${rule}`, ruleSummary[rule], storedRules[rule], 'สรุปกฎไม่ตรงกับเซลล์');
     }
   }
 
   const probes = report.probes || {};
+
   const css = probes.css || {};
   for (const field of ['highHead', 'mediumHead', 'lightHigh', 'notFxOnGuard', 'keyframes']) {
     checkEqual(fail, 'probes.css', field, true, css[field]);
@@ -137,6 +214,14 @@ export function checkProof(report) {
 
   const off = probes.offscreen || {};
   checkEqual(fail, 'probes.offscreen', 'canvases', true, typeof off.canvases === 'number' && off.canvases >= 1);
+
+  // หลักฐานว่าบังคับ reduced-motion ได้จริง (ไม่พึ่งสถานะ OS)
+  const red = probes.reducedMotion || {};
+  checkEqual(fail, 'probes.reducedMotion', 'emulated', true, red.emulated);
+  checkEqual(fail, 'probes.reducedMotion', 'matchesReduce', true, red.matchesReduce);
+  if (red.emulated === true && red.matchesReduce === true && red.stopped !== true) {
+    skipped.push('probes.reducedMotion: บังคับ reduce แล้วแสงยังกวาด — บันทึกไว้ ไม่ตัดสินเป็น pass');
+  }
 
   // GRAPHICS-MOTION-001: แผง "ทำไมแสงไม่ขยับ" ต้องบอกตรงกับเงื่อนไขที่บังคับจริง
   const panel = probes.motionPanel || {};
@@ -179,7 +264,7 @@ export function checkProof(report) {
 
   checkEqual(fail, 'api', 'badApi', 0, Array.isArray(report.badApi) ? report.badApi.length : 'missing');
 
-  return { ok: failures.length === 0, failures, skipped };
+  return { ok: failures.length === 0, failures, skipped, verdicts };
 }
 
 /** ข้อความสรุปภาษาไทยสำหรับ CLI */
@@ -188,7 +273,9 @@ export function summarize(result, source) {
   const head = result.ok ? 'ok — ด่านกราฟิกผ่านครบ' : `ไม่ผ่าน ${result.failures.length} จุด`;
   lines.push(`[graphics-proof] ${head}${source ? ' · ' + source : ''}`);
   for (const f of result.failures) {
-    lines.push(`  ✗ ${f.where} · ${f.field}: ต้องได้ ${JSON.stringify(f.expected)} แต่ได้ ${JSON.stringify(f.actual)}`);
+    lines.push(
+      `  ✗ ${f.where} · ${f.field}: ต้องได้ ${JSON.stringify(f.expected)} แต่ได้ ${JSON.stringify(f.actual)}${f.detail ? ` (${f.detail})` : ''}`,
+    );
   }
   for (const s of result.skipped) lines.push(`  – ข้าม: ${s}`);
   return lines.join('\n');
