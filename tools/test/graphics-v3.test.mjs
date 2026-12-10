@@ -108,3 +108,23 @@ test('ไม่เพิ่ม dependency ใหม่ (เทียบกับ
   const keys = (p) => Object.keys({ ...(p.dependencies || {}), ...(p.devDependencies || {}) }).sort();
   assert.deepEqual(keys(PKG), keys(before), 'dependency list changed');
 });
+
+// ── แอป desktop ต้องเห็นเอฟเฟกต์จริง แม้ Windows ปิดการเคลื่อนไหว (คำสั่งเจ้าของ 10/12/69) ──
+test("reduced-motion เปิดเอฟเฟกต์คืนได้ด้วย html[data-fx-motion='on']", () => {
+  const block = reduceMotionText();
+  for (const rule of [
+    "html[data-fx-motion='on'] .hud-brackets::after { animation: fx-sweep",
+    "html[data-fx-motion='on'] .ping-dot { animation: fx-ping",
+    "html[data-fx-motion='on'] .fx-scan::after { animation: fx-scan-run",
+  ]) {
+    assert.ok(block.includes(rule), `กฎต้องอยู่ในบล็อก reduced-motion: ${rule}`);
+  }
+});
+
+test('origin app:// ตั้ง data-fx-motion เอง และปิดได้ด้วย localStorage', () => {
+  const mod = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/lib/fxMotion.ts'), 'utf8');
+  assert.match(mod, /window\.location\.protocol === 'app:'/, 'ต้องจำกัดที่ origin app:// เท่านั้น');
+  assert.match(mod, /localStorage\.getItem\('sovereign-fx-motion'\)/, 'ต้องอ่านค่าปิดจาก localStorage');
+  assert.match(mod, /dataset\.fxMotion = 'on'/, 'ต้องตั้ง data-fx-motion=on');
+  assert.match(DASH, /import '\.\.\/lib\/fxMotion';/, 'แดชบอร์ดต้อง import โมดูลนี้');
+});

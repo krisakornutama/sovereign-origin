@@ -250,7 +250,7 @@ pre,
   }
   .hud-brackets::before {
     inset: -1px;
-    opacity: 0.6;
+    opacity: 0.85;
     background-image:
       linear-gradient(var(--surface-edge-green), var(--surface-edge-green)),
       linear-gradient(var(--surface-edge-green), var(--surface-edge-green)),
@@ -260,7 +260,7 @@ pre,
       linear-gradient(var(--surface-edge-green), var(--surface-edge-green)),
       linear-gradient(var(--surface-edge-cyan), var(--surface-edge-cyan)),
       linear-gradient(var(--surface-edge-cyan), var(--surface-edge-cyan));
-    background-size: 18px 2px, 2px 18px, 18px 2px, 2px 18px, 18px 2px, 2px 18px, 18px 2px, 2px 18px;
+    background-size: 22px 2px, 2px 22px, 22px 2px, 2px 22px, 22px 2px, 2px 22px, 22px 2px, 2px 22px;
     background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
     background-repeat: no-repeat;
   }
@@ -273,7 +273,7 @@ pre,
     height: 2px;
     border-radius: 2px;
     background: linear-gradient(90deg, transparent, var(--fx-scan), transparent);
-    opacity: 0.5;
+    opacity: 0.7;
     animation: fx-sweep var(--fx-sweep-duration) linear infinite;
   }
 
@@ -319,7 +319,7 @@ pre,
     background: linear-gradient(90deg, transparent, var(--fx-scan), transparent);
     background-size: 40% 100%;
     background-repeat: no-repeat;
-    opacity: 0.5;
+    opacity: 0.7;
     animation: fx-scan-run 5.5s linear infinite;
   }
 
@@ -353,7 +353,7 @@ pre,
     top: 50%;
     transform: translateY(-50%);
     width: 2px;
-    height: 62%;
+    height: 72%;
     border-radius: 2px;
     background: linear-gradient(180deg, var(--surface-edge-green-strong), var(--surface-edge-cyan-strong));
     box-shadow: 0 0 10px rgba(52, 211, 153, 0.35);
@@ -1357,7 +1357,13 @@ html[data-theme='light'] .atmo-mind::before { opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) {
   .shimmer-bar::after { animation: none; opacity: 0; }
   .live-dot { animation: none; }
-  .hud-brackets::after { animation: none; opacity: 0.35; }
+  .hud-brackets::after { animation: none; opacity: 0.5; }
   .ping-dot { animation: none; }
-  .fx-scan::after { animation: none; opacity: 0.3; }
+  .fx-scan::after { animation: none; opacity: 0.5; }
+  /* เจ้าของสั่งให้เห็นเอฟเฟกต์ในแอป desktop: app:// ตั้ง data-fx-motion="on" เอง
+     (ปิดได้ด้วย localStorage sovereign-fx-motion = off) — ค่าของ OS ยังคุมเว็บปกติ */
+  html[data-fx-motion='on'] .hud-brackets::after { animation: fx-sweep var(--fx-sweep-duration) linear infinite; opacity: 0.7; }
+  html[data-fx-motion='on'] .ping-dot { animation: fx-ping 2.4s ease-out infinite; }
+  html[data-fx-motion='on'] .fx-scan::after { animation: fx-scan-run 5.5s linear infinite; opacity: 0.7; }
+  html[data-fx-motion='on'] .live-dot { animation: pulse-soft 2.4s ease-in-out infinite; }
 }

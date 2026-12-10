@@ -976,3 +976,14 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐานภาพ (PNG + JPG, `docs/evidence/desktop-bundle-serve/`): `login-gate.png|.jpg` (หน้า login ที่ได้หลัง session หมดอายุ), `login-after-signin.png|.jpg`, `login-dashboard-after-signin.png|.jpg`
   เก็บกวาด: ลบบัญชีทดสอบ (`proofui_*`/`proofapp_*` = 0 แถว), ลบโปรไฟล์/ไฟล์รหัสผ่านชั่วคราว, ปิดแอปทดสอบ แล้วเปิดแอปจริงจาก `dist-portable` ด้วยโปรไฟล์ของผู้ใช้ — ตอนนี้ค้างอยู่ที่หน้า login พร้อมให้เจ้าของกรอกเอง
   สถานะ: done (commit บน main, ไม่ push / ไม่ deploy) · :3000 = 200, :3001/api/health = 200 ไม่ถูกแตะ
+
+- 2026-12-10 — `GRAPHICS-V3` (เจ้าของทักว่า "ยังเหมือนเดิม": เปิดเอฟเฟกต์การเคลื่อนไหวให้แอปเห็นจริง)
+  สาเหตุที่ "เหมือนเดิม": เครื่องนี้เปิด reduced-motion ของ Windows ไว้ → CSS ปิด animation ทั้ง 3 ตัว (sweep/ping/scan) ตามดีไซน์ ⇒ เอฟเฟกต์นิ่งสนิทแม้คลาสอยู่ครบ (ตรวจในหน้าต่าง packaged รอบก่อน: `animation-name` = none ทั้งสามจุด)
+  แก้ตามคำสั่งเจ้าของ ("ทำเอฟเฟกต์ให้เสร็จ"): โมดูลใหม่ `sovereign-frontend/src/lib/fxMotion.ts` — เฉพาะ origin `app://` ให้ตั้ง `html[data-fx-motion="on"]` เอง (ปิดได้ด้วย localStorage `sovereign-fx-motion=off`) · ในบล็อก reduced-motion เพิ่มกฎ `html[data-fx-motion='on']` เปิด animation คืนเฉพาะแอป desktop (เว็บ http/https ยังเคารพค่าของ OS) · เพิ่มความชัด: วงเล็บมุม opacity 0.6→0.85 และขนาด 18→22px, แสงกวาด/เส้นสแกน opacity 0.5→0.7, รางเมนูสูง 62%→72% · `dashboard.tsx` import โมดูล (ตัดบรรทัดว่างทดแทน ไฟล์ยัง 800 บรรทัด)
+  เทสต์: เพิ่ม 2 เคสใน `tools/test/graphics-v3.test.mjs` (กฎในบล็อก reduced-motion + โมดูลจำกัด origin app:// และอ่านค่าปิด) — ชุดรวม 27/27 pass exit 0
+  เกต: `npm run verify` ที่ MAIN ผ่าน 6/6 (7.6 นาที, exit 0; log `.freebuff/verify-fx-visible.log`) — ไม่แตะ :3000/.next
+  build: `npm run electron:build` exit 0 (log `.freebuff/electron-build-fx-visible.log`) · asar sha256 `35337bf3ce2616f2e2e9739447c16a7855b249080a076a030cd479a9d0a0e28c` ตรงกัน `dist-portable`/`dist-bundle` · ชุดเดิมย้ายไป `dist-portable-prev-20261210f` (asar `bbe8b9fb…`) · CSS ที่แพ็กมี `data-fx-motion` 4 จุด
+  ทดลองใช้จริงในหน้าต่าง packaged ใหม่ (CDP 9245, บัญชีทดสอบชั่วคราว): แม้เครื่องยังเปิด reduced-motion อยู่ — `data-fx-motion=on`, sweep=`fx-sweep`, ping=`fx-ping`, scan=`fx-scan-run` (เดิมทั้งหมดเป็น `none`) · opacity แสงกวาดเปลี่ยน 0→0.5 ระหว่างเฟรม (เคลื่อนจริง) · ตั้ง `sovereign-fx-motion=off` แล้วโหลดซ้ำ → ทั้งสามกลับเป็น `none` · readout=`tabular-nums`, ไม่มี TREASURY, bad=0
+  หลักฐานภาพ (PNG + JPG, `docs/evidence/desktop-bundle-serve/`): `fx-visible-t0/t1/t2.png|.jpg` (จับ 3 เวลาห่างกัน เห็นแสงกวาดคนละตำแหน่ง), `fx-off-dashboard.png|.jpg`
+  เก็บกวาด: ลบบัญชีทดสอบ (`proof*` = 0), ลบโปรไฟล์ทดสอบ · เปิดแอปจริงจาก `dist-portable` ด้วยโปรไฟล์ของผู้ใช้แล้วยืนยันในหน้าต่างจริงว่า `data-fx-motion=on` และ animation ทั้งสามทำงาน
+  สถานะ: done (commit บน main, ไม่ push / ไม่ deploy)

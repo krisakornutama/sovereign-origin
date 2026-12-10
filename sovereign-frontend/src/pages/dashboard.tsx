@@ -35,6 +35,7 @@ import Sidebar from '../components/layout/Sidebar';
 import { useRiskStore } from '../stores/useRiskStore';
 import { useWealthStore } from '../stores/useWealthStore';
 import { useCircadianAtmo } from '../lib/useCircadian';
+import '../lib/fxMotion';
 
 const categoryMap: Record<string, { name: string; metrics: string[] }> = {
   energy: { name: 'พลังงาน', metrics: ['battery_soc', 'power_kw', 'voltage', 'current'] },
@@ -52,7 +53,6 @@ function getCategoryForMetric(metric: string): string | undefined {
   }
   return undefined;
 }
-
 
 const LAYOUT_KEY = 'sovereign-dashboard-layout-v1';
 type WidgetKey = 'alerts' | 'status' | 'stats' | 'actions' | 'defcon' | 'wealth' | 'map' | 'sensors' | 'inventory' | 'farm' | 'kids';
