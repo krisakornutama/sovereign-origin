@@ -403,6 +403,17 @@ test('V9: เคารพระดับต่ำและ reduced-motion เห
   assert.ok(APP.includes('PerfHint'), '_app must mount PerfHint once for every page (no per-page setup)');
 });
 
+test('V9-fix: ในแอป desktop ที่เอฟเฟกต์เปิดอยู่ (data-fx-motion=on) ตัววัดเฟรมทำงานแม้ Windows เปิด reduced-motion', () => {
+  // บทเรียนจากพิสูจน์ packaged 10/12/69: เครื่องเจ้าของเปิด Windows reduced-motion ไว้
+  // แต่แอป desktop เปิด fx เองตามคำสั่งเจ้าของ (fxMotion) — เครื่องหน่วงจริงก็ยังต้องเห็นคำเสนอ
+  // เว็บปกติที่เคารพ OS (ไม่มี data-fx-motion=on) ยังถูกบล็อกโดย reduced-motion เหมือนเดิม
+  const hint = readSrc(PERF_HINT);
+  assert.ok(/data-fx-motion/.test(hint) || /fxMotion/.test(hint), 'hint gate must follow the desktop fx-on state (data-fx-motion)');
+  assert.ok(/allowReducedWhenDesktopFxOn|desktopFxOn/.test(hint), 'hint must name the desktop-fx exception explicitly');
+  const hook = readGlass('useReducedMotion.ts');
+  assert.ok(hook.length > 0, 'useReducedMotion hook must remain the source of the OS value');
+});
+
 test('V8: hook อ่านสถานะหน้าต่างไม่แสดงผลแบบ SSR-safe และฉาก WebGL หยุดเมื่อซ่อน', () => {
   const hook = readGlass('usePageHidden.ts');
   assert.ok(hook.includes('visibilitychange'), 'hook must listen for visibilitychange');

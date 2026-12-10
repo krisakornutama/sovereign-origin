@@ -46,8 +46,22 @@ export default function PerfHint() {
     setDismissed(alreadyDismissed());
   }, []);
 
-  // เงื่อนไขเหนือกว่า: ระดับต่ำไม่มีอะไรให้ลดแล้ว · reduced-motion ห้ามเสนอ · ซ่อนหน้าต่างไม่วัด
-  const watching = quality !== 'low' && !reduced && !pageHidden && !dismissed && !suggested;
+  // GRAPHICS-V9-fix (10/12/69): ในแอป desktop ที่ fx เปิดอยู่ (data-fx-motion=on ตามคำสั่งเจ้าของ
+  // แม้ Windows จะเปิด reduced-motion ไว้) เครื่องหน่วงจริงก็ยังต้องเห็นคำเสนอ — ใช้กติกา
+  // เดียวกับเอฟเฟกต์ V3-V6 (fxMotion ตั้ง on เฉพาะ app:// และไม่ใช่ระดับต่ำ)
+  // เว็บปกติที่เคารพ OS (ไม่มี data-fx-motion=on) ยังถูกบล็อกโดย reduced-motion เหมือนเดิม
+  const [desktopFxOn, setDesktopFxOn] = useState(false);
+  useEffect(() => {
+    const read = () => setDesktopFxOn(document.documentElement.dataset.fxMotion === 'on');
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fx-motion'] });
+    return () => observer.disconnect();
+  }, []);
+  const allowReducedWhenDesktopFxOn = desktopFxOn;
+  const osBlocks = reduced && !allowReducedWhenDesktopFxOn;
+  // เงื่อนไขเหนือกว่า: ระดับต่ำไม่มีอะไรให้ลดแล้ว · reduced-motion ห้ามเสนอ (เว้น desktop fx-on ตามกติกาเอฟเฟกต์) · ซ่อนหน้าต่างไม่วัด
+  const watching = quality !== 'low' && !osBlocks && !pageHidden && !dismissed && !suggested;
 
   const onSustainedLow = useCallback(() => {
     setSuggested(true);
@@ -71,7 +85,7 @@ export default function PerfHint() {
     setSuggested(false);
   };
 
-  if (!suggested || dismissed || quality === 'low' || reduced || pageHidden) return null;
+  if (!suggested || dismissed || quality === 'low' || osBlocks || pageHidden) return null;
 
   const targetLabel =
     quality === 'high'
