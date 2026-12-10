@@ -1,5 +1,6 @@
 import { useAuthStore } from '../stores/useAuthStore';
 import { getApiUrl } from './config';
+import { resolveApiUrl } from './apiUrlResolve';
 import { newIdempotencyKey, newRequestId } from './requestId';
 
 // วิธีที่ถือว่า "เปลี่ยนข้อมูล" → ต้องมี idempotency-key กันทำซ้ำ
@@ -29,7 +30,12 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
 
   // แทนที่ origin ของ url ด้วย API URL ที่ผู้ใช้ตั้งค่า (ถ้ามี override)
   const apiUrl = getApiUrl();
-  const finalUrl = /^https?:\/\//.test(url) ? url.replace(/^https?:\/\/[^/]+/, apiUrl) : url;
+  // path สั้น /api/... บน origin ที่ไม่ใช่ http(s) (แอป desktop app://) ต้องเติม base
+  // ไม่งั้นคำขอไปที่ app://localhost/api/... แล้ว 404 — ดู apiUrlResolve.ts
+  const finalUrl = resolveApiUrl(url, {
+    apiUrl,
+    origin: typeof window !== 'undefined' ? window.location.origin : '',
+  });
 
   const res = await fetch(finalUrl, { ...options, headers });
 
