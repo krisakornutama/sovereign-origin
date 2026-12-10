@@ -180,6 +180,7 @@ export async function runInstall(opts = {}) {
     add('preflight', 'ok', `รากโปรเจ็ก=${root} · HUB=${hubUrl}`);
     checkDeploySource();
   } catch (err) {
+    checkDeploySource();
     add('preflight', 'fail', String(err?.message ?? err), String(err?.message ?? err));
     for (const name of STEP_ORDER.slice(1)) skipped(name, 'preflight ไม่ผ่าน');
     return finish({ steps, plan, add, dryRun, hubUrl });
@@ -490,6 +491,7 @@ function readCheckoutInfo(root) {
 /** ตรวจสุขภาพ — คืนรายละเอียดไว้ให้ผู้เรียกใช้ต่อได้ */
 async function verifyLayer({ add, fetchImpl, hubUrl, withRunner, noFrontend, token }) {
   const problems = [];
+
 
   const api = await probe(fetchImpl, `http://127.0.0.1:${API_PORT}/api/health`);
   if (api.state === 'up') {

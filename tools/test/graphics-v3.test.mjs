@@ -173,3 +173,36 @@ test('V4: มือถือลดเอฟเฟกต์ (media max-width 767p
   assert.ok(s.includes('@media (max-width: 767px)'), 'V4 must have mobile media block');
   assert.ok(s.includes('opacity: 0.35'), 'mobile must dim orbit light');
 });
+
+// ── GRAPHICS-V5 (คำสั่งเจ้าของ 10/12/69): หรูหรา เห็นชัดทันทีในภาพนิ่ง ไม่ใช่เส้นแสงบาง ๆ ──
+function v5Section() {
+  const start = CSS.indexOf('GRAPHICS-V5 — ชั้นหรูหรา');
+  return start > -1 ? CSS.slice(start) : '';
+}
+test('V5: พื้นหลังหรูหลายชั้น + vignette เห็นตั้งแต่เปิดหน้า (CSS นิ่ง เห็นบนเว็บด้วย)', () => {
+  const s = v5Section();
+  assert.ok(s.length > 0, 'missing GRAPHICS-V5 section');
+  assert.ok(s.includes('--lux-gold'), 'V5 must define gold token');
+  assert.ok(s.includes('body::before'), 'V5 must restyle page background');
+  assert.ok(s.includes('radial-gradient'), 'V5 background must be layered gradients');
+});
+test('V5: ขอบการ์ดหรู หนา สว่าง เห็นในภาพนิ่ง (วงเล็บใหญ่ขึ้น)', () => {
+  const s = v5Section();
+  assert.ok(s.includes('padding: 2px'), 'V5 orbit border must be 2px (was 1px)');
+  assert.ok(s.includes('opacity: 0.95'), 'V5 orbit must be bright (was 0.7)');
+  assert.ok(s.includes('34px'), 'V5 corner brackets must be larger (was 22px)');
+  assert.ok(s.includes('conic-gradient(from var(--fx-angle)'), 'V5 orbit must keep rotating conic light');
+});
+test('V5: แสงวิ่งทอง/ไซอันสลับ และพื้นผิวหรูแบบนิ่งเห็นบนเว็บ (ไม่ผูก reduced-motion)', () => {
+  const s = v5Section();
+  assert.ok(s.includes('#e7c87e') || s.includes('231, 200, 126'), 'V5 orbit must include gold light');
+  assert.ok(s.includes('linear-gradient(180deg'), 'V5 cards must have layered glass surface');
+  const block = reduceMotionText();
+  assert.ok(block.includes('!important'), 'V5 off rule must win over orbit (animation none !important)');
+});
+test('V5: คงข้อยกเว้น tax/atmo/light และไม่ลบคลาสเดิม', () => {
+  const s = v5Section();
+  assert.ok(s.includes('.tax-paper'), 'V5 must still exclude .tax-paper');
+  assert.ok(s.includes('[class*="atmo-"]'), 'V5 must still exclude atmo-*');
+  assert.ok(s.includes("[data-theme='light']"), 'V5 must still exclude light theme');
+});

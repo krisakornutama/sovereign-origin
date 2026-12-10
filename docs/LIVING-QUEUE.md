@@ -997,3 +997,12 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐานภาพ (PNG, `docs/evidence/desktop-bundle-serve/`): `v4-dash-a.png`, `v4-dash-b.png`, `v4-console.png`, `v4-tax.png` · สำเนาชื่อสั้นที่โฟลเดอร์หลัก: `dash1.jpg`, `dash2.jpg`, `console.jpg`
   เก็บกวาด: ลบบัญชีทดสอบ (`proofapp_*` ลบ 2 `proofapp_b02fbc`/`proofapp_8a1d3a`, เหลือ 0 แถว), ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวบน E: · ไม่ push / ไม่ deploy · ไม่แตะ :3000/.next
   สถานะ: done (commit บน branch `ai/graphics-v4`, รอ merge เข้า main โดยเจ้าของ/รอบถัดไป)
+
+### GRAPHICS-V5 — หรูหรา เห็นชัดทันที (10/12/69) [DONE]
+- งาน: ปรับ `sovereign-frontend/src/styles/globals.css` ให้หรูเห็นในภาพนิ่ง — พื้นหลังหรูหลายชั้น + vignette, การ์ดพื้นกระจกไล่ชั้น/เงาลึก, วงเล็บมุม 34px, ขอบแสงวิ่งหนา 2px opacity 0.95 ทอง↔ไซอัน (conic หมุนเร็วขึ้น 6s), ปุ่ม/ช่องกรอกมี gradient+เงา; คงข้อยกเว้น `.tax-paper`/`atmo-*`/ธีมสว่าง; กฎปิด motion คงเดิม (`animation: none !important` เมื่อ fx ไม่ on) แต่ผิวหรูแบบนิ่งเห็นบนเว็บด้วยแม้ Windows reduced-motion
+- แก้ข้างเคียง (verify แดงจากดิสก์ E: เต็ม ไม่ใช่โค้ด): ลบโฟลเดอร์ `dist-portable-prev-*` เก่า 12 ชุดคืนพื้นที่ ~12 GB; แก้ `tools/install/install.mjs` ให้รายงานขั้น `source` แม้ preflight ล้ม (เดิมขั้น source หายเงียบเมื่อ doctor fail) — เทสต์ install/doctor กลับมาเขียว 82/82
+- เทสต์: `tools/test/graphics-v3.test.mjs` เคส V5 แดงก่อนแก้ (exit 1) → เขียว 19/19 หลังแก้; `npm run verify` ผ่าน 6/6 (log `.freebuff/verify-v5c.log`, ไม่แตะ :3000/.next); shortcut Desktop/Start Menu ชี้ `dist-portable/Sovereign OS.exe` (ตรวจแล้ว)
+- Build: `npm run electron:build` exit 0 (log `.freebuff/electron-build-v5.log`); asar sha256 `22986e54edb01c7a65253a41edbb8f492e9b555e398a435b9629e124cfb57c43` ตรงกันทั้ง `dist-portable`/`dist-bundle`/`sovereign-frontend/dist-electron/win-unpacked`; ชุดเดิมย้ายไป `dist-portable-prev-v5`/`dist-bundle-prev-v5`
+- พิสูจน์ packaged จริง (CDP 9247, โปรไฟล์ทดสอบ `.freebuff/v5-test-profile`, บัญชีทดสอบชั่วคราว login ผ่าน API จริง): dashboard `fx=on` cards=27 orbit=`fx-orbit` opacity 0.95 มุม conic 216→72deg; machine-console `machinePanels=2` `mpOrbit=fx-orbit`; business-tax cards=6 orbit=`fx-orbit`; โหมด off → orbit=`none` ขอบนิ่งทอง; API ผิดพลาด 0 (bad=0); รายงาน `.freebuff/v5-report.json`
+- หลักฐานภาพ: `docs/evidence/desktop-bundle-serve/v5-dash-a.png`, `v5-dash-b.png`, `v5-console.png`, `v5-tax.png`, `v5-crop-card.jpg`; สำเนาชื่อสั้นที่โฟลเดอร์หลัก `v5-dash-a.jpg`, `v5-console.jpg`
+- เก็บกวาด: ลบบัญชีทดสอบ `proofapp_*` เหลือ 0 แถว, ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวแล้ว; ไม่ push/deploy
