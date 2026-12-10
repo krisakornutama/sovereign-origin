@@ -1007,3 +1007,10 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - หลักฐานภาพ: `docs/evidence/desktop-bundle-serve/v5-dash-a.png`, `v5-dash-b.png`, `v5-console.png`, `v5-tax.png`, `v5-crop-card.jpg`; สำเนาชื่อสั้นที่โฟลเดอร์หลัก `v5-dash-a.jpg`, `v5-console.jpg`
 - เก็บกวาด: ลบบัญชีทดสอบ `proofapp_*` เหลือ 0 แถว, ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวแล้ว; ไม่ push/deploy
 - ปิดงาน V5: ภาพสดปิดงาน: docs/evidence/desktop-bundle-serve/v5-final-live.png + v5-final-crop.jpg (เปิดหน้าต่างจริงที่ dashboard, fx=on, opacity 0.95, padding 2px, badCount 0).
+
+### GRAPHICS-V6 — ปุ่มปรับระดับกราฟิก ต่ำ/ปานกลาง/สูง (คำสั่งเจ้าของ 10/12/69) [in-progress]
+- ที่มา: คำสั่งเจ้าของ "เพิ่มความล้ำสมัย แต่เครื่องแลค อยากได้ปุ่มปรับกราฟิก ต่ำ ปานกลาง สูง" (แผนอนุมัติในเธรดนี้)
+- งาน: เพิ่มระดับกราฟิก 3 ระดับ (ค่าเริ่มต้น=สูง เท่า V5) ใน `src/lib/config.ts` (`sovereign-graphics-quality` + `data-graphics`), `fxMotion.ts` (ต่ำไม่เปิด `data-fx-motion`), ปุ่ม 3 ช่องในหน้า Settings, ปุ่มลัดวงรอบที่แถบล่าง Sidebar, บล็อก `GRAPHICS-V6` ใน `globals.css` (ต่ำ: ปิด animation/เงา/วงเล็บ พื้นเรียบ · ปานกลาง: ขอบนิ่ง opacity 0.6 วงเล็บ 22px เงาลด · สูง: V5 + เส้นตารางพื้นหลัง/แสงเฉียงแบบนิ่ง) · คงข้อยกเว้น `.tax-paper`/`atmo-*`/ธีมสว่าง
+- เทสต์: เคส V6 ใน `tools/test/graphics-v3.test.mjs` แบบ red-first
+- เกณฑ์ปิด: verify 6/6 ที่ MAIN, electron build + พิสูจน์ packaged 3 ระดับด้วย computed style + ภาพหลักฐาน, asar/shortcut/process ตรงกัน, tree สะอาด, บัญชีทดสอบ=0 — ไม่ merge/push/deploy ในรอบนี้
+- สถานะ: in-progress (branch `ai/graphics-v6-quality` ต่อจาก `3274c97` ซึ่งทำหน้าที่ backup ก่อน V6)
