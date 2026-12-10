@@ -56,4 +56,3 @@ export function useBatterySaver(): boolean {
   return saving;
 }
 
-export default useBatterySaver;

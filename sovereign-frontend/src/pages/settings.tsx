@@ -12,6 +12,8 @@ import {
   setFontScale,
   getGraphicsQuality,
   setGraphicsQuality,
+  getPerfAccepted,
+  clearPerfAccepted,
   applyAppearance,
   resetUserSettings,
   type Theme,
@@ -44,7 +46,8 @@ export default function SettingsPage() {
   // GRAPHICS-V14 (แผนข้อ 5): เฟรมปัจจุบันของเครื่องนี้ (ภาพต่อวินาที) ให้ผู้ใช้เห็นเองว่าเครื่องลื่นแค่ไหน
   const liveFps = useLiveFps(true);
   // GRAPHICS-V12 (แผนข้อ 3): ระดับปัจจุบันลดเพราะผู้ใช้กดยอมจากคำเสนอเครื่องช้า (V9) หรือไม่
-  const [perfAcceptedLevel, setPerfAcceptedLevel] = useState<string | null>(null);
+  // หน้าจอใช้แค่รู้ว่ามีหรือไม่มีป้าย (cleanup: ไม่เก็บข้อความระดับแล้ว)
+  const [perfAccepted, setPerfAccepted] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false);
@@ -74,15 +77,7 @@ export default function SettingsPage() {
     setFontScaleState(getFontScale());
     setGraphicsQualityState(getGraphicsQuality());
     // GRAPHICS-V12: อ่านป้าย "ลดเพราะเครื่องช้า" ที่จำข้ามการเปิดแอปไว้ (ถ้ามี)
-    try {
-      const raw = localStorage.getItem('sovereign-perf-accepted');
-      if (raw) {
-        const parsed = JSON.parse(raw) as { level?: string };
-        if (parsed.level) setPerfAcceptedLevel(parsed.level);
-      }
-    } catch {
-      /* ป้ายอ่านไม่ได้ = ไม่มีป้าย (ปล่อยตามนั้น) */
-    }
+    setPerfAccepted(getPerfAccepted() !== null);
   }, []);
 
   useEffect(() => {
@@ -342,12 +337,8 @@ export default function SettingsPage() {
     applyAppearance();
     // GRAPHICS-V12: ผู้ใช้เลือกระดับเองใน Settings = เลิกจำว่า "ลดเพราะเครื่องช้า" ทันที
     // (รวมถึงกดคืนระดับสูงเอง — ไม่มีใครบังคับให้อยู่ระดับต่ำไว้ได้)
-    try {
-      localStorage.removeItem('sovereign-perf-accepted');
-    } catch {
-      /* ปล่อยตามนั้น */
-    }
-    setPerfAcceptedLevel(null);
+    clearPerfAccepted();
+    setPerfAccepted(false);
     const label =
       next === 'low'
         ? t('settings.graphics.low', 'ต่ำ')
@@ -564,7 +555,7 @@ export default function SettingsPage() {
             {t('settings.graphics.fpsNow', 'เฟรมตอนนี้')}: <span className="readout text-emerald-300">{liveFps > 0 ? liveFps : '—'}</span> {t('settings.graphics.fpsUnit', 'เฟรม/วินาที')}
             {liveFps > 0 && liveFps < 20 ? ` — ${t('settings.graphics.fpsLow', 'ต่ำกว่าเส้น 20 เฟรม/วินาทีที่ระบบใช้เตือนว่าเครื่องหน่วง')}` : ''}
           </p>
-          {perfAcceptedLevel && (
+          {perfAccepted && (
             <p className="text-xs text-amber-300" data-perf-accepted="1">
               {t('settings.graphics.perfAcceptedNotice', 'ระดับนี้จำไว้จากครั้งก่อนที่คุณกดลดเพราะเครื่องหน่วง เปลี่ยนระดับด้านบนได้ทันที ระบบไม่บังคับ')}
             </p>

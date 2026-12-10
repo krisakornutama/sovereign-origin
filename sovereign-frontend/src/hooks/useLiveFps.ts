@@ -11,14 +11,12 @@
  * ผู้เรียกปิด (enabled=false) · ไม่แตะระดับกราฟิกใด ๆ เป็นแค่ตัวอ่านอย่างเดียว
  * คืนค่าเฉลี่ยของหน้าต่างล่าสุด (ปัดเป็นจำนวนเต็ม) — 0 = ยังวัดไม่ได้/หยุดอยู่
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 const WINDOW_MS = 1000;
 
 export function useLiveFps(enabled: boolean): number {
   const [fps, setFps] = useState(0);
-  const cbRef = useRef(setFps);
-  cbRef.current = setFps;
 
   useEffect(() => {
     if (!enabled || typeof window === "undefined") {
@@ -43,7 +41,7 @@ export function useLiveFps(enabled: boolean): number {
       frames++;
       if (now - windowStart >= WINDOW_MS) {
         const value = Math.round((frames * 1000) / (now - windowStart));
-        cbRef.current(value);
+        setFps(value);
         frames = 0;
         windowStart = now;
       }
@@ -59,4 +57,3 @@ export function useLiveFps(enabled: boolean): number {
   return fps;
 }
 
-export default useLiveFps;

@@ -108,6 +108,30 @@ export function setGraphicsQuality(quality: GraphicsQuality): void {
   setStored(GRAPHICS_KEY, quality);
 }
 
+// ---------- ป้ายจำว่า "ลดเพราะเครื่องช้า" (GRAPHICS-V12) ----------
+// ผู้ใช้กดยอมจากคำเสนอเครื่องหน่วง (V9) แล้วจำข้ามการเปิดแอปไว้ที่เดียวกันนี้
+// คีย์นี้เก็บเฉพาะ "ที่มา" — ระดับจริงยังอยู่ที่ sovereign-graphics-quality (V6) เสมอ
+const PERF_ACCEPTED_KEY = 'sovereign-perf-accepted';
+
+export function setPerfAccepted(level: GraphicsQuality): void {
+  setStored(PERF_ACCEPTED_KEY, JSON.stringify({ level, at: new Date().toISOString() }));
+}
+
+export function getPerfAccepted(): GraphicsQuality | null {
+  const raw = getStored(PERF_ACCEPTED_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { level?: string };
+    return parsed.level === 'low' || parsed.level === 'medium' ? parsed.level : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPerfAccepted(): void {
+  setStored(PERF_ACCEPTED_KEY, null);
+}
+
 // ---------- ใช้กับ UI ทุกหน้า ----------
 
 export function applyAppearance(): void {

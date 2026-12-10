@@ -482,16 +482,21 @@ test('V10: ไม่เปลี่ยนระดับกราฟิกเอ
 // กติกาที่ต้องคงไว้ทุกข้อ: ไม่เปลี่ยนระดับกราฟิกเองโดยไม่ถามผู้ใช้, เคารพ reduced-motion และหน้าต่างซ่อนตาม V8,
 // ไม่ผูกกับ origin เฉพาะ (เว็บปกติก็ได้ประโยชน์) ยกเว้นกติกา desktop fx-on เดิมของ V3-V6/V9
 
-// ── GRAPHICS-V11 (แผนข้อ 2): หยุดฉาก WebGL และแสงที่เคลื่อนไหวเมื่อชิ้นนั้นอยู่นอกจอ ──
+// ── GRAPHICS-V11 (แผนข้อ 2): หยุดฉาก WebGL เมื่อชิ้นนั้นอยู่นอกจอ ──
 // พื้นหลังไล่สีใช้ ShaderGradientCanvas ของไลบรารีซึ่งมี lazyLoad/threshold อยู่แล้ว แต่ animate ยังเป็น
-// true ตลอดตราบใดที่ไม่ reduced/hidden/low — ต้องผูกกับ IntersectionObserver ของตัวเองด้วย
-// แสงเฉียงหัวหน้า (.page-head::before) ยังวิ่งแม้หัวหน้าเลื่อนหายไปจากจอ — ต้องหยุดด้วย view-timeline
-// หรือ attribute ที่ hook ตั้งให้เมื่อหัวหน้าไม่อยู่ในจอ (CSS ล้วนทำไม่ได้ ต้องมี hook/J S ช่วย)
+// true ตลอดตราบใดที่ไม่ reduced/hidden/low — ต้องผูกกับ useOnScreen (IntersectionObserver) ด้วย
+// แสง CSS ที่อยู่นอกจอหยุดตามกฎ V8 เมื่อหน้าต่างซ่อนเท่านั้น ไม่ได้หยุดรายชิ้น (การตัดสินใจรอบ V11)
 test('V11: ShaderGradientBackdrop หยุดฉากเมื่ออยู่นอกจอ (IntersectionObserver) และเดินต่อเมื่อกลับมา', () => {
   const src = readGlass('ShaderGradientBackdrop.tsx');
   assert.ok(src.includes('useOnScreen'), 'backdrop must use the useOnScreen hook (IntersectionObserver inside)');
   assert.ok(/onScreen|inView|visible/.test(src), 'backdrop must track on-screen state');
   assert.ok(/!onScreen|onScreen\s*&&|animate[^\n]*onScreen/.test(src), 'animate must include the on-screen gate');
+});
+
+test('V11-cleanup: GlassOrb ใช้ useOnScreen ตัวเดียวกับพื้นหลัง (ไม่มี IntersectionObserver เขียนเองซ้ำ)', () => {
+  const orb = readGlass('GlassOrb.tsx');
+  assert.ok(orb.includes('useOnScreen'), 'GlassOrb must use the shared useOnScreen hook');
+  assert.ok(!orb.includes('IntersectionObserver'), 'GlassOrb must not duplicate the observer inline');
 });
 
 test('V11: hook อ่านชิ้นที่อยู่นอกจอแบบตั้งเวลาได้ และฉากหยุดโดยไม่เปลี่ยนระดับกราฟิก', () => {
@@ -517,19 +522,30 @@ test('V12: กดยอมลดจากคำเสนอแล้วจำท
 });
 
 test('V12: Settings บอกได้ว่าลดเพราะเครื่องช้า และคืนระดับสูงได้โดยล้างป้ายจำ', () => {
-  assert.ok(SETTINGS_TSX.includes('sovereign-perf-accepted'), 'settings must read the remembered perf-accepted marker');
+  assert.ok(SETTINGS_TSX.includes('getPerfAccepted'), 'settings must read the remembered perf-accepted marker via config helpers');
   assert.ok(/เครื่องช้า|perf|หน่วง/.test(SETTINGS_TSX), 'settings must explain the remembered lowering in plain words');
+});
+
+test('V12-cleanup: คีย์ป้ายเครื่องช้าเก็บที่ config ที่เดียว (ไม่มีตัวหนังสือคีย์กระจายตามไฟล์หน้า)', () => {
+  const config = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/lib/config.ts'), 'utf8');
+  assert.ok(config.includes('sovereign-perf-accepted'), 'config must own the perf-accepted key');
+  assert.ok(config.includes('getPerfAccepted') && config.includes('setPerfAccepted') && config.includes('clearPerfAccepted'), 'config must expose get/set/clear helpers');
+  const hint = readSrc(PERF_HINT);
+  assert.ok(!hint.includes('sovereign-perf-accepted'), 'PerfHint must not hardcode the key');
+  assert.ok(!SETTINGS_TSX.includes('sovereign-perf-accepted'), 'Settings must not hardcode the key');
 });
 
 // ── GRAPHICS-V13 (แผนข้อ 4): ระดับปานกลางมีแสงเฉียงแบบนิ่ง ──
 // V10 ให้แสงเฉียงเฉพาะสูงและเคลื่อนไหว 9s — ปานกลางต้องมีแสงเดียวกันแบบนิ่ง (animation:none)
-// ต่ำยังต้องไม่มีเลย และธีมสว่างยังยกเว้น (ยกเว้นกฎ V15 แสงธีมสว่างเฉพาะสูง ด้านล่าง)
+// ต่ำยังต้องไม่มีเลย และธีมสว่างยังยกเว้น (ยกเว้นกฎ V16 แสงธีมสว่างเฉพาะสูง ด้านล่าง)
 test('V13: ระดับปานกลางเห็นแสงเฉียงนิ่งที่หัวหน้า ต่ำไม่มีเด็ดขาด', () => {
   assert.ok(/html\[data-graphics='medium'\]\s+\.page-head::before/.test(CSS), 'medium must get a static diagonal head light');
   const med = CSS.match(/html\[data-graphics='medium'\]\s+\.page-head::before\s*\{[^}]*\}/);
   assert.ok(med && /animation:\s*none/.test(med[0]), 'medium head light must be static (animation: none)');
   assert.ok(med && /linear-gradient\(115deg/.test(med[0]), 'medium head light must be the same diagonal gradient');
   const v13block = CSS.slice(CSS.indexOf('GRAPHICS-V13')); assert.ok(!/html\[data-graphics='low'\][^\{]*\.page-head/.test(v13block), 'low must have no head light at all in the V13/V16 block');
+  assert.equal((CSS.match(/html\[data-graphics='medium'\] \.page-head \{/g) || []).length, 1, 'medium head positioning must be declared once only');
+  assert.ok(!/\.page-head-v13-never/.test(CSS), 'dummy selector of V13 block must be gone');
 });
 
 // ── GRAPHICS-V14 (แผนข้อ 5): ตัววัดเฟรม + คำอธิบาย 3 ระดับใน Settings ──
@@ -538,6 +554,13 @@ test('V14: Settings มีตัววัดเฟรมปัจจุบัน
   assert.ok(SETTINGS_TSX.includes('useLiveFps') || SETTINGS_TSX.includes('FpsMeter'), 'settings must show a live fps meter');
   assert.ok(SETTINGS_TSX.includes('settings.graphics.hintLow') && SETTINGS_TSX.includes('settings.graphics.hintMedium') && SETTINGS_TSX.includes('settings.graphics.hintHigh'), 'settings must explain all three levels');
   assert.ok(/เฟรม|fps/.test(SETTINGS_TSX), 'settings must use the word frames/fps in plain language');
+});
+
+test('V14-cleanup: useLiveFps ตรงไปตรงมา (ไม่มีตัวส่องคืนค่าซ้ำและไม่มี default export ที่ไม่ใช้)', () => {
+  const p = path.join(ROOT, 'sovereign-frontend/src/hooks/useLiveFps.ts');
+  const src = fs.readFileSync(p, 'utf8');
+  assert.ok(!src.includes('cbRef'), 'useLiveFps must not wrap setFps in a ref mirror');
+  assert.ok(!src.includes('export default'), 'useLiveFps must not keep an unused default export');
 });
 
 test('V14: ตัววัดเฟรมแยกไฟล์ SSR-safe หยุดนับเมื่อซ่อนและไม่เปลี่ยนระดับเอง', () => {
@@ -553,6 +576,13 @@ test('V14: ตัววัดเฟรมแยกไฟล์ SSR-safe หย�
 // ── GRAPHICS-V15 (แผนข้อ 6): โหมดประหยัดเมื่อใช้แบตเตอรี่ หยุดเฉพาะฉาก WebGL ──
 // ใช้ navigator.getBattery() ถ้ามี (Chrome/Edge) + เหตุการณ์ chargingchange; เบราว์เซอร์ที่ไม่มีต้องไม่พัง
 // ห้ามเปลี่ยนระดับกราฟิก (V12/V6 คงเดิม) — แค่หยุด animate ของฉากเหมือน reduced-motion ชั่วคราว
+test('V15-cleanup: hook แบต/อยู่นอกจอไม่มี default export ที่ไม่ใช้', () => {
+  for (const f of ['useBatterySaver.ts', 'useOnScreen.ts']) {
+    const src = readGlass(f);
+    assert.ok(!src.includes('export default'), `${f} must not keep an unused default export`);
+  }
+});
+
 test('V15: ถอดปลั๊กแล้วหยุดเฉพาะฉาก WebGL ไม่เปลี่ยนระดับกราฟิก และไม่มี API แบตก็ไม่พัง', () => {
   const hookPath = path.join(GLASS_DIR, 'useBatterySaver.ts');
   assert.ok(fs.existsSync(hookPath), 'useBatterySaver hook must exist');

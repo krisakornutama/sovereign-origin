@@ -6,16 +6,16 @@
  * หน้าเว็บใช้คอมโพเนนต์นี้เท่านั้น — ข้างในค่อยโหลด GlassOrbScene แบบ dynamic + ssr:false
  * พร้อมภาพแทน (placeholder) ที่เป็น gradient เบลอ เพื่อไม่ให้การ์ดกระพริบระหว่างรอ chunk
  *
- * สองชั้นประหยัดพลังงาน:
+ * ชั้นประหยัดพลังงาน:
  *   1) หยุดหมุนเมื่อผู้ใช้เปิด prefers-reduced-motion
- *   2) หยุดเรนเดอร์เมื่อเลื่อนออกนอกจอ (IntersectionObserver) — เปลี่ยน frameloop เป็น demand
+ *   2) หยุดเรนเดอร์เมื่อเลื่อนออกนอกจอ (useOnScreen — ตัวเดียวกับ ShaderGradientBackdrop)
  *      ไม่งั้น canvas จะวาด 60 เฟรม/วิ ต่อไปแม้ผู้ใช้เลื่อนไปอ่านส่วนอื่นแล้ว
  */
-import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "./useReducedMotion";
 import { useGraphicsQuality } from "./useGraphicsQuality";
 import { usePageHidden } from "./usePageHidden";
+import { useOnScreen } from "./useOnScreen";
 import { useBatterySaver } from "./useBatterySaver";
 import type { GlassGradientPalette } from "./glassPalettes";
 
@@ -47,23 +47,9 @@ export default function GlassOrb({ palette = "aurora", className = "", height = 
   const pageHidden = usePageHidden();
   // GRAPHICS-V15 (แผนข้อ 6): ถอดปลั๊ก = หยุดหมุนฉากนี้ ไม่เปลี่ยนระดับกราฟิกของผู้ใช้
   const batterySaver = useBatterySaver();
-  const boxRef = useRef<HTMLDivElement | null>(null);
-  // เริ่มที่ true เพื่อให้เฟรมแรกมีภาพ (observer จะปรับตามจริงทันทีหลัง mount)
-  const [onScreen, setOnScreen] = useState(true);
-
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) setOnScreen(entry.isIntersecting);
-      },
-      // เผื่อขอบ 200px: เริ่มวาดก่อนเลื่อนมาถึง จะได้ไม่เห็นภาพนิ่งแวบแรก
-      { rootMargin: "200px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  // GRAPHICS-V11 (cleanup): ใช้ hook ตัวเดียวกับ ShaderGradientBackdrop — กติกาเดิมเป๊ะ
+  // (เริ่ม true เฟรมแรกมีภาพ, ขอบเผื่อ 200px เริ่มวาดก่อนเลื่อนมาถึง)
+  const { ref: boxRef, onScreen } = useOnScreen<HTMLDivElement>();
 
   return (
     <div ref={boxRef} className={`relative w-full ${className}`} style={{ height }}>

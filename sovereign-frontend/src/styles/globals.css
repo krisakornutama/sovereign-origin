@@ -1709,7 +1709,7 @@ html[data-fx-motion='on'] .page-head::before { opacity: 1; }
 html[data-graphics='high'] body::before {
   background-size: 28px 28px, 28px 28px, auto, auto;
 }
-html[data-graphics='high'] .page-head { position: relative; overflow: hidden; }
+html[data-graphics='high'] .page-head, html[data-graphics='medium'] .page-head { position: relative; overflow: hidden; }
 html[data-graphics='high'] .page-head::before {
   content: '';
   position: absolute;
@@ -1737,8 +1737,6 @@ html[data-theme='light'] .page-head::before { display: none; }
    ── reduced-motion/หน้าต่างซ่อน: ตามกฎ V10/V8 เดิมโดยอัตโนมัติ
    หมายเหตุ minifier: ใส่ตัวดัมมี่ไว้ก่อนตัวเลือกปฏิเสธเสมอ (บทเรียน V4/V5)
    ═══════════════════════════════════════════════════════════════════ */
-html[data-graphics='medium'] .page-head { position: relative; overflow: hidden; }
-html:not([data-fx-motion='on']) .page-head::before { animation: none !important; }
 html[data-graphics='medium'] .page-head::before {
   content: '';
   position: absolute;
@@ -1753,8 +1751,4 @@ html[data-graphics='medium'] .page-head::before {
 html[data-theme='light'][data-graphics='high'] .page-head::before {
   display: block;
   background: linear-gradient(115deg, transparent 30%, rgba(5, 122, 85, 0.14) 47%, rgba(180, 83, 9, 0.10) 56%, transparent 70%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .page-head-v13-never, html:not([data-fx-motion='on']) .page-head::before { animation: none !important; }
-  html[data-graphics='medium'] .page-head::before { animation: none !important; }
 }

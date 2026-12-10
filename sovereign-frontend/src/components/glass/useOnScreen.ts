@@ -34,4 +34,3 @@ export function useOnScreen<T extends HTMLElement = HTMLDivElement>(rootMargin =
   return { ref, onScreen };
 }
 
-export default useOnScreen;

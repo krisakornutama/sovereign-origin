@@ -6,7 +6,7 @@
 // เหนือกว่าเสมอ: ระดับต่ำ (ไม่มีอะไรให้ลดแล้ว) · Windows reduced-motion · ช่วงหน้าต่างไม่แสดงผล (GRAPHICS-V8)
 // ติดตั้งครั้งเดียวที่ _app.tsx ทุกหน้า — ผู้ใช้ไม่ต้องตั้งค่าอะไรเพิ่มเพื่อเปิดใช้
 import { useCallback, useEffect, useState } from 'react';
-import { applyAppearance, setGraphicsQuality } from '../../lib/config';
+import { applyAppearance, setGraphicsQuality, setPerfAccepted } from '../../lib/config';
 import { useFpsWatch } from '../../hooks/useFpsWatch';
 import { useGraphicsQuality } from '../glass/useGraphicsQuality';
 import { usePageHidden } from '../glass/usePageHidden';
@@ -16,9 +16,10 @@ import Icon from '../ui/Icon';
 
 // ปฏิเสธไปแล้วในเซสชันนี้ = ไม่ถามซ้ำในเซสชันเดียวกัน (ปิดแอปเปิดใหม่ถามได้อีกครั้ง)
 const DISMISSED_KEY = 'sovereign-perf-hint-dismissed';
-// GRAPHICS-V12 (แผนข้อ 3): ผู้ใช้กดยอมลดแล้วจำข้ามการเปิดแอปไว้ใน localStorage
+// GRAPHICS-V12 (แผนข้อ 3): ผู้ใช้กดยอมลดแล้วจำข้ามการเปิดแอปไว้ใน localStorage (setPerfAccepted ใน config.ts)
 // เครื่องช้าจะได้ไม่ต้องเริ่มที่ระดับสูงแล้วหน่วงทุกครั้งที่เปิดแอป — ระดับที่ลดไปอยู่
-// ใน sovereign-graphics-quality (V6) อยู่แล้ว คีย์นี้เก็บแค่ "ที่มา" ให้หน้า Settings อธิบายได้\n// ว่าลดเพราะเครื่องช้า และคืนระดับสูงเองได้ทุกครั้ง (ผู้ใช้ไม่เสียการควบคุม)
+// ใน sovereign-graphics-quality (V6) อยู่แล้ว คีย์นี้เก็บแค่ "ที่มา" ให้หน้า Settings อธิบายได้
+// ว่าลดเพราะเครื่องช้า และคืนระดับสูงเองได้ทุกครั้ง (ผู้ใช้ไม่เสียการควบคุม)
 
 function alreadyDismissed(): boolean {
   try {
@@ -28,9 +29,9 @@ function alreadyDismissed(): boolean {
   }
 }
 
-function rememberDismissed(sessionOnly: true): void {
+function rememberDismissed(): void {
   try {
-    if (sessionOnly) sessionStorage.setItem(DISMISSED_KEY, '1');
+    sessionStorage.setItem(DISMISSED_KEY, '1');
   } catch {
     /* sessionStorage ใช้ไม่ได้ = จำข้ามการถามซ้ำไม่ได้ (ปล่อยตามนั้น ไม่พัง) */
   }
@@ -74,7 +75,7 @@ export default function PerfHint() {
 
   // ปฏิเสธ/ปิด: ไม่เปลี่ยนระดับกราฟิกใด ๆ และจำไว้ทั้งเซสชันว่าจะไม่ถามซ้ำ
   const decline = () => {
-    rememberDismissed(true);
+    rememberDismissed();
     setDismissed(true);
     setSuggested(false);
   };
@@ -86,11 +87,7 @@ export default function PerfHint() {
     setGraphicsQuality(next);
     applyAppearance();
     // GRAPHICS-V12: จำไว้ข้ามการเปิดแอปว่าลดระดับนี้เพราะเครื่องช้า (ผู้ใช้กดยอมเอง)
-    try {
-      localStorage.setItem('sovereign-perf-accepted', JSON.stringify({ level: next, at: new Date().toISOString() }));
-    } catch {
-      /* localStorage ใช้ไม่ได้ = ระดับยังลดตามปกติ แค่จำที่มาไม่ได้ (ปล่อยตามนั้น ไม่พัง) */
-    }
+    setPerfAccepted(next);
     setSuggested(false);
   };
 
