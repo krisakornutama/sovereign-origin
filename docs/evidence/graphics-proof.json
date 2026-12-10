@@ -1,9 +1,19 @@
 {
-  "version": 2,
+  "version": 3,
   "origin": "app://localhost",
   "cdp": "http://127.0.0.1:9247",
-  "generatedAt": "2026-12-10T22:25:01.294Z",
+  "generatedAt": "2026-12-10T23:18:22.079Z",
   "mode": "forced-motion",
+  "buildStamp": {
+    "stamp": {
+      "commit": "6977ea44cc48d1ea9d3a9813243af4f3458d4f28",
+      "dirty": true,
+      "builtAt": "2026-12-10T22:57:42.621Z",
+      "source": "build-static"
+    },
+    "headCommit": "6977ea44cc48d1ea9d3a9813243af4f3458d4f28",
+    "changedFiles": []
+  },
   "ui": {
     "systemReducedMotion": true,
     "forcedReducedMotion": "no-preference",
@@ -28,9 +38,9 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.07) 47%, rgba(231, 200, 126, 0.06) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "-26.3588% 0px",
-        "p1": "-26.3588% 0px",
-        "p2": "-6.7081% 0px",
+        "headPosition": "-8.05323% 0px",
+        "p1": "-8.05323% 0px",
+        "p2": "27.425% 0px",
         "moved": true,
         "rafFrames": 7,
         "hasMain": true,
@@ -61,11 +71,11 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(5, 122, 85, 0.14) 47%, rgba(180, 83, 9, 0.1) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "-15.3458% 0px",
-        "p1": "-15.3458% 0px",
-        "p2": "15.8054% 0px",
+        "headPosition": "61.6932% 0px",
+        "p1": "61.6932% 0px",
+        "p2": "22.6238% 0px",
         "moved": true,
-        "rafFrames": 7,
+        "rafFrames": 9,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -98,7 +108,7 @@
         "p1": "45% 0px",
         "p2": "45% 0px",
         "moved": false,
-        "rafFrames": 17,
+        "rafFrames": 10,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -131,7 +141,7 @@
         "p1": "45% 0px",
         "p2": "45% 0px",
         "moved": false,
-        "rafFrames": 76,
+        "rafFrames": 7,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -164,7 +174,7 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 81,
+        "rafFrames": 67,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -197,7 +207,7 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 74,
+        "rafFrames": 26,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -279,10 +289,6 @@
           "hidden": "off"
         }
       },
-      "shots": {
-        "reduced": "settings-motion-reduced.png",
-        "moving": "settings-motion-moving.png"
-      },
       "lowQualityClicked": true,
       "lowQuality": {
         "state": "stopped",
@@ -341,8 +347,15 @@
   },
   "badApi": [],
   "result": {
-    "ok": true,
-    "failures": [],
+    "ok": false,
+    "failures": [
+      {
+        "where": "buildStamp",
+        "field": "stampDirty",
+        "expected": false,
+        "actual": true
+      }
+    ],
     "skipped": [],
     "verdicts": {
       "high/dark": {

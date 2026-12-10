@@ -13,7 +13,9 @@
 // โครงรายงาน v2: 1 แถว = 1 เซลล์ (3 ระดับ × 2 ธีม) พร้อม measured + verdict 5 กฎ
 // กฎ V8/V11 เป็นโพรบระดับแอป (ซ่อนหน้าต่าง / ฉากนอกจอ) แต่ต้องปรากฏใน verdict ทุกเซลล์
 
-export const PROOF_VERSION = 2;
+// version 3 (GRAPHICS-PROOF-003): รายงานแนบ buildStamp ไว้ — ตัวตัดสินบังคับให้ตรง HEAD จริง
+// (รายงานเก่า v2 ยังตรวจผ่าน --check ได้: ไม่มี buildStamp = ข้ามจุดนี้ ไม่ใช่แดง)
+export const PROOF_VERSION = 3;
 export const RULES = ['V8', 'V9', 'V11', 'V13', 'V16'];
 // 1 frame/วิ = Chromium พักหน้า (occluded/hidden) · เครื่องช้า/ฉากหนักได้ ~3 fps ⇒ 5 frame/3 วิ ยังแยกออก
 export const RAF_MIN_FRAMES = 5;
@@ -30,6 +32,12 @@ export const STATES = [
   { key: 'low/dark', level: 'low', theme: 'dark' },
   { key: 'low/light', level: 'low', theme: 'light' },
 ];
+
+/** ไฟล์เอกสารล้วน — เปลี่ยนหลัง build ไม่ทำให้แพ็กเก่า (logic เดียวกับ build-stamp.mjs) */
+export function isDocsOnlyPath(p) {
+  const s = String(p || '').replace(/\\/g, '/');
+  return s.endsWith('.md') || s.startsWith('docs/');
+}
 
 export function isAppOrigin(origin) {
   return typeof origin === 'string' && /^app:\/\//.test(origin);
@@ -138,7 +146,11 @@ export function checkProof(report) {
     fail('report', 'json', 'object', typeof report);
     return { ok: false, failures, skipped, verdicts };
   }
-  checkEqual(fail, 'report', 'version', PROOF_VERSION, report.version);
+  // GRAPHICS-PROOF-003: รายงานเก่า v2 ยังผ่าน --check ได้ (ไม่มี buildStamp = ข้ามจุดนั้น) · ใหม่กว่า v3 = แดง
+  const reportVersion = Number(report.version);
+  if (!(reportVersion === PROOF_VERSION || reportVersion === PROOF_VERSION - 1)) {
+    fail('report', 'version', PROOF_VERSION, report.version);
+  }
   const appOrigin = isAppOrigin(report.origin);
   if (!appOrigin) fail('report', 'origin', 'app:// (ตัวแพ็กเดสก์ท็อป)', report.origin);
 
@@ -263,6 +275,23 @@ export function checkProof(report) {
   }
 
   checkEqual(fail, 'api', 'badApi', 0, Array.isArray(report.badApi) ? report.badApi.length : 'missing');
+
+  // GRAPHICS-PROOF-003: ถ้ารายงานแนบตราประทับต้นทางของตัวแพ็กมา ต้องตรงกับ HEAD จริง
+  // (กันวัดแอปเก่าแล้วสรุปว่าโค้ดใหม่ใช้ได้) — รายงานเก่าที่ไม่มีตราไม่ถูกตีแดงย้อนหลัง
+  const bs = report.buildStamp;
+  if (bs && typeof bs === 'object') {
+    const stamp = bs.stamp || {};
+    checkEqual(fail, 'buildStamp', 'stampDirty', false, stamp.dirty === true ? true : stamp.dirty === false ? false : stamp.dirty);
+    const sameCommit = stamp.commit && bs.headCommit && String(stamp.commit).toLowerCase() === String(bs.headCommit).toLowerCase();
+    const changed = Array.isArray(bs.changedFiles) ? bs.changedFiles : [];
+    const codeChanged = changed.filter((f) => !isDocsOnlyPath(f));
+    if (!sameCommit && codeChanged.length > 0) {
+      fail('buildStamp', 'commit', bs.headCommit, stamp.commit, `แพ็กมาจาก commit อื่นและโค้ดเปลี่ยนแล้ว: ${codeChanged.slice(0, 3).join(', ')}`);
+    }
+    if (!sameCommit && changed.length === 0 && bs.headCommit && stamp.commit && String(stamp.commit).toLowerCase() !== String(bs.headCommit).toLowerCase()) {
+      skipped.push('buildStamp: commit ต่างจาก HEAD แต่ไม่มีรายชื่อไฟล์เปลี่ยน (รายงานเก่า) — ไม่ตัดสิน');
+    }
+  }
 
   return { ok: failures.length === 0, failures, skipped, verdicts };
 }
