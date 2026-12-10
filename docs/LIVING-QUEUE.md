@@ -1008,9 +1008,15 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - เก็บกวาด: ลบบัญชีทดสอบ `proofapp_*` เหลือ 0 แถว, ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวแล้ว; ไม่ push/deploy
 - ปิดงาน V5: ภาพสดปิดงาน: docs/evidence/desktop-bundle-serve/v5-final-live.png + v5-final-crop.jpg (เปิดหน้าต่างจริงที่ dashboard, fx=on, opacity 0.95, padding 2px, badCount 0).
 
-### GRAPHICS-V6 — ปุ่มปรับระดับกราฟิก ต่ำ/ปานกลาง/สูง (คำสั่งเจ้าของ 10/12/69) [in-progress]
+### GRAPHICS-V6 — ปุ่มปรับระดับกราฟิก ต่ำ/ปานกลาง/สูง (คำสั่งเจ้าของ 10/12/69) [DONE] — commit `449d6f7` + แก้ปานกลาง `164dcdf` บน branch `ai/graphics-v6-quality` (backup ก่อน V6 คือ `3274c97`); asar sha256 `3053fe84d08304e15497c154294f5e2e96c41b42d995fd687168c3d60f63dead`
 - ที่มา: คำสั่งเจ้าของ "เพิ่มความล้ำสมัย แต่เครื่องแลค อยากได้ปุ่มปรับกราฟิก ต่ำ ปานกลาง สูง" (แผนอนุมัติในเธรดนี้)
 - งาน: เพิ่มระดับกราฟิก 3 ระดับ (ค่าเริ่มต้น=สูง เท่า V5) ใน `src/lib/config.ts` (`sovereign-graphics-quality` + `data-graphics`), `fxMotion.ts` (ต่ำไม่เปิด `data-fx-motion`), ปุ่ม 3 ช่องในหน้า Settings, ปุ่มลัดวงรอบที่แถบล่าง Sidebar, บล็อก `GRAPHICS-V6` ใน `globals.css` (ต่ำ: ปิด animation/เงา/วงเล็บ พื้นเรียบ · ปานกลาง: ขอบนิ่ง opacity 0.6 วงเล็บ 22px เงาลด · สูง: V5 + เส้นตารางพื้นหลัง/แสงเฉียงแบบนิ่ง) · คงข้อยกเว้น `.tax-paper`/`atmo-*`/ธีมสว่าง
 - เทสต์: เคส V6 ใน `tools/test/graphics-v3.test.mjs` แบบ red-first
 - เกณฑ์ปิด: verify 6/6 ที่ MAIN, electron build + พิสูจน์ packaged 3 ระดับด้วย computed style + ภาพหลักฐาน, asar/shortcut/process ตรงกัน, tree สะอาด, บัญชีทดสอบ=0 — ไม่ merge/push/deploy ในรอบนี้
-- สถานะ: in-progress (branch `ai/graphics-v6-quality` ต่อจาก `3274c97` ซึ่งทำหน้าที่ backup ก่อน V6)
+ปิดงาน V6 (10/12/69):
+- verify: `npm run verify` ที่ MAIN ผ่าน 6/6 (8.1 นาที, exit 0; log `.freebuff/verify-v6.log`) — ไม่แตะ :3000/.next; typecheck frontend ผ่านเดี่ยว (exit 0); แก้ CSS ปานกลางเพิ่ม `opacity/background !important` หลังตรวจรอบแรกพบกฎ fx-on ชนะ (specificity สูงกว่า) — เทสต์เขียว 26/26 หลังแก้ (exit 0)
+- build: `npm run electron:build` exit 0 สองรอบ (log `.freebuff/electron-build-v6.log`, `.freebuff/electron-build-v6b.log`); asar sha256 `3053fe84d08304e15497c154294f5e2e96c41b42d995fd687168c3d60f63dead` ตรงกันทั้ง `dist-portable`/`dist-bundle`/`sovereign-frontend/dist-electron/win-unpacked`; ชุดเดิมย้ายไป `dist-portable-prev-v5`/`dist-bundle-prev-v5` (ลบ `dist-portable-prev-20261210l/m` เก่าคืนพื้นที่)
+- พิสูจน์ packaged จริง 3 ระดับ (CDP 9247, บัญชีทดสอบ login ผ่าน API จริง, รายงาน `.freebuff/v6-report.json`): สูง `graphics=high fx=on` orbit=`fx-orbit` opacity 0.95 padding 2px วงเล็บ 34px; ปานกลาง `graphics=medium` orbit=`none` opacity 0.6 วงเล็บ 22px hud/ping=`none`; ต่ำ `graphics=low fx=null` orbit=`none` opacity 0.5 padding 1px วงเล็บ `display:none` เงา=`none`; กลับไปสูงคืน `fx-orbit`/0.95 ทันที; Settings มีปุ่ม ต่ำ/ปานกลาง/สูง; Sidebar แสดง "ระดับกราฟิก: สูง/ปานกลาง/ต่ำ" ตรงระดับ; machine-console ระดับต่ำไม่มีการ์ดวิ่ง; API ผิดพลาด 0 (bad=0)
+- หลักฐานภาพ: `docs/evidence/desktop-bundle-serve/v6-dash-high.png`, `v6-dash-medium.png`, `v6-dash-low.png`, `v6-settings.png`, `v6-console-low.png`, `v6-crop-card.jpg`; สำเนาชื่อสั้น `dash1.jpg` (สูง), `dash2.jpg` (ต่ำ), `console.jpg` (console ต่ำ), `v6-settings.jpg`
+- เก็บกวาด: ลบบัญชีทดสอบ `proofapp_9a3503` เหลือ `proofapp_*` = 0 (ยืนยัน Prisma count), ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวแล้ว; ไม่ push/merge/deploy ในรอบนี้
+- สถานะ: done (commit บน branch `ai/graphics-v6-quality`, รอคำสั่ง merge แยกต่างหาก)
