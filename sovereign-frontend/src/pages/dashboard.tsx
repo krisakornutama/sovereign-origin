@@ -153,6 +153,8 @@ export default function Dashboard() {
   useEffect(() => {
     if (isHydrated && isAuthenticated && user && !roleIsSuperadmin(user.role)) loadFeatures();
   }, [isHydrated, isAuthenticated, user, loadFeatures]);
+  // session หมดอายุ/ถูกเพิกถอน = ไม่มีทางเข้าแล้ว → กลับหน้า login (เดิมค้างที่ข้อความ "ไม่มีสิทธิ์")
+  useEffect(() => { if (isHydrated && (!isAuthenticated || !user)) window.location.replace('/'); }, [isHydrated, isAuthenticated, user]);
 
   // ── Hydration-safe layout: server เรนเดอร์ DEFAULT_ORDER เสมอ ──
   // (เดิม: useState(() => window ? loadLayout() : default) → ผู้ใช้ที่เคยจัดเรียงแดชบอร์ด
@@ -245,9 +247,7 @@ export default function Dashboard() {
       </div>
     );
   }
-  if (!isAuthenticated || !user) {
-    return <div className="text-white">{t('dashboard.unauthorized', 'Unauthorized')}</div>;
-  }
+  if (!isAuthenticated || !user) return null;
 
   const grouped: Record<string, [string, number][]> = {};
   const uncategorized: [string, number][] = [];
