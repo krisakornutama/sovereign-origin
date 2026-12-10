@@ -1,6 +1,6 @@
 // GRAPHICS-V3 — ชั้นกราฟิก futuristic ของแอป desktop
-// คุมพฤติกรรม: โทเคน/คลาสใหม่ต้องมีจริง, ใช้ตัวแปรสี (ไม่ hardcode), เคารพ reduced-motion,
-// ไม่เพิ่ม dependency, และหน้าจอหลัก (dashboard/Sidebar) ใช้คลาสใหม่จริง
+// คุมพฤติกรรม: โทเคน/คลาสใหม่ต้องมีจริง, ใช้ตัวแปรสี (ไม่ hardcode), เคารพ reduced-motion
+// ครบทุกเอฟเฟกต์ที่เพิ่ม, ไม่เพิ่ม dependency, และหน้าจอหลัก (dashboard/Sidebar) ใช้คลาสใหม่จริง
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,27 +13,64 @@ const DASH = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/pages/dashb
 const SIDEBAR = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/components/layout/Sidebar.tsx'), 'utf8');
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'sovereign-frontend/package.json'), 'utf8'));
 
+/** เนื้อในของ @media (prefers-reduced-motion: reduce) ทุกบล็อก รวมกัน */
+function reduceMotionText() {
+  const parts = [];
+  let from = 0;
+  for (;;) {
+    const at = CSS.indexOf('@media (prefers-reduced-motion: reduce)', from);
+    if (at < 0) break;
+    const open = CSS.indexOf('{', at);
+    let depth = 0;
+    let i = open;
+    for (; i < CSS.length; i++) {
+      if (CSS[i] === '{') depth++;
+      else if (CSS[i] === '}') {
+        depth--;
+        if (depth === 0) break;
+      }
+    }
+    parts.push(CSS.slice(open + 1, i));
+    from = i + 1;
+  }
+  return parts.join('\n');
+}
+
+function graphicsSection() {
+  const start = CSS.indexOf('GRAPHICS-V3 — ชั้นกราฟิก');
+  const end = CSS.indexOf('แผงนีออนเขียว', start);
+  return start > -1 && end > start ? CSS.slice(start, end) : '';
+}
+
 test('โทเคนใหม่ของ GRAPHICS-V3 อยู่ใน :root', () => {
-  for (const token of ['--fx-grid-line', '--fx-grain-opacity', '--fx-scan', '--fx-sweep-duration']) {
+  for (const token of ['--fx-grid-line', '--fx-grid-size', '--fx-grain-opacity', '--fx-scan', '--fx-sweep-duration']) {
     assert.ok(CSS.includes(token), `missing token ${token}`);
   }
 });
 
 test('คลาสใหม่ครบ: fx-grid, fx-grain, fx-scan, edge-dual, hud-brackets, ping-dot, nav-rail, readout', () => {
+  const section = graphicsSection();
+  assert.ok(section.length > 0, 'missing GRAPHICS-V3 section');
   for (const cls of ['.fx-grid', '.fx-grain', '.fx-scan', '.edge-dual', '.hud-brackets', '.ping-dot', '.nav-rail', '.readout']) {
-    assert.ok(CSS.includes(cls), `missing class ${cls}`);
+    assert.ok(section.includes(cls + ' {') || section.includes(cls + '::'), `missing class ${cls} in GRAPHICS-V3 section`);
   }
 });
 
-test('มี keyframes สำหรับ sweep และ ping', () => {
-  assert.ok(/@keyframes\s+fx-sweep/.test(CSS), 'missing @keyframes fx-sweep');
-  assert.ok(/@keyframes\s+fx-ping/.test(CSS), 'missing @keyframes fx-ping');
+test('มี keyframes ครบทุกเอฟเฟกต์: fx-sweep, fx-ping, fx-scan-run', () => {
+  for (const kf of ['fx-sweep', 'fx-ping', 'fx-scan-run']) {
+    assert.ok(CSS.includes('@keyframes ' + kf), `missing @keyframes ${kf}`);
+  }
 });
 
-test('เคารพ prefers-reduced-motion: ปิด sweep/ping', () => {
-  const reduceBlocks = CSS.split('@media (prefers-reduced-motion: reduce)').slice(1).join('\n');
-  assert.ok(reduceBlocks.length > 0, 'no reduced-motion block');
-  assert.ok(/fx-sweep|fx-ping|animation:\s*none/.test(reduceBlocks), 'reduced-motion does not stop fx animations');
+test('reduced-motion ปิดทุกเอฟเฟกต์ใหม่ (sweep, ping, scan)', () => {
+  const reduce = reduceMotionText();
+  assert.ok(reduce.length > 0, 'no reduced-motion block');
+  for (const sel of ['.hud-brackets::after', '.ping-dot', '.fx-scan::after']) {
+    const at = reduce.indexOf(sel);
+    assert.ok(at > -1, `reduced-motion missing ${sel}`);
+    const body = reduce.slice(at, reduce.indexOf('}', at));
+    assert.match(body, /animation:\s*none/, `${sel} must stop its animation in reduced-motion`);
+  }
 });
 
 test('คลาสใหม่ใช้ตัวแปรสี ไม่ hardcode hex ใหม่', () => {
@@ -47,11 +84,18 @@ test('คลาสใหม่ใช้ตัวแปรสี ไม่ hardco
   assert.ok(section.includes('var(--surface-edge'), 'new classes must use surface-edge tokens');
 });
 
+test('readout ใช้ tabular-nums และถูกใช้จริงในแดชบอร์ด', () => {
+  const at = CSS.indexOf('.readout {');
+  assert.ok(at > -1, 'missing .readout');
+  const body = CSS.slice(at, CSS.indexOf('}', at));
+  assert.match(body, /font-variant-numeric:\s*tabular-nums/, '.readout must set tabular-nums');
+  assert.ok(DASH.includes('readout'), 'dashboard must use the readout class on numbers');
+});
+
 test('dashboard ใช้คลาสใหม่จริง', () => {
-  assert.ok(DASH.includes('hud-brackets'), 'dashboard missing hud-brackets');
-  assert.ok(DASH.includes('edge-dual'), 'dashboard missing edge-dual');
-  assert.ok(DASH.includes('ping-dot'), 'dashboard missing ping-dot');
-  assert.ok(DASH.includes('fx-scan'), 'dashboard missing fx-scan');
+  for (const cls of ['hud-brackets', 'edge-dual', 'ping-dot', 'fx-scan', 'fx-grain']) {
+    assert.ok(DASH.includes(cls), `dashboard missing ${cls}`);
+  }
 });
 
 test('Sidebar ใช้ nav-rail กับรายการที่เลือก', () => {

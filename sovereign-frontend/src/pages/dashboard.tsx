@@ -272,6 +272,7 @@ export default function Dashboard() {
     kids: '/knowledge',
   };
   const isVisibleForUser = (k: WidgetKey) => {
+    if (k === 'wealth') return false; // TREASURY: backend ไม่มี GET /api/portfolio/summary — ซ่อนการ์ดไว้ก่อน
     if (k === 'map') return roleIsSuperadmin(user.role);
     const feat = FEATURE_BY_WIDGET[k];
     if (feat && !roleIsSuperadmin(user.role) && !hasFeature(feat)) return false;
@@ -728,7 +729,7 @@ export default function Dashboard() {
           )}
 
           {/* Top ticker strip — dense mono */}
-            <div className="col-span-12 bg-gray-900/60 border border-gray-800 rounded-xl px-2.5 py-1.5 flex flex-wrap gap-2 items-center text-[10px] font-mono backdrop-blur">
+            <div className="readout col-span-12 bg-gray-900/60 border border-gray-800 rounded-xl px-2.5 py-1.5 flex flex-wrap gap-2 items-center text-[10px] font-mono backdrop-blur">
               <span className="flex items-center gap-1.5 text-gray-400"><Icon name="cpu" size={11} className="text-emerald-400" /> {deviceStatus?.total ?? 0} DEVICES</span>
               <span className="w-px h-3 bg-gray-700" />
               <span className="text-emerald-400">● {deviceStatus?.online ?? 0} ONLINE</span>
