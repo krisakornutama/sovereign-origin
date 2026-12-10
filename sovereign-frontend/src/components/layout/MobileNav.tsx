@@ -12,6 +12,7 @@ import Icon from '../ui/Icon';
 import { NAV_GROUPS, normalizeNavHref, sectionForPath } from '../../lib/navigation';
 import { themeClassForPath } from '../ui/PageHeader';
 import { useCircadianAtmo, atmoNavStyle } from '../../lib/useCircadian';
+import { applyAppearance, getGraphicsQuality, setGraphicsQuality, type GraphicsQuality } from '../../lib/config';
 
 // เมนูหลักบนมือถือ/แท็บเล็ต — Sidebar จะหายไปบนจอเล็ก เลยต้องมีทางนำทางนี้
 // (flex-wrap แสดงครบทุกเมนู ไม่ต้องไปหาเมนู)
@@ -34,6 +35,25 @@ export default function MobileNav() {
   const loadFeatures = useFeatureStore((s) => s.load);
   const t = useLanguageStore((s) => s.t);
   const isSuperadmin = useIsSuperadmin();
+  // GRAPHICS-V7 (ข้อ 1): ปุ่มลัดวงรอบระดับกราฟิกบนมือถือ/แท็บเล็ต — Sidebar ซ่อนบนจอเล็ก
+  // จึงย้ายปุ่มชุดเดียวกับ Sidebar มาไว้แถบล่างนี้ ใช้ค่า GraphicsQuality ชุดเดิมทั้งระบบ
+  const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>('high');
+  useEffect(() => {
+    setGraphicsQualityState(getGraphicsQuality());
+  }, []);
+  const cycleGraphicsQuality = () => {
+    const next: GraphicsQuality =
+      graphicsQuality === 'high' ? 'medium' : graphicsQuality === 'medium' ? 'low' : 'high';
+    setGraphicsQuality(next);
+    setGraphicsQualityState(next);
+    applyAppearance();
+  };
+  const graphicsLabel =
+    graphicsQuality === 'low'
+      ? t('settings.graphics.low', 'ต่ำ')
+      : graphicsQuality === 'medium'
+        ? t('settings.graphics.medium', 'ปานกลาง')
+        : t('settings.graphics.high', 'สูง');
   // หน้าสาธารณะ + ยังไม่ล็อกอิน = ไม่ให้เห็นแถบเมนูภายใน (เหตุผล/กติกา: lib/useHideInternalNav.ts)
   const hideInternalNav = useHideInternalNav();
 
@@ -117,6 +137,17 @@ export default function MobileNav() {
           </Link>
           )
         )}
+        {/* GRAPHICS-V7: ปุ่มลัดระดับกราฟิก — กดวงรอบ ต่ำ→ปานกลาง→สูง ใช้ทันทีทุกหน้า */}
+        <button
+          key="graphics"
+          type="button"
+          onClick={cycleGraphicsQuality}
+          title={t('settings.graphics.cycleHint', 'กดเพื่อเปลี่ยนระดับกราฟิก (ต่ำ/ปานกลาง/สูง)')}
+          className="flex flex-col items-center justify-center gap-1 px-3 py-2 border-t-2 border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/60"
+        >
+          <Icon name="sparkles" size={17} />
+          <span className="text-[10px] font-medium">{graphicsLabel}</span>
+        </button>
       </div>
       {/* พื้นที่กันเนื้อหาถูกบังโดยแถบนำทาง */}
       <div className="h-[env(safe-area-inset-bottom)]" />

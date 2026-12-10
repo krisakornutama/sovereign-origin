@@ -107,12 +107,14 @@ export type GlassOrbSceneProps = {
   palette?: GlassGradientPalette;
   /** false = เรนเดอร์เฟรมเดียวแล้วหยุด (reduced motion) */
   animate?: boolean;
+  /** โหมดภาระจากระดับกราฟิก V6 (GRAPHICS-V7) — medium ลดความละเอียดพิกเซล (dpr) ต่ำบังคับ animate=false จากฝั่ง GlassOrb */
+  mode?: "high" | "medium" | "low";
 };
 
-export default function GlassOrbScene({ palette = "aurora", animate = true }: GlassOrbSceneProps) {
+export default function GlassOrbScene({ palette = "aurora", animate = true, mode = "high" }: GlassOrbSceneProps) {
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={mode === "medium" || mode === "low" ? 1 : [1, 1.75]}
       camera={{ position: [0, 0, 3.1], fov: 45 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       frameloop={animate ? "always" : "demand"}

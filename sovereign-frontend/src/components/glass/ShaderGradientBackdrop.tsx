@@ -11,6 +11,7 @@
  */
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "./useReducedMotion";
+import { useGraphicsQuality } from "./useGraphicsQuality";
 import type { GlassGradientPalette } from "./glassPalettes";
 
 const ShaderGradientScene = dynamic(() => import("./ShaderGradientScene"), {
@@ -35,6 +36,11 @@ export default function ShaderGradientBackdrop({
   scrim = true,
 }: ShaderGradientBackdropProps) {
   const reduced = useReducedMotion();
+  // GRAPHICS-V7 (ข้อ 2): ระดับ V6 ต้องคุมฉากด้วย — ต่ำ = หยุดฉาก (ภาพนิ่งเฟรมเดียว)
+  // ปานกลาง = ยังเคลื่อนแต่ช้าลง (uSpeed ครึ่งหนึ่ง) สูง = ปกติ · reduced-motion ยังชนะเสมอ
+  const quality = useGraphicsQuality();
+  const animate = !reduced && quality !== 'low';
+  const speed = quality === 'medium' ? 0.12 : 0.28;
 
   return (
     <div
@@ -43,7 +49,7 @@ export default function ShaderGradientBackdrop({
       className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
       style={{ opacity }}
     >
-      <ShaderGradientScene palette={palette} animate={!reduced} />
+      <ShaderGradientScene palette={palette} animate={animate} speed={speed} />
       {scrim && (
         <div className="absolute inset-0 bg-gradient-to-b from-gray-950/5 via-gray-950/35 to-gray-950" />
       )}

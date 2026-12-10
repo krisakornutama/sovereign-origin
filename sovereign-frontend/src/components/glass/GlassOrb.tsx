@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useReducedMotion } from "./useReducedMotion";
+import { useGraphicsQuality } from "./useGraphicsQuality";
 import type { GlassGradientPalette } from "./glassPalettes";
 
 function OrbPlaceholder() {
@@ -38,6 +39,8 @@ export type GlassOrbProps = {
 
 export default function GlassOrb({ palette = "aurora", className = "", height = 320 }: GlassOrbProps) {
   const reduced = useReducedMotion();
+  // GRAPHICS-V7 (ข้อ 2): ต่ำ = หยุดหมุน (demand เฟรมเดียว) · ปานกลาง = หมุนต่อแต่ลด dpr ลงฉาก
+  const quality = useGraphicsQuality();
   const boxRef = useRef<HTMLDivElement | null>(null);
   // เริ่มที่ true เพื่อให้เฟรมแรกมีภาพ (observer จะปรับตามจริงทันทีหลัง mount)
   const [onScreen, setOnScreen] = useState(true);
@@ -58,7 +61,7 @@ export default function GlassOrb({ palette = "aurora", className = "", height = 
 
   return (
     <div ref={boxRef} className={`relative w-full ${className}`} style={{ height }}>
-      <GlassOrbScene palette={palette} animate={!reduced && onScreen} />
+      <GlassOrbScene palette={palette} animate={!reduced && onScreen && quality !== 'low'} mode={quality} />
     </div>
   );
 }

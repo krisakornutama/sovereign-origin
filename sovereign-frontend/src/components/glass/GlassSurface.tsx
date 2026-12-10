@@ -13,6 +13,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { LiquidGlass } from "@vepando/liquid-glass-react";
+import { useGraphicsQuality } from "./useGraphicsQuality";
 
 /**
  * โทนของกระจก — ปรับ tint ให้น้ำหนักต่างกันตามตำแหน่งการใช้งาน
@@ -64,9 +65,13 @@ export default function GlassSurface({
   dispersion = 0.08,
   specular = 0.9,
   interactive = false,
-  refraction = true,
+  refraction: refractionProp = true,
   onClick,
 }: GlassSurfaceProps) {
+  // GRAPHICS-V7 (ข้อ 2): ระดับต่ำปิดชั้นหักเหแสง SVG (งานเบาที่สุด ยังเห็นการ์ดโปร่งปกติ)
+  // ระดับกลาง/สูงคงค่าที่ผู้เรียกส่งมา · ผู้เรียกปิดเอง (refraction=false) ยังชนะเสมอ
+  const quality = useGraphicsQuality();
+  const refraction = refractionProp && quality !== 'low';
   return (
     <LiquidGlass
       radius={radius}

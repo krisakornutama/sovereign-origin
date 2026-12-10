@@ -1020,3 +1020,8 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - หลักฐานภาพ: `docs/evidence/desktop-bundle-serve/v6-dash-high.png`, `v6-dash-medium.png`, `v6-dash-low.png`, `v6-settings.png`, `v6-console-low.png`, `v6-crop-card.jpg`; สำเนาชื่อสั้น `dash1.jpg` (สูง), `dash2.jpg` (ต่ำ), `console.jpg` (console ต่ำ), `v6-settings.jpg`
 - เก็บกวาด: ลบบัญชีทดสอบ `proofapp_9a3503` เหลือ `proofapp_*` = 0 (ยืนยัน Prisma count), ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวแล้ว; ไม่ push/merge/deploy ในรอบนี้
 - สถานะ: done (commit บน branch `ai/graphics-v6-quality`, รอคำสั่ง merge แยกต่างหาก)
+
+### GRAPHICS-V7 — ปุ่มลัดกราฟิกบนมือถือ/แท็บเล็ต + ต่อระดับ V6 เข้ากับพื้นหลัง 3D/WebGL และกระจกหักเหแสง (คำสั่งเจ้าของอนุมัติแผนข้อ 1-2, 10/12/69) [in-progress]
+- ที่มา: แผนไอเดียต่อยอดจาก GRAPHICS-V6 ข้อ 1 (MobileNav ไม่มีปุ่มลัดกราฟิก เพราะ Sidebar ซ่อนบนจอเล็ก) และข้อ 2 (ShaderGradientBackdrop/GlassOrb/GlassSurface ไม่รู้ระดับ V6) — ข้อ 3-5 รอคำสั่งแยกตามแผน
+- งาน: ข้อ 1 เพิ่มปุ่มวงรอบระดับกราฟิกใน MobileNav ใช้ GraphicsQuality ชุดเดิม (setGraphicsQuality + applyAppearance) รูปแบบเดียวกับ Sidebar · ข้อ 2 ให้ ShaderGradientBackdrop/GlassOrb อ่านระดับต่ำ/ปานกลาง (ต่ำ: หยุดฉาก ปานกลาง: ช้าลง/เฟรมเดียวกึ่งดึง) และ GlassSurface ปิดหักเหแสงเมื่อต่ำ คงพฤติกรรมเดิมเมื่อสูงและเมื่อ prefers-reduced-motion
+- เกณฑ์ปิด: เทสต์แดงก่อนแก้ (exit 1) → เขียวหลังแก้, npm run verify ที่ MAIN ผ่าน 6/6 ก่อน commit หลัก, electron build + พิสูจน์ packaged จริงทั้งปุ่ม MobileNav (จอเล็ก) และ /hover-cards ทั้ง 3 ระดับ, asar ตรงกัน, บัญชีทดสอบเหลือ 0, tree สะอาด — ไม่ merge/push/deploy ในรอบนี้

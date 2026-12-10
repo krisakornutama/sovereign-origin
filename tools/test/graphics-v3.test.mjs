@@ -268,3 +268,52 @@ test('V6: CSS ระดับสูงเพิ่มความล้ำสม
   assert.ok(s.includes('[class*="atmo-"]'), 'V6 must still exclude atmo-*');
   assert.ok(s.includes("[data-theme='light']"), 'V6 must still exclude light theme');
 });
+
+// ── GRAPHICS-V7 (แผนอนุมัติข้อ 1-2, 10/12/69): ปุ่มลัดกราฟิกบนมือถือ + ต่อระดับเข้ากับ WebGL/Glass ──
+// ข้อ 1: Sidebar ซ่อนบนจอเล็ก (hidden md:flex) — MobileNav ต้องวงรอบระดับได้ทันทีด้วยค่าชุดเดิม
+// ข้อ 2: ฉาก 3D/กระจกต้องรู้ระดับ V6 — ต่ำหยุดฉากและปิดหักเหแสง ปานกลางลดภาระ คงเดิมเมื่อสูง/reduced-motion
+const MOBILENAV = fs.readFileSync(path.join(ROOT, 'sovereign-frontend/src/components/layout/MobileNav.tsx'), 'utf8');
+const GLASS_DIR = path.join(ROOT, 'sovereign-frontend/src/components/glass');
+const readGlass = (n) => fs.readFileSync(path.join(GLASS_DIR, n), 'utf8');
+
+test('V7 ข้อ 1: MobileNav มีปุ่มลัดวงรอบระดับกราฟิกที่ใช้ค่าชุดเดิม', () => {
+  assert.ok(MOBILENAV.includes('setGraphicsQuality'), 'MobileNav must call setGraphicsQuality');
+  assert.ok(MOBILENAV.includes('getGraphicsQuality'), 'MobileNav must read current level with getGraphicsQuality');
+  assert.ok(MOBILENAV.includes('applyAppearance'), 'MobileNav must applyAppearance so the change is instant');
+  assert.ok(MOBILENAV.includes('GraphicsQuality'), 'MobileNav must use the GraphicsQuality type from config');
+  assert.ok(MOBILENAV.includes('settings.graphics.'), 'MobileNav button must reuse settings.graphics.* labels');
+  assert.ok(MOBILENAV.includes('cycleGraphicsQuality'), 'MobileNav must have a cycle handler like Sidebar');
+});
+
+test('V7 ข้อ 2: hook กลางอ่านระดับกราฟิกและเปลี่ยนตามการกดปุ่มโดยไม่ต้องรีโหลดหน้า', () => {
+  const hook = readGlass('useGraphicsQuality.ts');
+  assert.ok(hook.includes('getGraphicsQuality'), 'hook must read level via getGraphicsQuality');
+  assert.ok(hook.includes('MutationObserver'), 'hook must react to data-graphics changes (observer)');
+  assert.ok(hook.includes('data-graphics'), 'hook must observe the data-graphics attribute');
+  assert.ok(hook.includes('typeof window'), 'hook must be SSR-safe');
+});
+
+test('V7 ข้อ 2: ShaderGradientBackdrop หยุดฉากเมื่อต่ำและช้าลงเมื่อปานกลาง', () => {
+  const src = readGlass('ShaderGradientBackdrop.tsx');
+  assert.ok(src.includes('useGraphicsQuality'), 'backdrop must read graphics quality');
+  assert.ok(src.includes('useReducedMotion'), 'backdrop must keep respecting prefers-reduced-motion');
+  assert.ok(/quality\s*!==\s*'low'/.test(src) || /quality\s*===\s*'low'/.test(src), 'backdrop must special-case low (stop scene)');
+  const scene = readGlass('ShaderGradientScene.tsx');
+  assert.ok(/speed\?:/.test(scene) && scene.includes('uSpeed'), 'scene must accept a speed prop and drive uSpeed from it (medium = slower)');
+});
+
+test('V7 ข้อ 2: GlassOrb/GlassOrbScene ลดภาระเมื่อต่ำ/ปานกลาง (ต่ำ=เฟรมเดียว ปานกลาง=dpr ต่ำ)', () => {
+  const orb = readGlass('GlassOrb.tsx');
+  assert.ok(orb.includes('useGraphicsQuality'), 'GlassOrb must read graphics quality');
+  assert.ok(/quality\s*!==\s*'low'/.test(orb) || /quality\s*===\s*'low'/.test(orb), 'GlassOrb must stop animating at low');
+  const scene = readGlass('GlassOrbScene.tsx');
+  assert.ok(/mode\?:/.test(scene), 'GlassOrbScene must accept a quality/mode prop');
+  assert.ok(scene.includes('dpr'), 'GlassOrbScene must scale dpr by mode (medium lowers pixel density)');
+});
+
+test('V7 ข้อ 2: GlassSurface ปิดหักเหแสงเมื่อระดับต่ำ คงค่าที่ผู้เรียกส่งเมื่อสูง/ปานกลาง', () => {
+  const src = readGlass('GlassSurface.tsx');
+  assert.ok(src.includes('useGraphicsQuality'), 'GlassSurface must read graphics quality');
+  assert.ok(/quality\s*!==\s*'low'/.test(src) && src.includes('refraction'), 'GlassSurface must gate refraction on quality !== low');
+  assert.ok(src.includes('refraction ? 1 : 0'), 'GlassSurface must still pass refraction 1/0 to the library');
+});
