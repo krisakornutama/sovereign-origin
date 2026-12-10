@@ -2,22 +2,22 @@
   "version": 3,
   "origin": "app://localhost",
   "cdp": "http://127.0.0.1:9247",
-  "generatedAt": "2026-12-10T23:18:22.079Z",
+  "generatedAt": "2026-12-10T23:37:02.797Z",
   "mode": "forced-motion",
   "buildStamp": {
     "stamp": {
-      "commit": "6977ea44cc48d1ea9d3a9813243af4f3458d4f28",
-      "dirty": true,
-      "builtAt": "2026-12-10T22:57:42.621Z",
+      "commit": "48dd73857d1d2c7613420b9bf5e35fa153b91d60",
+      "dirty": false,
+      "builtAt": "2026-12-10T23:28:37.464Z",
       "source": "build-static"
     },
-    "headCommit": "6977ea44cc48d1ea9d3a9813243af4f3458d4f28",
+    "headCommit": "48dd73857d1d2c7613420b9bf5e35fa153b91d60",
     "changedFiles": []
   },
   "ui": {
     "systemReducedMotion": true,
     "forcedReducedMotion": "no-preference",
-    "rafFrames": 7,
+    "rafFrames": 5,
     "windowVisible": true
   },
   "cells": [
@@ -38,11 +38,11 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.07) 47%, rgba(231, 200, 126, 0.06) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "-8.05323% 0px",
-        "p1": "-8.05323% 0px",
-        "p2": "27.425% 0px",
+        "headPosition": "-18.1419% 0px",
+        "p1": "-18.1419% 0px",
+        "p2": "10.4614% 0px",
         "moved": true,
-        "rafFrames": 7,
+        "rafFrames": 5,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -71,11 +71,11 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(5, 122, 85, 0.14) 47%, rgba(180, 83, 9, 0.1) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "61.6932% 0px",
-        "p1": "61.6932% 0px",
-        "p2": "22.6238% 0px",
+        "headPosition": "-9.0111% 0px",
+        "p1": "-9.0111% 0px",
+        "p2": "25.0148% 0px",
         "moved": true,
-        "rafFrames": 9,
+        "rafFrames": 6,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -108,7 +108,7 @@
         "p1": "45% 0px",
         "p2": "45% 0px",
         "moved": false,
-        "rafFrames": 10,
+        "rafFrames": 17,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -141,7 +141,7 @@
         "p1": "45% 0px",
         "p2": "45% 0px",
         "moved": false,
-        "rafFrames": 7,
+        "rafFrames": 10,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -174,7 +174,7 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 67,
+        "rafFrames": 71,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -207,7 +207,7 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 26,
+        "rafFrames": 16,
         "hasMain": true,
         "hasSidebar": true
       },
@@ -347,15 +347,8 @@
   },
   "badApi": [],
   "result": {
-    "ok": false,
-    "failures": [
-      {
-        "where": "buildStamp",
-        "field": "stampDirty",
-        "expected": false,
-        "actual": true
-      }
-    ],
+    "ok": true,
+    "failures": [],
     "skipped": [],
     "verdicts": {
       "high/dark": {
