@@ -1006,3 +1006,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - พิสูจน์ packaged จริง (CDP 9247, โปรไฟล์ทดสอบ `.freebuff/v5-test-profile`, บัญชีทดสอบชั่วคราว login ผ่าน API จริง): dashboard `fx=on` cards=27 orbit=`fx-orbit` opacity 0.95 มุม conic 216→72deg; machine-console `machinePanels=2` `mpOrbit=fx-orbit`; business-tax cards=6 orbit=`fx-orbit`; โหมด off → orbit=`none` ขอบนิ่งทอง; API ผิดพลาด 0 (bad=0); รายงาน `.freebuff/v5-report.json`
 - หลักฐานภาพ: `docs/evidence/desktop-bundle-serve/v5-dash-a.png`, `v5-dash-b.png`, `v5-console.png`, `v5-tax.png`, `v5-crop-card.jpg`; สำเนาชื่อสั้นที่โฟลเดอร์หลัก `v5-dash-a.jpg`, `v5-console.jpg`
 - เก็บกวาด: ลบบัญชีทดสอบ `proofapp_*` เหลือ 0 แถว, ลบโปรไฟล์ทดสอบและไฟล์ token ชั่วคราวแล้ว; ไม่ push/deploy
+- ปิดงาน V5: ภาพสดปิดงาน: docs/evidence/desktop-bundle-serve/v5-final-live.png + v5-final-crop.jpg (เปิดหน้าต่างจริงที่ dashboard, fx=on, opacity 0.95, padding 2px, badCount 0).
