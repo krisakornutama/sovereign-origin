@@ -1616,8 +1616,9 @@ html[data-graphics='medium'] body::before { background-image: radial-gradient(11
 html[data-graphics='medium'] .card:not(.tax-paper):not([class*="atmo-"])::after,
 html[data-graphics='medium'] .panel:not(.tax-paper):not([class*="atmo-"])::after,
 html[data-graphics='medium'] .machine-panel::after {
-  opacity: 0.6;
-  background: linear-gradient(135deg, var(--lux-gold), rgba(var(--lux-gold-rgb), 0.45) 55%, rgba(34, 211, 238, 0.5));
+  /* !important: กฎเปิด fx-on (data-fx-motion) มี :not(.hud-brackets) ทำให้ specificity สูงกว่า ต้องชนะให้ได้ */
+  opacity: 0.6 !important;
+  background: linear-gradient(135deg, var(--lux-gold), rgba(var(--lux-gold-rgb), 0.45) 55%, rgba(34, 211, 238, 0.5)) !important;
   animation: none !important;
 }
 html[data-graphics='medium'] .card:not(.tax-paper):not([class*="atmo-"])::before,
