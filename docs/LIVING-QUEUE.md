@@ -1200,3 +1200,12 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · Chromium 390px: `img[src="qr/home.svg"]` naturalWidth 320 แสดงกว้าง 240px, ไม่ล้นแนวนอน, console error 0
   · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-payen-verify.log`, 7.5 นาที)
   ปิดงาน: commit `08428fd` (branch `ai/security-audit-001`) · ยังไม่ merge/push
+
+- 2026-12-11 — `C2-PAY-004`: หน้าจ่ายตรงเลือกแพ็กเกจได้ — QR พร้อมเพย์ + ยอดเปลี่ยนตาม `pricing.json` ทั้ง `pay.html` และ `pay-en.html`
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("เพิ่ม QR พร้อมเพย์ของ Business และ Pro ลง pay.html และ pay-en.html โดยให้เลือกแพ็กเกจแล้วรูป QR กับยอดเปลี่ยนตาม pricing.json")
+  ขอบเขต: สคริปต์กลางใหม่ `portfolio/pay-tier-qr.js` (ไม่เพิ่ม dependency) — ปุ่ม Home/Business/Pro บนสองหน้า เปลี่ยน `img[data-qr-img]`, `[data-qr-amount]`, `[data-qr-tier]`, ลิงก์ `order.html?tier=…#tiers` · ยอดอ่าน `tiers[].thb` จาก `pricing.json` · ถ้าโหลดไม่ได้ใช้ราคาสำรอง `data-thb` ที่ด่านบังคับให้ตรง JSON · `pricing-check.mjs` เพิ่มด่านตรวจปุ่ม/ราคาสำรอง/ไฟล์ QR ของทั้งสองหน้า
+  หลักฐาน:
+  · เทสต์ใหม่ `tools/test/pay-tier-qr.test.mjs` (4 เทสต์, รันสคริปต์จริงใน DOM ปลอม) — ก่อนมีสคริปต์: แดง (ENOENT) exit 1 → หลังแก้: 4/4 pass exit 0
+  · `pricing:check` ผ่าน (รายงานปุ่ม 3 แพ็กเกจ × 2 หน้า + QR ครบ 3 ไฟล์) · `sale:guard` ผ่าน
+  · Chromium จริง 390px ทั้งสองหน้า: คลิก Business/Pro แล้ว `src` เปลี่ยนเป็น `qr/business.svg`/`qr/pro.svg`, ยอด ฿6,990/฿20,990 ตรงกัน 2 จุด, ลิงก์เปลี่ยนตาม tier, ไม่ล้นแนวนอน, console error 0
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-paytier-verify.log`)

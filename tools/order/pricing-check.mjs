@@ -216,6 +216,22 @@ check(!/≈\s*[\d,]+\s*บาท/.test(bodyNoSlots),
   'buy.html: ราคาบาทโดยประมาณทุกจุดอยู่ในช่อง data-price="thb:…" (ไม่พิมพ์มือ)');
 
 
+/* ── หน้าจ่ายตรง (pay.html / pay-en.html): ตัวเลือกแพ็กเกจ + QR ต้องตรง pricing.json ──
+   หน้าคู่นี้ใช้สคริปต์กลาง pay-tier-qr.js เปลี่ยนรูป/ยอดตามแพ็กเกจ — ราคาสำรองบนปุ่ม (data-thb)
+   ต้องตรง JSON เพราะเป็นค่าที่ผู้ใช้เห็นเมื่อโหลด pricing.json ไม่ได้ */
+const payQrScript = readFileSync(path.join(ROOT, 'portfolio', 'pay-tier-qr.js'), 'utf8');
+for (const name of ['portfolio/pay.html', 'portfolio/pay-en.html']) {
+  const page = readFileSync(path.join(ROOT, name), 'utf8');
+  check(page.includes('src="pay-tier-qr.js"'), `${name}: โหลด pay-tier-qr.js`);
+  for (const tier of pricing.tiers) {
+    check(
+      page.includes(`value="${tier.id}" data-tier data-thb="${tier.thb}"`),
+      `${name}: ปุ่ม ${tier.name} ราคาสำรอง ${tier.thb} บาท ตรง pricing.json`
+    );
+    check(payQrScript.includes(`qr/${tier.id}.svg`), `pay-tier-qr.js: มี QR ของ ${tier.name} (qr/${tier.id}.svg)`);
+  }
+}
+
 /* ── QR ที่ commit ไว้ (ถ้ามี): ยอดใน payload ต้องตรง pricing.json ──
    ที่มา: C2-PAY-001 — QR ที่ยอดไม่ตรงราคา = ลูกค้าโอนผิดยอด แล้ว order:fulfill ตรวจไม่ผ่าน
    ไม่มีไฟล์ = ไม่แดง แต่ต้องรายงานชัด (ห้ามด่านเงียบหาย) · ทดสอบด้วย --qr-dir <dir> ได้ */
