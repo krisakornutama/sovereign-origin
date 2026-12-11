@@ -388,6 +388,10 @@ release/Sovereign-OS-*/
 !tools/license/
 !tools/license/*.mjs
 !tools/license/*.ts
+!tools/payments/
+!tools/payments/*.mjs
+!tools/payments/*.ts
+!tools/test/promptpay-qr.test.mjs
 !tools/test/queue.test.mjs
 !tools/test/license-issue.test.mjs
 

@@ -95,6 +95,25 @@ SOVEREIGN_LICENSE_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC K
 
 แล้วแอปเรียก `licenseStatusFromEnv(process.env, machineId)` ได้เลย (คืน `null` = ยังไม่ตั้งไลเซนส์)
 
+## 3.2 ท่อหลักของร้านนี้ (C2-PAY-001)
+
+ร้านนี้ขายด้วย **โอน/PromptPay → ไลเซนส์ที่เซ็นเอง** เป็นทางหลัก · บัตร/Gumroad เป็นทางเลือก (opt-in)
+
+| ขั้น | ใครทำ | คำสั่ง/หน้า |
+|---|---|---|
+| 1. ผู้ซื้อเลือกแพ็กเกจ | ผู้ซื้อ | `portfolio/buy.html` → `portfolio/order.html` (ได้เลขที่คำสั่งซื้อ) |
+| 2. จ่ายด้วย PromptPay | ผู้ซื้อ | `node tools/payments/promptpay-qr.mjs --tier home --target <เบอร์พร้อมเพย์> --out qr.svg` |
+| 3. เจ้าของปิดออเดอร์ | เจ้าของ | `npm run order:fulfill -- --ref SO-… --tier … --name … --email … --amount …` |
+| 4. ผู้ซื้อติดตั้ง + ใส่ `.env` | ผู้ซื้อ | `SOVEREIGN_LICENSE` + `SOVEREIGN_LICENSE_PUBLIC_KEY` (§3.1) |
+
+กติกา:
+
+- QR ต้องสร้างจาก `portfolio/pricing.json` (`--tier`) — ยอดที่พิมพ์มือเสี่ยงไม่ตรงราคา
+- `--target` หรือ `PROMPTPAY_TARGET` ต้องเป็นเบอร์ `0xxxxxxxxx` หรือเลขบัตรประชาชน 13 หลัก · **เลขบัญชีธนาคารใช้เป็น PromptPay proxy ไม่ได้**
+- ไม่มีเป้า = เครื่องมือ exit 1 และไม่เขียนไฟล์ (fail-closed)
+- ลิงก์บัตร/Gumroad ทุกจุดบนเว็บต้องมี `data-optin` — `npm run sale:guard` บังคับ (10/10 จุด)
+
+
 ## 4. ท่อขายเอง (ไม่ต้องมีคนเฝ้า)
 
 ```
