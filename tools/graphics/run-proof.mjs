@@ -17,7 +17,9 @@
 // เดิมอยู่ใน .freebuff/ (gitignore) ทำให้ clone ใหม่หรือเครื่องอื่นรันคำสั่งเดียวไม่ได้
 // เหลือ .freebuff/proof-session.json เป็นไฟล์ลับตอนรันจริงเท่านั้น (มีรหัสผ่าน อยู่ใน .gitignore)
 //
-// ใช้:
+// ใช้ (ทางลัดทางการ GRAPHICS-VERIFY-001 — opt-in แยกจาก npm run verify หลัก):
+//   npm run verify:graphics
+//   npm run verify:graphics -- --keep-app
 //   node tools/graphics/run-proof.mjs
 //   node tools/graphics/run-proof.mjs --app=<path exe> --cdp=http://127.0.0.1:9247
 //   node tools/graphics/run-proof.mjs --skip-stamp        (วัดทั้งที่ตราไม่ตรง — ไม่แนะนำ)
@@ -43,7 +45,8 @@ export const THROTTLE_FLAGS = [
 
 const USAGE = `graphics-run — ตัวรันด่านพิสูจน์กราฟิกคำสั่งเดียว (GRAPHICS-PROOF-003)
 
-ใช้: node tools/graphics/run-proof.mjs [options]
+ใช้: npm run verify:graphics [-- <ตัวเลือกของตัวรัน>]
+      node tools/graphics/run-proof.mjs [options]
 
   --app=<exe>        ตัวแพ็กที่จะวัด (ค่าเริ่มต้น sovereign-frontend/dist-bundle/win-unpacked/Sovereign OS.exe)
   --cdp=<url>        ที่อยู่ CDP (ค่าเริ่มต้น http://127.0.0.1:9247)

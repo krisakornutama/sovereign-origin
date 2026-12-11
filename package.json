@@ -21,6 +21,7 @@
     "outreach:verify:ci": "node tools/outreach/verify-sources.mjs --ci",
     "verify": "node tools/verify.mjs",
     "verify:full": "node tools/verify.mjs --e2e",
+    "verify:graphics": "node tools/graphics/run-proof.mjs",
     "build:desktop": "node tools/build-desktop.mjs",
     "e2e": "cd sovereign-frontend && npm run e2e",
     "test:tools": "node --test --test-timeout=120000 \"tools/test/**/*.test.mjs\"",
