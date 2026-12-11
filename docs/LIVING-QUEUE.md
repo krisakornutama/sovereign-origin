@@ -1236,15 +1236,15 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐาน:
   · เทสต์ `tools/test/pay-tier-qr.test.mjs` เคส `?tier=` — แดงก่อนแก้ (qr/home.svg) exit 1 → หลังแก้ 10/10 pass exit 0
   · ด่านเบราว์เซอร์จริง `tools/order/pay-pages-browser-check.mjs` (C2-PAY-009) ผ่าน 49 checks รวมถึง `?tier=business|pro` ทั้งสองหน้า, console error 0, ไม่ล้น 390px
-  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push
+  ปิดงาน: commit `6f401f7` บน branch `ai/security-audit-001` · ยังไม่ merge/push
 
 - 2026-12-12 — `C2-PAY-008`: อีเมลส่งสลิปเขียนให้ครบ 7 อย่าง + ปุ่มคัดลอกเลขบัญชี/ยอดโอน + โน้ตมือถือเครื่องเดียว
-  ที่มา: แผนที่เจ้าของอนุมัติ 2026-12-12 ข้อ 2–3 ("Make the email write itself" + corn copy buttons/phone note)
+  ที่มา: แผนที่เจ้าของอนุมัติ 2026-12-12 ข้อ 2–3 ("Make the email write itself" + copy buttons/phone note)
   ขอบเขต: `pay-tier-qr.js` สร้าง `mailto:` ครบ (SO- placeholder/แนบสลิป/แพ็กเกจ/ยอด/ชื่อบนไลเซนส์/อีเมลรับไฟล์/เวลาโอน + machine id ไม่บังคับ) ลงทุก `[data-slip-mail]` ตามแพ็กเกจที่เลือก ทั้ง th/en · ปุ่ม `data-copy` (เลขบัญชีคงที่) และ `data-copy-amount` (ยอดเปล่าตามแพ็กเกจ) แบบเดียวกับ `order.html` · ทั้งสองหน้าเพิ่มปุ่ม + โน้ต "มือถือเครื่องเดียวสแกน QR ไม่ได้ ให้คัดลอกวาง" · mailto แบบเก่าที่ต้องพิมพ์เองถูกถอดออก · `pricing-check` บังคับ hooks + ห้าม `subject=` ค้าง
   หลักฐาน:
   · เทสต์ใหม่ 2 เคส (อีเมล 7 อย่าง th/en ทุก tier + คัดลอกยอด/บัญชี) — แดงก่อนแก้ exit 1 → เขียวหลังแก้
   · `npm run pricing:check` ผ่าน · `npm run sale:guard` ผ่าน
-  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push
+  ปิดงาน: commit `6f401f7` บน branch `ai/security-audit-001` · ยังไม่ merge/push
 
 - 2026-12-12 — `C2-PAY-009`: ด่านพิสูจน์เบราว์เซอร์จริงของหน้าจ่ายตรง commit ไว้ รันซ้ำได้ คืน JSON
   ที่มา: แผนที่เจ้าของอนุมัติ 2026-12-12 ข้อ 4 ("Keep one reusable browser proof") + บทเรียน C2-PAY-005 (DOM ปลอมจับการ์ดค้างไม่ได้)
@@ -1252,4 +1252,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐาน:
   · รันจริงครั้งแรก: `node tools/order/pay-pages-browser-check.mjs` exit 0, 49 checks, failures ว่าง (log `.freebuff/logs/pay-browser.json`)
   · เทสต์การ์ดใน `pay-tier-qr.test.mjs` บังคับว่าไฟล์ด่านและจุดเช็กหลักต้องอยู่ครบ
-  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push · หมายเหตุ: ข้อ 5 ของแผน (dependency 13 รายการ) ไม่ทำในรอบนี้ — ต้องขออนุมัติเจ้าของแยกเพราะ AGENTS ห้ามแตะ `package.json` เอง
+  ปิดงาน: commit `6f401f7` บน branch `ai/security-audit-001` · ยังไม่ merge/push · หมายเหตุ: ข้อ 5 ของแผน (dependency 13 รายการ) ไม่ทำในรอบนี้ — ต้องขออนุมัติเจ้าของแยกเพราะ AGENTS ห้ามแตะ `package.json` เอง
