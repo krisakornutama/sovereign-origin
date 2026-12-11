@@ -115,7 +115,7 @@ async function main(): Promise<void> {
     fs.writeFileSync(out, svg, 'utf8');
     fs.writeFileSync(
       `${out}.json`,
-      JSON.stringify({ provider: 'promptpay', amountThb, target: normalized, payload }, null, 2) + '\n',
+      JSON.stringify({ provider: 'promptpay', tier: flags.tier || null, amountThb, target: normalized, payload }, null, 2) + '\n',
       'utf8'
     );
     process.stdout.write(`file=${path.relative(ROOT, out).replace(/\\/g, '/')}\n`);

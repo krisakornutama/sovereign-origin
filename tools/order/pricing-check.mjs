@@ -9,7 +9,7 @@
 // exit: 0 = ตรงกัน · 1 = มีจุดที่หลุด
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 // สูตรจัดรูปแบบราคาตัวเดียวกับที่หน้าเว็บใช้ (portfolio/price-format.js) — ห้ามเขียนซ้ำในไฟล์นี้
@@ -185,6 +185,60 @@ check(!pricePattern(pricing.renewal.usd).test(bodyNoSlots),
   `buy.html: ไม่มีราคาต่ออายุ ${usdPrice(pricing.renewal.usd)} ฝังนอกช่อง data-price`);
 check(!/≈\s*[\d,]+\s*บาท/.test(bodyNoSlots),
   'buy.html: ราคาบาทโดยประมาณทุกจุดอยู่ในช่อง data-price="thb:…" (ไม่พิมพ์มือ)');
+
+
+/* ── QR ที่ commit ไว้ (ถ้ามี): ยอดใน payload ต้องตรง pricing.json ──
+   ที่มา: C2-PAY-001 — QR ที่ยอดไม่ตรงราคา = ลูกค้าโอนผิดยอด แล้ว order:fulfill ตรวจไม่ผ่าน
+   ไม่มีไฟล์ = ไม่แดง แต่ต้องรายงานชัด (ห้ามด่านเงียบหาย) · ทดสอบด้วย --qr-dir <dir> ได้ */
+const qrDirArg = process.argv.indexOf('--qr-dir');
+const qrDir = qrDirArg !== -1 && process.argv[qrDirArg + 1] && !process.argv[qrDirArg + 1].startsWith('--')
+  ? path.resolve(ROOT, process.argv[qrDirArg + 1])
+  : path.join(ROOT, 'portfolio', 'qr');
+
+/** อ่าน tag ของ EMVCo: id(2) + len(2) + value — คืน null เมื่อโครงสร้างเพี้ยน */
+function readTag(payload, id) {
+  let i = 0;
+  while (i + 4 <= payload.length) {
+    const tagId = payload.slice(i, i + 2);
+    const len = Number(payload.slice(i + 2, i + 4));
+    if (!Number.isFinite(len) || len < 0) return null;
+    if (tagId === id) return payload.slice(i + 4, i + 4 + len);
+    i += 4 + len;
+  }
+  return null;
+}
+
+let qrFiles = [];
+try {
+  qrFiles = readdirSync(qrDir).filter((f) => f.endsWith('.json')).sort();
+} catch { qrFiles = []; }
+
+if (qrFiles.length === 0) {
+  // ไม่มีไฟล์ = ไม่แดง แต่ต้องรายงานชัด (ห้ามด่านเงียบหาย)
+  console.log('ℹ ยังไม่มี QR ที่ commit (' + path.relative(ROOT, qrDir).split(path.sep).join('/') + '/*.json) — ข้ามด่านราคา QR (ให้เบอร์พร้อมเพย์กับเจ้าของก่อน)');
+} else {
+  for (const file of qrFiles) {
+    const label = 'QR ' + file;
+    let data;
+    try {
+      data = JSON.parse(readFileSync(path.join(qrDir, file), 'utf8'));
+    } catch (e) {
+      check(false, label + ': อ่าน JSON ไม่ได้ (' + e.message + ')');
+      continue;
+    }
+    const tier = pricing.tiers.find((t) => t.id === data.tier);
+    if (!tier) {
+      check(false, label + ': ไม่ระบุ tier ที่มีใน pricing.json (tier=' + JSON.stringify(data.tier) + ') — เทียบราคาไม่ได้');
+      continue;
+    }
+    const amount = readTag(String(data.payload || ''), '54');
+    if (amount === null || !Number.isFinite(Number(amount))) {
+      check(false, label + ': decode ยอด (tag 54) ไม่ได้ — สร้างใหม่ด้วย tools/payments/promptpay-qr.mjs');
+      continue;
+    }
+    check(Number(amount) === Number(tier.thb), label + ': ยอดใน QR ' + amount + ' บาท ต้องเท่าราคา ' + tier.name + ' ' + tier.thb + ' บาท (เจอ ' + amount + ' / ควรเป็น ' + tier.thb + ')');
+  }
+}
 
 if (failures.length > 0) {
   process.stderr.write(`\n✗ pricing:check ไม่ผ่าน ${failures.length} ข้อ\n`);

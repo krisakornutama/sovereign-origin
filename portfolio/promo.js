@@ -99,6 +99,7 @@
         var a = document.createElement('a');
         a.href = url;
         a.textContent = 'หน้าร้าน Gumroad' + (cheapest ? ' — ' + cheapest : '');
+        a.setAttribute('data-optin', ''); // C2-PAY-001: ลิงก์บัตรที่สร้างด้วย JS ก็ต้องเป็น "ทางเลือก"
         el.appendChild(a);
       }
       el.hidden = false;

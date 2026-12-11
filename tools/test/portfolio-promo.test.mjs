@@ -62,6 +62,10 @@ class El {
   getAttribute(name) {
     return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
   }
+  /* promo.js ติด marker data-optin ให้ลิงก์ที่สร้างเอง (C2-PAY-001) — DOM จริงมีการเรียกนี้ */
+  setAttribute(name, value) {
+    this.attrs[name] = String(value);
+  }
   /* ตัวช่วยของเทสต์: เก็บทุก element ใต้โหนดนี้ */
   descendants() {
     return this.children.flatMap((c) => (c instanceof El ? [c, ...c.descendants()] : []));
@@ -189,6 +193,7 @@ test('gumroadUrl มีค่า: ป้ายโปร/โน้ต/ลิง�
   const anchor = order.el.children.find((c) => c instanceof El && c.tagName === 'A');
   assert.ok(anchor, 'โน้ต order ต้องมีลิงก์ร้าน Gumroad');
   assert.equal(anchor.href, promo.gumroadUrl);
+  assert.ok(Object.prototype.hasOwnProperty.call(anchor.attrs, 'data-optin'), 'ลิงก์บัตรที่สร้างด้วย JS ต้องมี data-optin');
   assert.equal(anchor.textContent, `หน้าร้าน Gumroad — ${money(card(tiers[0].usd, promo.percent))}`);
 
   // โน้ตฝั่ง buy.html: ราคาบัตรหลังลดของทุกชั้น เรียงตาม tiers ใน JSON
