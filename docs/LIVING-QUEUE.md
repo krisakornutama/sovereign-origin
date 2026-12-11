@@ -1178,3 +1178,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · `portfolio/pay.html`: เพิ่มการ์ดพร้อมเพย์ Home ฿1,990 (ภาพ `qr/home.svg` + ลิงก์ไปหน้าคำสั่งซื้อ + เตือนตรวจเลขบัญชี) — QR เป็นภาพนิ่งที่ commit ไว้ ไม่มี JS สร้างตอนโหลด
   · ยังไม่ใส่ QR ใน `order.html`: หน้านั้นติดโค้ด EARLY20 เป็นค่าเริ่มต้น ⇒ ยอดที่โชว์ ฿1,590 ไม่เท่ายอดใน QR (฿1,990) การใส่ QR ตรงนั้นตอนนี้ = ลูกค้าสแกนแล้วโอนยอดผิด
   · ข้อที่เจ้าของต้องตัดสิน: `pricing.promo.expires` = 5 ธ.ค. 2026 แต่ `order.html` ยังลด 20% เป็นค่าเริ่มต้น (วันนี้ 11 ธ.ค. 2026) — ถ้าจะปิดโปร ต้องแก้หน้า order.html + pricing.json พร้อมกัน (ยังไม่แก้ในรอบนี้)
+  · ปิดงานรอบ QR จริง: commit `db4d9e4` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-qr-verify.log`, 6.7 นาที) · `pricing:check` / `sale:guard` 10/10 / `sale-page-browser-check` 6 หน้า / `pricing-qr-gate` 7/7 ผ่าน · ยังไม่ merge/push
