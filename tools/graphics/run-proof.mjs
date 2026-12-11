@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/graphics/run-proof.mjs
-// ตัวรันด่านพิสูจน์กราฟิกแบบคำสั่งเดียว (GRAPHICS-PROOF-003)
+// ตัวรันด่านพิสูจน์กราฟิกแบบคำสั่งเดียว (GRAPHICS-PROOF-003 + GRAPHICS-HELPERS-001)
 // เดิมต้องทำมือ 4 ขั้น: (1) เปิดตัวแพ็กพร้อม flag กัน throttle (2) สร้างบัญชีทดสอบ
 // (3) โชว์หน้าต่าง Electron (4) รัน proof.mjs — หลงขั้นเดียวคือวัดไม่ได้หรือวัดแอปผิดตัว
 //
@@ -11,6 +11,11 @@
 //   4) สร้างบัญชี proofapp_* ชั่วคราว (ถ้าไม่มีไฟล์เซสชันที่ยังใช้ได้)
 //   5) โชว์หน้าต่าง (ShowWindow SW_SHOWNOACTIVATE 9) แล้วรัน proof.mjs
 //   6) จบแล้วลบบัญชีทดสอบ + ปิดแอปที่ตัวเองเปิด (ใส่ --keep-account/--keep-app ถ้าจะดูต่อ)
+//
+// ตัวช่วยทั้งหมด track ใน git ใต้ tools/graphics/ ตั้งแต่ GRAPHICS-HELPERS-001
+// (สร้างบัญชี proof-account.mjs / ล้าง proof-cleanup.mjs / โชว์หน้าต่าง show-proof-window.ps1)
+// เดิมอยู่ใน .freebuff/ (gitignore) ทำให้ clone ใหม่หรือเครื่องอื่นรันคำสั่งเดียวไม่ได้
+// เหลือ .freebuff/proof-session.json เป็นไฟล์ลับตอนรันจริงเท่านั้น (มีรหัสผ่าน อยู่ใน .gitignore)
 //
 // ใช้:
 //   node tools/graphics/run-proof.mjs
@@ -25,6 +30,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { checkStamp, readStamp, stampPathForExe } from './build-stamp.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const HERE = import.meta.dirname;
 const FRONT = path.join(ROOT, 'sovereign-frontend');
 const SESSION = path.join(ROOT, '.freebuff', 'proof-session.json');
 const CDP_DEFAULT = 'http://127.0.0.1:9247';
@@ -98,41 +104,21 @@ export function verifyStampForApp(appExe) {
   return { ...result, stamp, head, changed };
 }
 
-function powershell(script, label) {
-  const file = path.join(ROOT, '.freebuff', label);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, script);
+function powershellFile(file) {
   const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file], { encoding: 'utf8', timeout: 60000 });
   return { status: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}`.trim() };
 }
 
 /** ปิด Sovereign OS ที่ค้างอยู่ทุกตัว (เฉพาะชื่อโปรเซสนี้) กัน lock/port ชนกับตัวใหม่ */
 function killStaleApps() {
-  const r = powershell(
-    `Get-Process | Where-Object { $_.ProcessName -eq 'Sovereign OS' } | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue; Write-Output ("killed pid=" + $_.Id) }\n`,
-    'proof003-kill.ps1',
-  );
-  return r;
+  const inline = "Get-Process | Where-Object { $_.ProcessName -eq 'Sovereign OS' } | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue; Write-Output (\"killed pid=\" + $_.Id) }";
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', inline], { encoding: 'utf8', timeout: 60000 });
+  return { status: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}`.trim() };
 }
 
+/** โชว์หน้าต่าง Electron — ใช้สคริปต์ track ใน git ไม่เขียนไฟล์ชั่วคราวเองอีก */
 function showWindows() {
-  return powershell(
-    [
-      'Add-Type @"',
-      'using System;',
-      'using System.Runtime.InteropServices;',
-      'public class WndR {',
-      '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);',
-      '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);',
-      '}',
-      '"@',
-      "$found = $false",
-      "Get-Process | Where-Object { ($_.ProcessName -eq 'electron' -or $_.ProcessName -eq 'Sovereign OS') -and $_.MainWindowHandle -ne 0 } | ForEach-Object { [WndR]::ShowWindow($_.MainWindowHandle, 9) | Out-Null; [WndR]::SetForegroundWindow($_.MainWindowHandle) | Out-Null; $found = $true }",
-      'Write-Output "shown=$found"',
-      '',
-    ].join('\n'),
-    'proof003-show.ps1',
-  );
+  return powershellFile(path.join(HERE, 'show-proof-window.ps1'));
 }
 
 async function waitCdp(cdp, timeoutMs) {
@@ -174,11 +160,12 @@ function runNodeScript(file, extraArgs, timeoutMs) {
 }
 
 function cleanupAccount() {
-  if (!fs.existsSync(path.join(ROOT, '.freebuff', 'v6-cleanup.mjs'))) {
-    console.log('[graphics-run] ไม่พบ .freebuff/v6-cleanup.mjs — ลบบัญชีทดสอบเองไม่ได้ โปรดลบ proofapp_* ด้วยมือ');
+  const file = path.join(HERE, 'proof-cleanup.mjs');
+  if (!fs.existsSync(file)) {
+    console.log('[graphics-run] ไม่พบ tools/graphics/proof-cleanup.mjs — ลบบัญชีทดสอบเองไม่ได้ โปรดลบ proofapp_* ด้วยมือ');
     return;
   }
-  const r = runNodeScript(path.join(ROOT, '.freebuff', 'v6-cleanup.mjs'), []);
+  const r = runNodeScript(file, []);
   console.log(`[graphics-run] ล้างบัญชีทดสอบ exit=${r.status ?? 'timeout'}`);
   if (r.stdout) console.log(String(r.stdout).trim());
   try { fs.rmSync(SESSION, { force: true }); } catch { /* ไม่มีไฟล์ก็ไม่เป็นไร */ }
@@ -229,7 +216,7 @@ async function main() {
     // 4) บัญชีทดสอบ: ใช้เซสชันเดิมถ้าล็อกอินได้ ไม่งั้นสร้างใหม่
     if (!(await sessionUsable(args))) {
       console.log('[graphics-run] สร้างบัญชีทดสอบ proofapp_* ชั่วคราว…');
-      const created = runNodeScript(path.join(ROOT, '.freebuff', 'proof-account.mjs'), []);
+      const created = runNodeScript(path.join(HERE, 'proof-account.mjs'), []);
       if (created.status !== 0) {
         console.error(`[graphics-run] สร้างบัญชีไม่สำเร็จ exit=${created.status}\n${created.stderr || created.stdout || ''}`);
         return 2;
@@ -267,7 +254,7 @@ async function main() {
       console.log('[graphics-run] --keep-app: เปิดแอปค้างไว้ให้ดูต่อ');
     }
     if (!args.keepAccount) cleanupAccount();
-    else console.log('[graphics-run] --keep-account: เก็บบัญชีทดสอบไว้ (อย่าลืมลบด้วย .freebuff/v6-cleanup.mjs)');
+    else console.log('[graphics-run] --keep-account: เก็บบัญชีทดสอบไว้ (อย่าลืมลบด้วย node tools/graphics/proof-cleanup.mjs)');
   }
   return proofExit === 0 ? 0 : proofExit === 1 ? 1 : 2;
 }

@@ -95,6 +95,9 @@ Thumbs.db
 
 # ── Freebuff / tooling runtime ────────────────
 .freebuff/
+# ไฟล์ลับตอนรันด่านพิสูจน์กราฟิกจริง (GRAPHICS-HELPERS-001) — มีรหัสผ่านบัญชีทดสอบ proofapp_* / token ห้าม commit เด็ดขาด
+.freebuff/proof-session.json
+sovereign-os/core-api/proof-app-origin.json
 .agents/
 .publish-tmp/  # publish โหมด CI: clone mirror ชั่วคราว
 # temp ชั่วคราวของงาน/orchestration (screenshot, tts resolver) — เก็บบน E: เท่านั้น ห้ามย้ายไป C:
