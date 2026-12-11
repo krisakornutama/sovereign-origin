@@ -1191,3 +1191,11 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หมายเหตุ: ไม่แตะ dependency/`package.json` · ไม่ merge/push
   · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-promo-verify.log`, 7.0 นาที)
   ปิดงาน: commit `6de12a1` (branch `ai/security-audit-001`) · ยังไม่ merge/push
+
+- 2026-12-11 — `C2-PAY-003`: เพิ่มการ์ด PromptPay เดียวกับ `pay.html` ใน `portfolio/pay-en.html`
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("เพิ่มการ์ดพร้อมเพย์เดียวกับ pay.html ลง pay-en.html")
+  ขอบเขต: การ์ด `qr/home.svg` (PromptPay · Home ฿1,990) ต่อจากตาราง "Amount to send" — ข้อความอังกฤษ, ลิงก์ไป `order.html?tier=home#tiers`, เตือนตรวจชื่อ/บัญชี 4440626505, ระบุ Business ฿6,990 / Pro ฿20,990 และ QR ล็อกยอดเต็มไม่มีโค้ดส่วนลด
+  หลักฐาน:
+  · `sale:guard` ผ่าน — `pay-en.html: THB {1990, 6990, 20990}` ตรง `pricing.json` · `pricing:check` ผ่าน
+  · Chromium 390px: `img[src="qr/home.svg"]` naturalWidth 320 แสดงกว้าง 240px, ไม่ล้นแนวนอน, console error 0
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-payen-verify.log`, 7.5 นาที)
