@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 /**
  * ShaderGradientBackdrop — พื้นหลังไล่สีเคลื่อนไหวสำหรับการ์ด/ฮีโร่
@@ -52,6 +52,7 @@ export default function ShaderGradientBackdrop({
       data-reduced-motion={gates.reduced ? "1" : "0"}
       data-shader-motion={animate ? "moving" : "stopped"}
       data-shader-motion-reasons={reasons.join(",") || "none"}
+      data-shader-motion-speed={String(animate ? speed : 0)}
       className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
       style={{ opacity }}
     >

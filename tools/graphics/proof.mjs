@@ -481,6 +481,48 @@ async function probeReduced(client, origin, waitMs) {
   return out;
 }
 
+
+// ── GRAPHICS-USTATE-001: อ่านค่าฉากจริงรายเซลล์จากแผง "ทำไมแสงไม่ขยับ" ในหน้า Settings ──
+// แผงใช้สูตร decideShaderMotion เดียวกับ backdrop จริง (shaderMotion.ts) จึงเป็นค่าฉากจริง
+// ไม่ใช่ค่าตัวแทนจากแอนิเมชันหัวหน้า — ตั้งระดับ/ธีมตามเซลล์ เลื่อนแผงเข้าจอ แล้วอ่านธาตุจริง
+async function readScenePanelCells(client, origin, waitMs) {
+  const out = {};
+  await client.send('Page.navigate', { url: `${origin}/settings/` });
+  await waitFor(
+    async () => !!(await client.evalJs(`!!document.querySelector('[data-shader-motion]')`)),
+    waitMs,
+    'แผง "ทำไมแสงไม่ขยับ" ในหน้า Settings (อ่านค่าฉากรายเซลล์)',
+  );
+  for (const st of STATES) {
+    await client.evalJs(`(() => {
+      localStorage.setItem('sovereign-graphics-quality', ${JSON.stringify(st.level)});
+      localStorage.setItem('sovereign-theme', ${JSON.stringify(st.theme)});
+      return 'scene-${st.key}';
+    })()`);
+    await client.send('Page.navigate', { url: `${origin}/settings/` });
+    await waitFor(
+      async () => !!(await client.evalJs(`!!document.querySelector('[data-shader-motion]')`)),
+      waitMs,
+      `แผง Settings เซลล์ ${st.key}`,
+    );
+    await client.evalJs(FORCE_VISIBLE);
+    await centerMotionPanel(client);
+    await sleep(900);
+    out[st.key] = await client.evalJs(`(() => {
+      const el = document.querySelector('[data-shader-motion]');
+      if (!el) return { uState: null, uSpeed: null, uReasons: null, panelTop: null };
+      return {
+        uState: el.getAttribute('data-shader-motion'),
+        uSpeed: el.getAttribute('data-shader-motion-speed'),
+        uReasons: el.getAttribute('data-shader-motion-reasons'),
+        panelTop: Math.round(el.getBoundingClientRect().top),
+      };
+    })()`);
+  }
+  return out;
+}
+
+
 // ── เก็บค่าจริง ───────────────────────────────────────────────────────────
 async function collect(args) {
   const client = await connect(args.cdp);
@@ -602,6 +644,15 @@ async function collect(args) {
       }
     }
 
+    // GRAPHICS-USTATE-001: ค่าฉากจริงรายเซลล์จากแผง Settings (null บน dashboard เดิมไม่ตัดสินแล้ว)
+    const sceneCells = await readScenePanelCells(client, args.origin, args.wait);
+    report.probes.sceneCells = sceneCells;
+    for (const cell of report.cells) {
+      const scene = sceneCells[cell.key] || {};
+      cell.measured.uState = scene.uState ?? null;
+      cell.measured.uSpeed = scene.uSpeed ?? null;
+      cell.measured.uReasons = scene.uReasons ?? null;
+    }
     report.ui.rafFrames = Math.min(...report.cells.map((c) => Number(c.measured.rafFrames) || 0));
     report.probes.offscreen = await probeOffscreen(client, args.origin, args.wait);
     report.probes.reducedMotion = await probeReduced(client, args.origin, args.wait);

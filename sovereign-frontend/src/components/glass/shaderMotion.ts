@@ -50,6 +50,8 @@ export function shaderMotionReasons(inputs: ShaderMotionInputs): ShaderMotionRea
 /**
  * ผลตัดสินพร้อมค่าที่ฉากใช้จริง
  * speed = uSpeed ของฉาก: ปานกลางช้าลงครึ่งหนึ่งตาม GRAPHICS-V7; ระดับอื่นใช้ค่าปกติ
+ * หยุดแล้ว speed = 0 เสมอ (GRAPHICS-USTATE-001) — ตรงกับที่ ShaderGradientScene ส่งเข้า uSpeed จริง
+ * (`animate ? speed : 0`) แผงจึงรายงานค่าที่ฉากใช้จริง ไม่ใช่ความเร็วจึงจะวิ่งถ้าไม่หยุด
  */
 export function decideShaderMotion(inputs: ShaderMotionInputs): {
   animate: boolean;
@@ -60,6 +62,6 @@ export function decideShaderMotion(inputs: ShaderMotionInputs): {
   return {
     animate: reasons.length === 0,
     reasons,
-    speed: inputs.quality === 'medium' ? 0.12 : 0.28,
+    speed: reasons.length === 0 ? (inputs.quality === 'medium' ? 0.12 : 0.28) : 0,
   };
 }

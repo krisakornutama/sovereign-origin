@@ -42,6 +42,7 @@ test('แต่ละเงื่อนไขเดี่ยว ๆ ต้อง
     const d = decide(patch);
     assert.equal(d.animate, false, `ต้องหยุดเมื่อ ${reason}`);
     assert.deepEqual(d.reasons, [reason], `เหตุผลต้องมีแค่ ${reason}`);
+    assert.equal(d.speed, 0, `หยุดเพราะ ${reason} แล้ว uSpeed ของฉากต้องเป็น 0`);
   }
 });
 

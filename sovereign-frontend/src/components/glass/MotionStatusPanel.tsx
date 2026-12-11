@@ -79,7 +79,7 @@ export default function MotionStatusPanel() {
       className="card p-3 space-y-2"
       data-shader-motion={decision.animate ? "moving" : "stopped"}
       data-shader-motion-reasons={decision.reasons.join(",") || "none"}
-      data-shader-motion-speed={String(decision.speed)}
+      data-shader-motion-speed={String(decision.animate ? decision.speed : 0)}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className="text-xs font-semibold text-gray-300">
@@ -87,7 +87,7 @@ export default function MotionStatusPanel() {
         </h3>
         <span className={`text-[11px] ${decision.animate ? "text-emerald-300" : "text-amber-300"}`} data-shader-motion-summary="1">
           {decision.animate
-            ? t("settings.graphics.motion.moving", "ไม่หยุด — ฉากกำลังเคลื่อน (uSpeed={speed})", { speed: decision.speed })
+            ? t("settings.graphics.motion.moving", "ไม่หยุด — ฉากกำลังเคลื่อน (uSpeed={speed})", { speed: decision.animate ? decision.speed : 0 })
             : t("settings.graphics.motion.stopped", "หยุดเพราะ: {reasons}", { reasons: reasonText.join(" + ") })}
         </span>
       </div>

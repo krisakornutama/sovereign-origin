@@ -70,6 +70,10 @@ export function expectedState(key, opts = {}) {
     // ธีมสว่างระดับสูงต้องเป็นโทนเข้มที่มองเห็นบนพื้นสว่าง (V16)
     lightTone: key === 'high/light' ? 'rgba(5,122,85,0.14)' : null,
     fxMotion: appOrigin ? (level === 'low' ? null : 'on') : null,
+    // GRAPHICS-USTATE-001: ค่าฉากจริงที่แผง Settings อ่านจาก decideShaderMotion ตัวเดียวกับ backdrop
+    // ใต้เงื่อนไขบังคับของด่าน (no-preference, หน้าต่างเห็นชัด, อยู่ในจอ) เหลือเงื่อนไขระดับเท่านั้น
+    uState: level === 'low' ? 'stopped' : 'moving',
+    uSpeed: level === 'high' ? '0.28' : level === 'medium' ? '0.12' : '0',
   };
 }
 
@@ -91,6 +95,7 @@ function cellChecks(cell, ctx = {}) {
     visible === exp.headVisible &&
     (exp.staticPosition ? m.moved !== true : true);
   const toneOk = exp.lightTone ? normalize(m.headBackground).includes(normalize(exp.lightTone)) : true;
+  const sceneOk = m.uState === exp.uState && m.uSpeed === exp.uSpeed;
   return {
     V8: {
       ok: hidden.attr === '1' && hidden.paused === true && hidden.restored === true,
@@ -102,7 +107,7 @@ function cellChecks(cell, ctx = {}) {
       detail: `hover-cards canvases=${JSON.stringify(off.canvases)}`,
     },
     V13: {
-      ok: lookOk,
+      ok: lookOk && sceneOk,
       detail: `graphics=${m.graphics} theme=${m.themeAttr} anim=${m.headAnimation} visible=${visible} moved=${m.moved}`,
     },
     V16: {
@@ -178,6 +183,10 @@ export function checkProof(report) {
     const m = cell.measured || {};
     checkEqual(fail, st.key, 'hasMain', true, m.hasMain);
     checkEqual(fail, st.key, 'hasSidebar', true, m.hasSidebar);
+    // GRAPHICS-USTATE-001: ค่าฉากจริงต้องมีและตรงระดับ — null/หาย/ผิด = แดงที่เซลล์นั้นทันที
+    const expCell = expectedState(st.key, { appOrigin });
+    checkEqual(fail, st.key, 'uState', expCell.uState, m.uState);
+    checkEqual(fail, st.key, 'uSpeed', expCell.uSpeed, m.uSpeed);
     const cellRaf = Number(m.rafFrames);
     if (!Number.isFinite(cellRaf) || cellRaf < RAF_MIN_FRAMES) {
       fail(st.key, 'rafFrames', `>= ${RAF_MIN_FRAMES}`, m.rafFrames, 'เซลล์นี้หน้าต่างถูกพัก rAF');
