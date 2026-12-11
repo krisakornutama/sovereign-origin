@@ -1209,3 +1209,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · `pricing:check` ผ่าน (รายงานปุ่ม 3 แพ็กเกจ × 2 หน้า + QR ครบ 3 ไฟล์) · `sale:guard` ผ่าน
   · Chromium จริง 390px ทั้งสองหน้า: คลิก Business/Pro แล้ว `src` เปลี่ยนเป็น `qr/business.svg`/`qr/pro.svg`, ยอด ฿6,990/฿20,990 ตรงกัน 2 จุด, ลิงก์เปลี่ยนตาม tier, ไม่ล้นแนวนอน, console error 0
   · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-paytier-verify.log`)
+  ปิดงาน: commit `2e02986` (branch `ai/security-audit-001`) · ยังไม่ merge/push
