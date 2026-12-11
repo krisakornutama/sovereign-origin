@@ -2,20 +2,17 @@
   "version": 3,
   "origin": "app://localhost",
   "cdp": "http://127.0.0.1:9247",
-  "generatedAt": "2026-12-11T01:14:49.266Z",
+  "generatedAt": "2026-12-11T02:58:51.149Z",
   "mode": "forced-motion",
   "buildStamp": {
     "stamp": {
-      "commit": "7fa3dfa8e2e3fc6414e5849c919fa5cae53d4af2",
+      "commit": "ccd84e8eba8678123fa7be0fb86dc045d3ec42b4",
       "dirty": false,
-      "builtAt": "2026-12-11T00:03:02.896Z",
+      "builtAt": "2026-12-11T02:36:19.563Z",
       "source": "build-static"
     },
-    "headCommit": "12598f37d097c574fb3e56cc719999bffef957a1",
-    "changedFiles": [
-      "docs/LIVING-QUEUE.md",
-      "docs/evidence/graphics-proof.json"
-    ]
+    "headCommit": "ccd84e8eba8678123fa7be0fb86dc045d3ec42b4",
+    "changedFiles": []
   },
   "ui": {
     "systemReducedMotion": true,
@@ -32,8 +29,8 @@
         "graphics": "high",
         "themeAttr": "dark",
         "fxMotion": "on",
-        "uState": null,
-        "uSpeed": null,
+        "uState": "moving",
+        "uSpeed": "0.28",
         "uQuality": "high",
         "headDisplay": "block",
         "headOpacity": "1",
@@ -41,13 +38,14 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.07) 47%, rgba(231, 200, 126, 0.06) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "-21.5313% 0px",
-        "p1": "-21.5313% 0px",
-        "p2": "4.03374% 0px",
+        "headPosition": "-14.5899% 0px",
+        "p1": "-14.5899% 0px",
+        "p2": "16.6293% 0px",
         "moved": true,
         "rafFrames": 6,
         "hasMain": true,
-        "hasSidebar": true
+        "hasSidebar": true,
+        "uReasons": "none"
       },
       "verdict": {
         "V8": "pass",
@@ -65,8 +63,8 @@
         "graphics": "high",
         "themeAttr": "light",
         "fxMotion": "on",
-        "uState": null,
-        "uSpeed": null,
+        "uState": "moving",
+        "uSpeed": "0.28",
         "uQuality": "high",
         "headDisplay": "block",
         "headOpacity": "1",
@@ -74,13 +72,14 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(5, 122, 85, 0.14) 47%, rgba(180, 83, 9, 0.1) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "-29.6955% 0px",
-        "p1": "-29.6955% 0px",
-        "p2": "-18.1437% 0px",
+        "headPosition": "-28.1059% 0px",
+        "p1": "-28.1059% 0px",
+        "p2": "-11.7649% 0px",
         "moved": true,
         "rafFrames": 7,
         "hasMain": true,
-        "hasSidebar": true
+        "hasSidebar": true,
+        "uReasons": "none"
       },
       "verdict": {
         "V8": "pass",
@@ -98,8 +97,8 @@
         "graphics": "medium",
         "themeAttr": "dark",
         "fxMotion": "on",
-        "uState": null,
-        "uSpeed": null,
+        "uState": "moving",
+        "uSpeed": "0.12",
         "uQuality": "medium",
         "headDisplay": "block",
         "headOpacity": "1",
@@ -113,7 +112,8 @@
         "moved": false,
         "rafFrames": 14,
         "hasMain": true,
-        "hasSidebar": true
+        "hasSidebar": true,
+        "uReasons": "none"
       },
       "verdict": {
         "V8": "pass",
@@ -131,8 +131,8 @@
         "graphics": "medium",
         "themeAttr": "light",
         "fxMotion": "on",
-        "uState": null,
-        "uSpeed": null,
+        "uState": "moving",
+        "uSpeed": "0.12",
         "uQuality": "medium",
         "headDisplay": "none",
         "headOpacity": "1",
@@ -144,9 +144,10 @@
         "p1": "45% 0px",
         "p2": "45% 0px",
         "moved": false,
-        "rafFrames": 31,
+        "rafFrames": 39,
         "hasMain": true,
-        "hasSidebar": true
+        "hasSidebar": true,
+        "uReasons": "none"
       },
       "verdict": {
         "V8": "pass",
@@ -164,8 +165,8 @@
         "graphics": "low",
         "themeAttr": "dark",
         "fxMotion": null,
-        "uState": null,
-        "uSpeed": null,
+        "uState": "stopped",
+        "uSpeed": "0",
         "uQuality": "low",
         "headDisplay": "block",
         "headOpacity": "0",
@@ -177,9 +178,10 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 71,
+        "rafFrames": 73,
         "hasMain": true,
-        "hasSidebar": true
+        "hasSidebar": true,
+        "uReasons": "low-quality"
       },
       "verdict": {
         "V8": "pass",
@@ -197,8 +199,8 @@
         "graphics": "low",
         "themeAttr": "light",
         "fxMotion": null,
-        "uState": null,
-        "uSpeed": null,
+        "uState": "stopped",
+        "uSpeed": "0",
         "uQuality": "low",
         "headDisplay": "none",
         "headOpacity": "0",
@@ -210,9 +212,10 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 22,
+        "rafFrames": 72,
         "hasMain": true,
-        "hasSidebar": true
+        "hasSidebar": true,
+        "uReasons": "low-quality"
       },
       "verdict": {
         "V8": "pass",
@@ -243,6 +246,44 @@
       "attr": "1",
       "paused": true,
       "restored": true
+    },
+    "sceneCells": {
+      "high/dark": {
+        "uState": "moving",
+        "uSpeed": "0.28",
+        "uReasons": "none",
+        "panelTop": 364
+      },
+      "high/light": {
+        "uState": "moving",
+        "uSpeed": "0.28",
+        "uReasons": "none",
+        "panelTop": 364
+      },
+      "medium/dark": {
+        "uState": "moving",
+        "uSpeed": "0.12",
+        "uReasons": "none",
+        "panelTop": 364
+      },
+      "medium/light": {
+        "uState": "moving",
+        "uSpeed": "0.12",
+        "uReasons": "none",
+        "panelTop": 364
+      },
+      "low/dark": {
+        "uState": "stopped",
+        "uSpeed": "0",
+        "uReasons": "low-quality",
+        "panelTop": 364
+      },
+      "low/light": {
+        "uState": "stopped",
+        "uSpeed": "0",
+        "uReasons": "low-quality",
+        "panelTop": 364
+      }
     },
     "offscreen": {
       "page": "/hover-cards/",
@@ -282,7 +323,7 @@
         "reasons": [
           "reduced-motion"
         ],
-        "speed": "0.28",
+        "speed": "0",
         "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\"",
         "gates": {
           "reduced": "on",
@@ -301,7 +342,7 @@
           "reduced-motion",
           "low-quality"
         ],
-        "speed": "0.28",
+        "speed": "0",
         "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\" + ระดับกราฟิกต่ำ",
         "gates": {
           "reduced": "on",
@@ -319,7 +360,7 @@
           "reduced-motion",
           "offscreen"
         ],
-        "speed": "0.28",
+        "speed": "0",
         "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\" + ฉากอยู่นอกจอ",
         "gates": {
           "reduced": "on",
@@ -336,7 +377,7 @@
         "reasons": [
           "reduced-motion"
         ],
-        "speed": "0.28",
+        "speed": "0",
         "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\"",
         "gates": {
           "reduced": "on",
