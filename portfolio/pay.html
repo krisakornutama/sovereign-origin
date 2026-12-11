@@ -108,19 +108,20 @@ footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:ce
 
   <div class="card">
     <p class="label">ยอดที่ต้องโอน</p>
-    <p class="price">$59 <small>· Home · ใช้ 1 เครื่อง · อัปเดตรุ่น 1.x ฟรี 1 ปี</small></p>
-    <p class="note">เป็นราคาเดียวกับหน้าร้าน Gumroad ไม่มีบวกเพิ่ม และไม่มีรายเดือน
+    <p class="price"><span data-pay-usd>$59</span> <small>· <span data-pay-tier>Home</span> · <span data-pay-detail>ใช้ 1 เครื่อง · อัปเดต 1 ปี</span></small></p>
+    <p class="note">ยอดโอนบาทคงที่ <b data-pay-thb>฿1,990</b> ตาม <code>pricing.json</code> — เท่ากับยอดใน QR ด้านล่าง
+      · เป็นราคาเดียวกับหน้าร้าน Gumroad ไม่มีบวกเพิ่ม และไม่มีรายเดือน
       · Business $199 (3 เครื่อง) · Pro $599 (ซื้อขาด ไม่มีวันหมดอายุ)
-      · เงินบาทที่ต้องโอนยึดตามเรตวันโอน ผมไม่บวกค่าธรรมเนียม</p>
+      · ยอดบาทไม่ขึ้นกับเรตวันโอน ผมไม่บวกค่าธรรมเนียม</p>
   </div>
 
   <div class="card">
     <p class="label">พร้อมเพย์ · <span data-qr-tier>Home</span> <span data-qr-amount>฿1,990</span></p>
     <p class="note" style="margin:0 0 8px">เลือกแพ็กเกจ — รูป QR และยอดเปลี่ยนตาม <code>pricing.json</code></p>
     <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">
-      <label class="tier-pick"><input type="radio" name="pay-tier" value="home" data-tier data-thb="1990" checked> Home</label>
-      <label class="tier-pick"><input type="radio" name="pay-tier" value="business" data-tier data-thb="6990"> Business</label>
-      <label class="tier-pick"><input type="radio" name="pay-tier" value="pro" data-tier data-thb="20990"> Pro</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="home" data-tier data-thb="1990" data-usd="59" data-machines="1" data-perpetual="false" checked> Home</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="business" data-tier data-thb="6990" data-usd="199" data-machines="3" data-perpetual="false"> Business</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="pro" data-tier data-thb="20990" data-usd="599" data-machines="0" data-perpetual="true"> Pro</label>
     </p>
     <p style="margin:0 0 10px"><img data-qr-img src="qr/home.svg" alt="PromptPay QR — Sovereign OS Home ฿1,990" width="240" height="240" style="width:240px;max-width:100%;height:auto;border-radius:8px"></p>
     <p class="note">สแกนด้วยแอปธนาคารไทย ยอดจะขึ้นเองที่ <span data-qr-amount>฿1,990</span> — ราคาบาทเดียวกับหน้า

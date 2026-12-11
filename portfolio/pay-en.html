@@ -110,19 +110,20 @@ footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:ce
 
   <div class="card">
     <p class="label">Amount to send</p>
-    <p class="price">$59 <small>· Home · 1 machine · 1 year of 1.x updates</small></p>
-    <p class="note">Same price as the Gumroad listing, nothing added, no subscription.
-      Business $199 (3 machines) · Pro $599 (perpetual). If you send the amount in THB,
-      use your bank's rate on the day; I do not add a fee.</p>
+    <p class="price"><span data-pay-usd>$59</span> <small>· <span data-pay-tier>Home</span> · <span data-pay-detail>1 machine · 1 year of 1.x updates</span></small></p>
+    <p class="note">The fixed transfer amount is <b data-pay-thb>฿1,990</b> per <code>pricing.json</code> — the same amount the PromptPay QR below encodes.
+      Same price as the Gumroad listing, nothing added, no subscription.
+      Business $199 (3 machines) · Pro $599 (perpetual).
+      The baht amount does not depend on the exchange rate on the day; I do not add a fee.</p>
   </div>
 
   <div class="card">
     <p class="label">PromptPay · <span data-qr-tier>Home</span> <span data-qr-amount>฿1,990</span></p>
     <p class="note" style="margin:0 0 8px">Pick a tier — the QR image and the amount follow <code>pricing.json</code></p>
     <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">
-      <label class="tier-pick"><input type="radio" name="pay-tier" value="home" data-tier data-thb="1990" checked> Home</label>
-      <label class="tier-pick"><input type="radio" name="pay-tier" value="business" data-tier data-thb="6990"> Business</label>
-      <label class="tier-pick"><input type="radio" name="pay-tier" value="pro" data-tier data-thb="20990"> Pro</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="home" data-tier data-thb="1990" data-usd="59" data-machines="1" data-perpetual="false" checked> Home</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="business" data-tier data-thb="6990" data-usd="199" data-machines="3" data-perpetual="false"> Business</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="pro" data-tier data-thb="20990" data-usd="599" data-machines="0" data-perpetual="true"> Pro</label>
     </p>
     <p style="margin:0 0 10px"><img data-qr-img src="qr/home.svg" alt="PromptPay QR — Sovereign OS Home ฿1,990" width="240" height="240" style="width:240px;max-width:100%;height:auto;border-radius:8px"></p>
     <p class="note">Scan this with a Thai banking app. The amount fills in at <span data-qr-amount>฿1,990</span> — the same baht price as the

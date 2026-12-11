@@ -223,13 +223,25 @@ const payQrScript = readFileSync(path.join(ROOT, 'portfolio', 'pay-tier-qr.js'),
 for (const name of ['portfolio/pay.html', 'portfolio/pay-en.html']) {
   const page = readFileSync(path.join(ROOT, name), 'utf8');
   check(page.includes('src="pay-tier-qr.js"'), `${name}: โหลด pay-tier-qr.js`);
+  for (const hook of ['data-pay-usd', 'data-pay-thb', 'data-pay-tier', 'data-pay-detail']) {
+    check(page.includes(hook), `${name}: การ์ดยอดโอนมีจุดเขียน ${hook}`);
+  }
   for (const tier of pricing.tiers) {
     check(
       page.includes(`value="${tier.id}" data-tier data-thb="${tier.thb}"`),
       `${name}: ปุ่ม ${tier.name} ราคาสำรอง ${tier.thb} บาท ตรง pricing.json`
     );
+    check(
+      page.includes(`value="${tier.id}" data-tier data-thb="${tier.thb}" data-usd="${tier.usd}" data-machines="${tier.machines}" data-perpetual="${tier.perpetual}"`),
+      `${name}: ปุ่ม ${tier.name} ราคาสำรอง usd/machines/perpetual ตรง pricing.json`
+    );
     check(payQrScript.includes(`qr/${tier.id}.svg`), `pay-tier-qr.js: มี QR ของ ${tier.name} (qr/${tier.id}.svg)`);
   }
+  /* ค่าเริ่มต้นบนการ์ดยอดโอน (ก่อน fetch pricing.json เสร็จ) ต้องเป็นแพ็กเกจแรก = Home */
+  const first = pricing.tiers[0];
+  check(page.includes(`data-pay-usd>${usdPrice(first.usd)}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้น = ${usdPrice(first.usd)}`);
+  check(page.includes(`data-pay-thb>฿${thb(first.thb)}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้น = ฿${thb(first.thb)}`);
+  check(page.includes(`data-pay-tier>${first.name}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้นระบุแพ็กเกจ ${first.name}`);
 }
 
 /* ── QR ที่ commit ไว้ (ถ้ามี): ยอดใน payload ต้องตรง pricing.json ──
