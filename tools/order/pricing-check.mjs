@@ -23,6 +23,8 @@ const pricing = JSON.parse(readFileSync(path.join(ROOT, 'portfolio', 'pricing.js
 const { usdPrice, baht, approxThb, roundTo, priceTexts, promoThb } = priceFormat;
 const thb = baht;
 const promoPrice = (list) => promoThb(list, pricing.promo.percent);
+/* โปรที่ปิดแล้ว (active=false) = หน้าเว็บต้องโชว์ราคาเต็มอย่างเดียว ไม่มีราคาโปร/โค้ดค้าง */
+const promoActive = pricing.promo?.active !== false;
 
 const pages = {
   'portfolio/order.html': readFileSync(path.join(ROOT, 'portfolio', 'order.html'), 'utf8'),
@@ -46,23 +48,50 @@ for (const tier of pricing.tiers) {
   const promo = promoPrice(tier.thb);
   const orderHtml = pages['portfolio/order.html'];
   check(orderHtml.includes(`data-thb="${tier.thb}"`), `order.html: data-thb ของ ${tier.name} = ${tier.thb}`);
-  check(
-    orderHtml.includes(`฿${thb(tier.thb)}`) && orderHtml.includes(`฿${thb(promo)}`),
-    `order.html: แสดง ${tier.name} ฿${thb(tier.thb)}→฿${thb(promo)}`
-  );
-  check(
-    pages['portfolio/procurement.html'].includes(thb(tier.thb)) &&
-      pages['portfolio/procurement.html'].includes(thb(promo)),
-    `procurement.html: แสดง ${tier.name} ${thb(tier.thb)} / ${thb(promo)}`
-  );
+  if (promoActive) {
+    check(
+      orderHtml.includes(`฿${thb(tier.thb)}`) && orderHtml.includes(`฿${thb(promo)}`),
+      `order.html: แสดง ${tier.name} ฿${thb(tier.thb)}→฿${thb(promo)}`
+    );
+    check(
+      pages['portfolio/procurement.html'].includes(thb(tier.thb)) &&
+        pages['portfolio/procurement.html'].includes(thb(promo)),
+      `procurement.html: แสดง ${tier.name} ${thb(tier.thb)} / ${thb(promo)}`
+    );
+  } else {
+    check(
+      orderHtml.includes(`฿${thb(tier.thb)}`) && !orderHtml.includes(`฿${thb(promo)}`),
+      `order.html: แสดง ${tier.name} ราคาเต็ม ฿${thb(tier.thb)} ไม่มีราคาโปร ฿${thb(promo)} (โปรปิดแล้ว)`
+    );
+    check(
+      pages['portfolio/procurement.html'].includes(thb(tier.thb)) &&
+        !pages['portfolio/procurement.html'].includes(thb(promo)),
+      `procurement.html: แสดง ${tier.name} ราคาเต็ม ${thb(tier.thb)} ไม่มีราคาโปร (โปรปิดแล้ว)`
+    );
+  }
 }
 
-check(pages['portfolio/order.html'].includes(pricing.promo.code), `order.html: มีโค้ด ${pricing.promo.code}`);
+check(
+  promoActive
+    ? pages['portfolio/order.html'].includes(pricing.promo.code)
+    : !pages['portfolio/order.html'].includes('ใช้โค้ด'),
+  promoActive
+    ? `order.html: มีโค้ด ${pricing.promo.code}`
+    : `order.html: ไม่มีโค้ด ${pricing.promo.code} (โปรปิดแล้ว)`
+);
 check(
   pages['portfolio/procurement.html'].includes(String(pricing.renewal.thb).replace(/\B(?=(\d{3})+(?!\d))/g, ',')),
   `procurement.html: ราคาต่ออายุ ฿${thb(pricing.renewal.thb)}`
 );
 check(pages['portfolio/order.html'].includes('4440626505'), 'order.html: มีเลขบัญชี 4440626505');
+
+/* order.html ต้องมี QR ตรงแพ็กเกจที่เลือก (ยอดใน QR = ราคาเต็ม) — สแกนแล้วโอนยอดเดียวกับหน้าเว็บ */
+for (const tier of pricing.tiers) {
+  check(
+    pages['portfolio/order.html'].includes(`qr/${tier.id}.svg`),
+    `order.html: มี QR พร้อมเพย์ของ ${tier.name} (qr/${tier.id}.svg)`
+  );
+}
 check(pages['portfolio/procurement.html'].includes('4440626505'), 'procurement.html: มีเลขบัญชี 4440626505');
 check(pages['portfolio/buy.html'].includes('4440626505'), 'buy.html: มีเลขบัญชี 4440626505');
 

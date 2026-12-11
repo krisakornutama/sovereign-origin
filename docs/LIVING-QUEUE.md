@@ -1179,3 +1179,14 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · ยังไม่ใส่ QR ใน `order.html`: หน้านั้นติดโค้ด EARLY20 เป็นค่าเริ่มต้น ⇒ ยอดที่โชว์ ฿1,590 ไม่เท่ายอดใน QR (฿1,990) การใส่ QR ตรงนั้นตอนนี้ = ลูกค้าสแกนแล้วโอนยอดผิด
   · ข้อที่เจ้าของต้องตัดสิน: `pricing.promo.expires` = 5 ธ.ค. 2026 แต่ `order.html` ยังลด 20% เป็นค่าเริ่มต้น (วันนี้ 11 ธ.ค. 2026) — ถ้าจะปิดโปร ต้องแก้หน้า order.html + pricing.json พร้อมกัน (ยังไม่แก้ในรอบนี้)
   · ปิดงานรอบ QR จริง: commit `db4d9e4` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-qr-verify.log`, 6.7 นาที) · `pricing:check` / `sale:guard` 10/10 / `sale-page-browser-check` 6 หน้า / `pricing-qr-gate` 7/7 ผ่าน · ยังไม่ merge/push
+
+- 2026-12-11 — `C2-PAY-002`: ปิดโปร EARLY20 ที่หมดอายุ + ใส่ QR พร้อมเพย์ใน `order.html` ตามแพ็กเกจ
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("ปิดโปรที่หมดอายุให้ตรงกันทั้ง pricing.json และ order.html แล้วใส่ QR ตามแพ็กเกจ")
+  ขอบเขต: (1) `portfolio/pricing.json` — `promo.active=false`, `gumroadUrl=null`, `channel=bank-transfer` (เก็บ code/percent/expires ไว้เป็นประวัติ) (2) `portfolio/order.html` — เอาราคาขีดฆ่า/เช็คบ็อกซ์/โค้ดออก โชว์ราคาเต็ม 1,990/6,990/20,990 · เพิ่มการ์ด QR `qr/<tier>.svg` ที่เปลี่ยนตามแพ็กเกจ (3) `portfolio/procurement.html` — เอาราคาโปรออกจากตาราง/ใบเสนอราคา (รวมยอด Business 5,590→6,990) (4) `portfolio/reel.html` — เลิกโฆษณาโปร (5) `promo.js` เคารพ `promo.active=false` (6) `tools/order/fulfill.mjs` รับเฉพาะราคาเต็มเมื่อโปรปิด (7) ด่าน: `pricing-check.mjs` ตรวจสถานะโปร + QR ครบทุกแพ็กเกจ · `sale-page-guard.mjs` เอาราคาโปรออกจาก allowlist + self-test เคสใหม่
+  หลักฐาน:
+  · เทสต์ใหม่ `tools/test/promo-retired.test.mjs` (6 เทสต์) — ก่อนแก้: 5/6 แดง exit 1 · หลังแก้: 6/6 pass exit 0
+  · `npm run pricing:check` ผ่าน (รายงาน "order.html: มี QR พร้อมเพย์ของ Home/Business/Pro" + "ไม่มีโค้ด EARLY20") · `sale:guard` ผ่าน 10/10 marker · `--self-test` 11 เคส ผ่าน (รวม "ราคาโปรที่ปิดแล้ว ฿1,590 → จับได้")
+  · `portfolio-promo.test.mjs` 17/17 · `pricing-qr-gate.test.mjs` 7/7
+  · ตรวจด้วย Chromium จริง 390px: `#qr` โหลดได้ (naturalWidth > 0) และ `src` เปลี่ยน home→business→pro พร้อมยอด ฿1,990→฿6,990→฿20,990, console error 0
+  หมายเหตุ: ไม่แตะ dependency/`package.json` · ไม่ merge/push
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-promo-verify.log`, 7.0 นาที)

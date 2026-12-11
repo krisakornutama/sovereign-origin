@@ -61,16 +61,18 @@ function discoverMoneyPages(rawByFile) {
 
 const promoPct = Number(pricing.promo?.percent) || 0;
 const promo = (n) => priceFormat.promoThb(n, promoPct);
+/* โปรที่ปิดแล้ว (pricing.promo.active=false) — ราคาหลังลดต้องไม่ปรากฏบนหน้าจ่ายเงินอีก */
+const promoActive = pricing.promo?.active !== false;
 const allowedUsd = new Set([
   ...pricing.tiers.map((t) => t.usd),
   pricing.renewal.usd,
-  ...pricing.tiers.map((t) => promo(t.usd)),
+  ...(promoActive ? pricing.tiers.map((t) => promo(t.usd)) : []),
   GUMROAD_PAYOUT_FLOOR,
 ]);
 const allowedThb = new Set([
   ...pricing.tiers.map((t) => t.thb),
   pricing.renewal.thb,
-  ...pricing.tiers.map((t) => promo(t.thb)),
+  ...(promoActive ? pricing.tiers.map((t) => promo(t.thb)) : []),
 ]);
 
 /* อ่าน "ข้อความที่ลูกค้าเห็น" — ตัด script/style/svg ออก ตัวเลขในโค้ดไม่ใช่ราคา/บัญชี */
@@ -252,6 +254,14 @@ function selfTest() {
       expect: 'checkout-no-bank.html',
     },
   ];
+  /* ราคาโปรที่ปิดแล้วต้องไม่หลุดมาบนหน้าจ่ายเงิน (ยอดเก่า 1,590 ไม่ใช่ราคาที่รับแล้ว) */
+  if (!promoActive) {
+    cases.push({
+      label: 'ราคาโปรที่ปิดแล้ว',
+      pages: () => mutate('order.html', '</main>', '<p>ยอดโอน ฿1,590</p></main>'),
+      expect: 'order.html',
+    });
+  }
   let bad = 0;
   const clean = scan(base);
   if (clean.failures.length !== 0) {

@@ -148,7 +148,7 @@ async function runPromo(pricing, { mode = 'ok' } = {}) {
 
 const withUrl = (pricing, url = `${GUMROAD_PRODUCT}/${pricing.promo.code}`) => ({
   ...pricing,
-  promo: { ...pricing.promo, gumroadUrl: url, channel: 'bank-transfer + gumroad' },
+  promo: { ...pricing.promo, active: true, gumroadUrl: url, channel: 'bank-transfer + gumroad' },
 });
 
 /* ── 1) pricing.json จริง แต่ปิด gumroadUrl: ต้องไม่แตะหน้าเว็บ ─────────────── */
