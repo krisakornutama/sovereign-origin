@@ -1228,4 +1228,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · เทสต์ใหม่ใน `tools/test/pay-tier-qr.test.mjs` (เคสที่ 6) — แดงก่อนแก้ (ขาด "เลขที่คำสั่งซื้อ") exit 1 → หลังแก้ 6/6 pass exit 0
   · `node --test tools/test/pay-tier-qr.test.mjs` 6/6 · `npm run pricing:check` ผ่าน · `npm run sale:guard` ผ่าน (Gumroad 10/10 จุดมี `data-optin`)
   · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-pay-after-transfer-verify.log`, 6.7 นาที)
-  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push
+  ปิดงาน: commit `24db568` บน branch `ai/security-audit-001` · ยังไม่ merge/push
