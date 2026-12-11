@@ -1210,3 +1210,13 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · Chromium จริง 390px ทั้งสองหน้า: คลิก Business/Pro แล้ว `src` เปลี่ยนเป็น `qr/business.svg`/`qr/pro.svg`, ยอด ฿6,990/฿20,990 ตรงกัน 2 จุด, ลิงก์เปลี่ยนตาม tier, ไม่ล้นแนวนอน, console error 0
   · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-paytier-verify.log`)
   ปิดงาน: commit `2e02986` (branch `ai/security-audit-001`) · ยังไม่ merge/push
+
+- 2026-12-12 — `C2-PAY-005`: การ์ด "ยอดที่ต้องโอน" / "Amount to send" เปลี่ยนตามแพ็กเกจเดียวกับ QR
+  ที่มา: คำสั่งเจ้าของ 2026-12-12 (แจ้งบั๊ก: เลือก Business/Pro แล้วการ์ดยังโชว์ $59 · Home ขณะที่ QR ขึ้น ฿6,990/฿20,990)
+  ขอบเขต: `portfolio/pay-tier-qr.js` เขียน `[data-pay-usd]`, `[data-pay-thb]`, `[data-pay-tier]`, `[data-pay-detail]` จาก `pricing.json` (tiers[].usd/thb/machines/updates/perpetual/days) · สองหน้าเพิ่มจุดเขียนบนการ์ด + ราคาสำรอง `data-usd`/`data-machines`/`data-perpetual` บนปุ่ม (ใช้เมื่อ fetch JSON ไม่ได้) · `pricing-check.mjs` บังคับค่าสำรองและค่าเริ่มต้นของการ์ดให้ตรง JSON
+  หลักฐาน:
+  · เทสต์ `tools/test/pay-tier-qr.test.mjs` เพิ่มเคสการ์ดทั้ง th/en (Home/Business/Pro + โหมดออฟไลน์, รันสคริปต์จริงใน DOM ปลอม) — 5/5 pass exit 0
+  · `npm run pricing:check` ผ่าน (ปุ่ม 3 แพ็กเกจ × 2 หน้า + ค่าเริ่มต้นการ์ด $59/฿1,990 + QR 3 ไฟล์) · `npm run sale:guard` ผ่าน · `sale:guard --self-test` 11 เคส ผ่าน
+  · `npm run test:tools` 1927 เทสต์ fail 0 · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (6.6 นาที)
+  · หมายเหตุ: `npm run check:copy` ยังแดง 2 บรรทัดเดิมของ `SEC-AUDIT-001` (คำที่ตก ต์) — มีมาก่อนงานนี้และไม่ได้แก้เพราะคิวเป็น append-only
+  ปิดงาน: commit `e2ffc60` (branch `ai/pay-amount-card` ต่อจาก `17e1f17`) · ยังไม่ merge/push
