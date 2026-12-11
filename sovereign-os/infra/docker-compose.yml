@@ -103,7 +103,9 @@ services:
       ORCHESTRATOR_SCREENSHOT_DIR: ${ORCHESTRATOR_SCREENSHOT_DIR:-}
       # เก็บภาพกี่วันก่อนลบอัตโนมัติ (worker ล้างทุก 6 ชม.) — ไม่ประกาศตรงนี้ = container ไม่เห็นค่า
       ORCHESTRATOR_SCREENSHOT_RETENTION_DAYS: ${ORCHESTRATOR_SCREENSHOT_RETENTION_DAYS:-14}
-      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      # SEC-AUDIT-001: เดิม default '*' = ทุกเว็บเรียก API ได้ · ตอนนี้ default = หน้าเว็บในเครื่อง
+      # (ต้องตั้งค่าเองเมื่อเปิดผ่านโดเมน — ห้ามใช้ '*' ในเครื่องที่มี token ผู้ใช้)
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       # ลิงก์สาธารณะสำหรับ QR/ตามรอยล็อต (trace) — ตั้งเป็นโดเมนจริงเมื่อเปิดหน้าร้านสู่อินเทอร์เน็ต
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
       EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}

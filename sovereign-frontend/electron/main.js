@@ -13,6 +13,7 @@ try {
 } catch { /* รุ่น Electron ที่ไม่รองรับ — handler จะลงทะเบียนแบบปกติตอน ready */ }
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const { spawn } = require('child_process');
 const http = require('http');
 const { verifyUpdateDownload } = require('./update-verify');
@@ -106,6 +107,59 @@ function dlog(...a) {
   try { fs.appendFileSync(LOG, `[${new Date().toISOString()}] ${a.join(' ')}\n`); } catch { /* ignore */ }
 }
 
+// ── SEC-AUDIT-001: ด่านนำทาง + ขอบเขตไฟล์ของหน้าต่างแอป ──
+// preload (window.sovereign) ถูก attach ให้ทุกหน้าต่าง ⇒ ถ้าหน้าต่างถูกพาไปหน้าเว็บ
+// ภายนอก หน้านั้นจะเรียก sovereign:readDir / pickFile ได้ · กันตั้งแต่ชั้นนำทาง
+const APP_ORIGINS = new Set([
+  'http://localhost:3000', 'http://127.0.0.1:3000',
+  'http://localhost:4100', 'http://127.0.0.1:4100',
+  'http://localhost:3001', 'http://127.0.0.1:3001',
+]);
+function isAppNavigationTarget(raw) {
+  try {
+    const u = new URL(String(raw));
+    if (u.protocol === 'file:' || u.protocol === 'app:') return true;
+    return APP_ORIGINS.has(u.origin);
+  } catch { return false; }
+}
+function openExternalSafely(url) {
+  try {
+    const u = new URL(String(url));
+    if (u.protocol === 'http:' || u.protocol === 'https:') shell.openExternal(String(url));
+  } catch { /* url ผิดรูป = ไม่เปิด */ }
+}
+function guardNavigation(w) {
+  try {
+    w.webContents.on('will-navigate', (e, url) => {
+      if (isAppNavigationTarget(url)) return;
+      e.preventDefault();
+      dlog('nav blocked:', url);
+      openExternalSafely(url);
+    });
+    w.webContents.setWindowOpenHandler(({ url }) => {
+      if (isAppNavigationTarget(url)) return { action: 'allow' };
+      dlog('window.open blocked:', url);
+      openExternalSafely(url);
+      return { action: 'deny' };
+    });
+  } catch (e) { dlog('guardNavigation failed:', e.message); }
+}
+/** โฟลเดอร์ที่หน้าเว็บในแอปเปิดดูได้ — home ของผู้ใช้ + โปรเจ็ก + ที่ติดตั้งเท่านั้น */
+function readDirRoots() {
+  const roots = [os.homedir(), process.env.CODING_PROJECT_PATH || 'E:\\My work\\Project Sovereign Origin'];
+  try { roots.push(app.getPath('userData')); roots.push(path.dirname(app.getPath('exe'))); } catch { /* ก่อน app ready */ }
+  return roots
+    .filter((r) => { try { return !!r && fs.existsSync(r); } catch { return false; } })
+    .map((r) => path.resolve(r));
+}
+function isInsideReadRoots(target) {
+  const norm = path.resolve(target).toLowerCase();
+  return readDirRoots().some((root) => {
+    const r = root.toLowerCase();
+    return norm === r || norm.startsWith(r + path.sep);
+  });
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800,
@@ -116,6 +170,7 @@ function createWindow() {
     title: 'Sovereign OS'
   });
   win.once('ready-to-show', () => win.show());
+  guardNavigation(win);
   win.webContents.on('did-fail-load', (_e, code, desc, url) => {
     // ถ้า Dashboard/Launcher ตายกลางคัน → กลับไปหน้า offline แล้วรอระบบขึ้นใหม่
     if (!showingOffline) {
@@ -411,6 +466,7 @@ async function openRemoteWindow(opts = {}) {
       preload: path.join(__dirname, 'preload.js'),
     },
   });
+  guardNavigation(w);
   const q = new URLSearchParams({ machine: machineId, tab: 'screen', popout: '1' }).toString();
   w.loadURL(`${DASHBOARD_URL}/machine-console/?${q}`).catch((e) => dlog('remote window load error:', e.message));
   w.on('closed', () => { remoteWindows.delete(machineId); });
@@ -449,6 +505,7 @@ function openWizard(focus) {
     title: 'Sovereign OS — ตั้งค่าครั้งแรก',
     webPreferences: { nodeIntegration: false, contextIsolation: true, preload: path.join(__dirname, 'preload.js') },
   });
+  guardNavigation(setupWin);
   setupWin.once('ready-to-show', () => setupWin.show());
   setupWin.on('closed', () => { setupWin = null; });
   setupWin.loadFile(path.join(__dirname, 'setup-wizard.html'), focus ? { hash: focus } : undefined);
@@ -592,7 +649,14 @@ ipcMain.handle('sovereign:pickFile', async () => {
   try { const data = fs.readFileSync(fp); return { path: fp, size: data.length, name: path.basename(fp) }; } catch (e) { return { path: fp, error: e.message }; }
 });
 ipcMain.handle('sovereign:readDir', async (_e, dir) => {
-  try { const list = fs.readdirSync(dir || 'C:\\', { withFileTypes: true }); return list.map(d => ({ name: d.name, isDir: d.isDirectory() })).slice(0, 200); } catch (e) { return { error: e.message }; }
+  // SEC-AUDIT-001: เดิม dir ว่าง = อ่าน C:\ และรับ path อะไรก็ได้
+  // ตอนนี้จำกัดให้อยู่ใต้ home ของผู้ใช้ / โปรเจ็ก / ที่ติดตั้ง เท่านั้น
+  try {
+    const target = path.resolve(String(dir || os.homedir()));
+    if (!isInsideReadRoots(target)) return { error: 'path อยู่นอกโฟลเดอร์ที่อนุญาต' };
+    const list = fs.readdirSync(target, { withFileTypes: true });
+    return list.map(d => ({ name: d.name, isDir: d.isDirectory() })).slice(0, 200);
+  } catch (e) { return { error: e.message }; }
 });
 
 // ── IPC: วิดีโอสำหรับแท็บ "📣 โพสต์" ──

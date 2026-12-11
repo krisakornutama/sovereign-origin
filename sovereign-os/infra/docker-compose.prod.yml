@@ -75,7 +75,8 @@ services:
       LINE_TO: ${LINE_TO:-}
       SYNTHETIC_ROUND_TOKEN: ${SYNTHETIC_ROUND_TOKEN:-}
       OTA_BASE_URL: ${OTA_BASE_URL:-http://localhost:3001}
-      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      # SEC-AUDIT-001: ห้าม default '*' — ตั้งโดเมนจริงใน infra/.env เมื่อเปิดสาธารณะ
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       DEFCON_ENABLED: ${DEFCON_ENABLED:-true}
       DEFCON_DRY_RUN: ${DEFCON_DRY_RUN:-true}
       MESH_ENABLED: ${MESH_ENABLED:-true}
