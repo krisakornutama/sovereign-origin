@@ -252,6 +252,13 @@ for (const name of ['portfolio/pay.html', 'portfolio/pay-en.html']) {
   }
   check(page.includes('oweenhoper@gmail.com'), `${name}: บอกอีเมลรับสลิป`);
   check(page.includes('order.html'), `${name}: ชี้ไปหน้า order.html เพื่อรับเลขที่คำสั่งซื้อ`);
+  /* C2-PAY-007/008: ลิงก์ ?tier=, อีเมลส่งสลิปเขียนเอง, ปุ่มคัดลอก — ต้องครบและตามแพ็กเกจ */
+  check(payQrScript.includes('tierFromUrl'), 'pay-tier-qr.js: อ่าน ?tier= จากลิงก์');
+  check(payQrScript.includes('data-slip-mail'), 'pay-tier-qr.js: เขียนอีเมลส่งสลิปให้ลูกค้า');
+  check(page.includes('data-copy="4440626505"'), `${name}: ปุ่มคัดลอกเลขบัญชี`);
+  check(page.includes('data-copy-amount'), `${name}: ปุ่มคัดลอกยอดโอน`);
+  check(page.includes('data-slip-mail'), `${name}: ลิงก์ส่งสลิปแบบเขียนให้`);
+  check(!page.includes('subject='), `${name}: ไม่มี mailto แบบเก่าที่ต้องพิมพ์เอง`);
 }
 
 /* ── QR ที่ commit ไว้ (ถ้ามี): ยอดใน payload ต้องตรง pricing.json ──
