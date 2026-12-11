@@ -144,6 +144,9 @@ tools/*
 # ด่าน dependency production (SEC-AUDIT-001) — สคริปต์ + baseline ที่ CI เรียก
 !tools/deps-gate.mjs
 !tools/deps-audit-baseline.json
+# supply chain (C1): ถุงติดตั้ง offline + ตัวสร้าง SBOM
+!tools/offline-bundle.mjs
+!tools/sbom.mjs
 # ตราประทับ build สำหรับคอนเทนเนอร์ที่ไม่มี .git (CI-003)
 !tools/write-build-info.mjs
 # deploy wrapper: เขียน stamp + restart + ยืนยัน health ตรง HEAD (CI-003)

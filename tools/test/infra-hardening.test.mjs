@@ -31,6 +31,24 @@ test('Dockerfile prod ต้องไม่รันเป็น root', () => {
   assert.match(src, /^USER\s+node\s*$/m, 'Dockerfile.prod ไม่มี USER node');
 });
 
+test('image ทุกตัวต้อง pin ด้วย digest (กัน :latest เปลี่ยนของใต้ตัว)', () => {
+  const pin = /@sha256:[0-9a-f]{64}/;
+  for (const file of [COMPOSE, COMPOSE_PROD]) {
+    const lines = read(file).split('\n').filter((l) => /^\s*image:/.test(l));
+    assert.ok(lines.length > 0, `${file}: ไม่พบ image:`);
+    for (const line of lines) {
+      assert.match(line, pin, `${file}: image ไม่ได้ pin ด้วย digest → ${line.trim()}`);
+    }
+  }
+  for (const file of ['sovereign-os/core-api/Dockerfile.prod', 'sovereign-frontend/Dockerfile.prod']) {
+    const froms = read(file).split('\n').filter((l) => /^FROM\s/.test(l));
+    assert.ok(froms.length > 0, `${file}: ไม่พบ FROM`);
+    for (const line of froms) {
+      assert.match(line, pin, `${file}: base image ไม่ได้ pin ด้วย digest → ${line}`);
+    }
+  }
+});
+
 test('Dockerfile prod ต้องใช้ npm ci และไม่มี fallback ไป npm install', () => {
   const src = read(DOCKERFILE_PROD);
   assert.match(src, /RUN npm ci --no-audit --no-fund/);

@@ -29,3 +29,6 @@ jobs:
           npm ci --omit=dev --no-fund --no-audit --prefix sovereign-os/core-api
       - name: Dependency audit gate (high/critical)
         run: node tools/deps-gate.mjs
+      - name: SBOM ตรงกับ lock (C1)
+        # ลืมรัน `node tools/sbom.mjs` หลังเปลี่ยน dependency = แดงทันที
+        run: node tools/sbom.mjs --check

@@ -10,7 +10,7 @@
 
 services:
   timescaledb:
-    image: timescale/timescaledb:latest-pg15
+    image: timescale/timescaledb:latest-pg15@sha256:6343bdc87ca132c6b53acb26113a6bad1821d188fa39975a745f32ddd9757634
     container_name: sovereign-db
     restart: unless-stopped
     environment:
@@ -28,7 +28,7 @@ services:
     networks: [internal]
 
   emqx:
-    image: emqx/emqx:latest
+    image: emqx/emqx:latest@sha256:54778dba62a5cbcb03ca381c9bceb3d8a87cab9e3da155ed3607d994454df900
     container_name: sovereign-emqx
     restart: unless-stopped
     environment:
@@ -162,7 +162,7 @@ services:
   # ปิด: docker compose stop ollama
   # โหลดโมเดลครั้งแรก: docker exec sovereign-ollama ollama pull gemma3:4b
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:latest@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
     container_name: sovereign-ollama
     restart: unless-stopped
     profiles: ["ai"]

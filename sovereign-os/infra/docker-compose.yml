@@ -1,7 +1,7 @@
 services:
   # -------------------- DATABASE --------------------
   timescaledb:
-    image: timescale/timescaledb:latest-pg15
+    image: timescale/timescaledb:latest-pg15@sha256:6343bdc87ca132c6b53acb26113a6bad1821d188fa39975a745f32ddd9757634
     container_name: sovereign-db
     ports:
       - "127.0.0.1:5432:5432"   # loopback เท่านั้น — DB ไม่ควรเห็นจาก LAN (audit 20 ก.ย. 2569)
@@ -37,7 +37,7 @@ services:
 
   # -------------------- MQTT BROKER --------------------
   emqx:
-    image: emqx/emqx:latest
+    image: emqx/emqx:latest@sha256:54778dba62a5cbcb03ca381c9bceb3d8a87cab9e3da155ed3607d994454df900
     container_name: sovereign-emqx
     restart: unless-stopped
     environment:
@@ -236,7 +236,7 @@ services:
   # เริ่มจริง: docker compose --profile public up -d cloudflared
   # ห้ามชี้ tunnel ไปที่ :3001 หรือ API ภายใน — WAF ฝั่ง Cloudflare ต้องอนุญาตเฉพาะ /shop* /trace*
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:latest@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
     container_name: sovereign-cloudflared
     profiles: ["public"]
     command: tunnel run

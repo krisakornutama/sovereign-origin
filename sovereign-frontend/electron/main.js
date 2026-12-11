@@ -108,57 +108,10 @@ function dlog(...a) {
 }
 
 // ── SEC-AUDIT-001: ด่านนำทาง + ขอบเขตไฟล์ของหน้าต่างแอป ──
-// preload (window.sovereign) ถูก attach ให้ทุกหน้าต่าง ⇒ ถ้าหน้าต่างถูกพาไปหน้าเว็บ
-// ภายนอก หน้านั้นจะเรียก sovereign:readDir / pickFile ได้ · กันตั้งแต่ชั้นนำทาง
-const APP_ORIGINS = new Set([
-  'http://localhost:3000', 'http://127.0.0.1:3000',
-  'http://localhost:4100', 'http://127.0.0.1:4100',
-  'http://localhost:3001', 'http://127.0.0.1:3001',
-]);
-function isAppNavigationTarget(raw) {
-  try {
-    const u = new URL(String(raw));
-    if (u.protocol === 'file:' || u.protocol === 'app:') return true;
-    return APP_ORIGINS.has(u.origin);
-  } catch { return false; }
-}
-function openExternalSafely(url) {
-  try {
-    const u = new URL(String(url));
-    if (u.protocol === 'http:' || u.protocol === 'https:') shell.openExternal(String(url));
-  } catch { /* url ผิดรูป = ไม่เปิด */ }
-}
-function guardNavigation(w) {
-  try {
-    w.webContents.on('will-navigate', (e, url) => {
-      if (isAppNavigationTarget(url)) return;
-      e.preventDefault();
-      dlog('nav blocked:', url);
-      openExternalSafely(url);
-    });
-    w.webContents.setWindowOpenHandler(({ url }) => {
-      if (isAppNavigationTarget(url)) return { action: 'allow' };
-      dlog('window.open blocked:', url);
-      openExternalSafely(url);
-      return { action: 'deny' };
-    });
-  } catch (e) { dlog('guardNavigation failed:', e.message); }
-}
-/** โฟลเดอร์ที่หน้าเว็บในแอปเปิดดูได้ — home ของผู้ใช้ + โปรเจ็ก + ที่ติดตั้งเท่านั้น */
-function readDirRoots() {
-  const roots = [os.homedir(), process.env.CODING_PROJECT_PATH || 'E:\\My work\\Project Sovereign Origin'];
-  try { roots.push(app.getPath('userData')); roots.push(path.dirname(app.getPath('exe'))); } catch { /* ก่อน app ready */ }
-  return roots
-    .filter((r) => { try { return !!r && fs.existsSync(r); } catch { return false; } })
-    .map((r) => path.resolve(r));
-}
-function isInsideReadRoots(target) {
-  const norm = path.resolve(target).toLowerCase();
-  return readDirRoots().some((root) => {
-    const r = root.toLowerCase();
-    return norm === r || norm.startsWith(r + path.sep);
-  });
-}
+// ตัวจริงอยู่ใน shell-helpers.cjs — main.js ต้องไม่โตเกินเพดาน 800 บรรทัด (arch-gate)
+const shellHelpers = require('./shell-helpers.cjs');
+const { guardNavigation } = shellHelpers.createNavigationGuard({ shell, dlog });
+const { isInsideReadRoots } = shellHelpers.createReadDirScope({ app });
 
 function createWindow() {
   win = new BrowserWindow({
@@ -293,37 +246,9 @@ function findStartBat() {
 }
 
 // ── one-click: เริ่มระบบให้เองอัตโนมัติเมื่อทุกอย่างดับ ──
-function dockerEngineUp() {
-  return new Promise((resolve) => {
-    try {
-      const c = spawn('docker', ['info', '--format', 'ok'], { windowsHide: true, stdio: 'ignore' });
-      c.on('exit', (code) => resolve(code === 0));
-      c.on('error', () => resolve(false));
-    } catch { resolve(false); }
-  });
-}
-
-// ถ้า engine ยังไม่ขึ้น → เปิด Docker Desktop เอง แล้วรอได้สูงสุด ~3 นาที
-// หมายเหตุ: docker info สำเร็จ = pipe ขึ้นแล้ว แต่ engine อาจยัง init อยู่ → เช็คซ้ำหลังพักก่อนคืนค่า
-async function ensureDockerEngine() {
-  const settled = async () => {
-    if (!(await dockerEngineUp())) return false;
-    await new Promise((r) => setTimeout(r, 6000));
-    const ok = await dockerEngineUp();
-    if (ok) dlog('autostart: engine settled');
-    return ok;
-  };
-  if (await settled()) return true;
-  const exe = DOCKER_DESKTOP_CANDIDATES.find((p) => { try { return !!p && fs.existsSync(p); } catch { return false; } });
-  if (!exe) { dlog('autostart: docker engine down, Docker Desktop not found'); return false; }
-  dlog('autostart: engine down — launching Docker Desktop:', exe);
-  try { spawn(exe, [], { detached: true, windowsHide: true, stdio: 'ignore' }).unref(); } catch (e) { dlog('docker desktop spawn error', e.message); return false; }
-  for (let tries = 0; tries < 60; tries++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    if (await settled()) { dlog('autostart: docker engine up after', (tries + 1) * 3, 's'); return true; }
-  }
-  return false;
-}
+const { dockerEngineUp, ensureDockerEngine } = shellHelpers.createDockerHelpers({
+  spawn, dlog, candidates: DOCKER_DESKTOP_CANDIDATES,
+});
 
 async function startSystem() {
   const found = findStartBat();
@@ -523,48 +448,7 @@ function runCmd(cmd, args, timeout = 8000) {
   });
 }
 
-// ── HUB ของเจ้าของ: เครื่องปลายทางถาม HUB ก่อน แล้วค่อยตกไป GitHub ──
-// ไฟล์ sovereign-hub.json วางไว้ข้าง exe (INSTALL-DESKTOP.cmd เขียนให้จาก join.json ของเครื่องนั้น)
-//   { hubUrl: "http://192.168.1.102:3000", machineToken: "...", machineName: "คอมเครื่องที่ 2" }
-// ไม่มีไฟล์นี้ = พฤติกรรมเดิม (เช็ค GitHub เท่านั้น) — เครื่องที่ไม่ได้อยู่ในวงของเจ้าของไม่พัง
-function readHubConfig() {
-  try {
-    const p = path.join(path.dirname(app.getPath('exe')), 'sovereign-hub.json');
-    if (!fs.existsSync(p)) return null;
-    // เผื่อไฟล์ถูกเขียนโดย PowerShell/โปรแกรมที่ใส่ BOM — JSON.parse กับ BOM จะโยน error
-    const j = JSON.parse(String(fs.readFileSync(p, 'utf8')).replace(/^\uFEFF/, ''));
-    const hubUrl = String(j.hubUrl || '').replace(/\/+$/, '');
-    if (!/^https?:\/\//i.test(hubUrl)) return null;
-    return { hubUrl, machineToken: String(j.machineToken || ''), machineName: String(j.machineName || '') };
-  } catch { return null; }
-}
-
-// ── Auto-Update: ตรวจเวอร์ชันจาก HUB ก่อน แล้วจึง GitHub (ไม่พึ่ง dependency ภายนอก) ──
-const https = require('https');
-const httpTransport = require('http');
-
-/** GET JSON ได้ทั้ง http (ในวง LAN) และ https + แนบ header ได้ */
-function fetchJsonAny(url, headers = {}) {
-  return new Promise((resolve, reject) => {
-    const transport = String(url).startsWith('http:') ? httpTransport : https;
-    const req = transport.get(url, { headers: { 'User-Agent': 'SovereignOS-Desktop', ...headers } }, (res) => {
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      let d = ''; res.setEncoding('utf8'); res.on('data', (c) => { d += c; });
-      res.on('error', reject);
-      res.on('end', () => { try { resolve(JSON.parse(d)); } catch (e) { reject(e); } });
-    });
-    req.on('error', reject);
-  });
-}
-function fetchJson(url) {
-  return fetchJsonAny(url, { Accept: 'application/vnd.github+json' });
-}
-function cmpVer(a, b) {
-  const p = (s) => String(s).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const pa = p(a), pb = p(b);
-  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1; }
-  return 0;
-}
+const { readHubConfig, fetchJsonAny, fetchJson, cmpVer } = shellHelpers.createUpdateHelpers({ app });
 async function checkForUpdates(interactive) {
   const res = { ok: false, latest: null, current: app.getVersion(), assetUrl: null, hasUpdate: false, error: null, at: Date.now(), source: null, expectedSha: null, assetName: null };
   // 1) HUB ของเจ้าของก่อน — เครื่องในวง LAN ไม่ต้องรอ release บน GitHub

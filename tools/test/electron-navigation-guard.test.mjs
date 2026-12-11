@@ -10,7 +10,9 @@ import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const MAIN = path.resolve(here, '../../sovereign-frontend/electron/main.js');
-const src = readFileSync(MAIN, 'utf8');
+const HELPERS = path.resolve(here, '../../sovereign-frontend/electron/shell-helpers.cjs');
+// ตัว guard ย้ายไป shell-helpers.cjs (เพดาน 800 บรรทัด) — ตรวจทั้งสองไฟล์รวมกัน
+const src = readFileSync(MAIN, 'utf8') + '\n' + readFileSync(HELPERS, 'utf8');
 
 /** นับจำนวนครั้งที่เรียก guardNavigation(...) — ไม่นับนิยามฟังก์ชัน */
 function guardCalls() {
@@ -29,6 +31,12 @@ test('guard ต้องอนุญาตเฉพาะ origin ของแอ
   assert.match(src, /function isAppNavigationTarget/);
   assert.match(src, /e\.preventDefault\(\)/);
   assert.match(src, /if \(u\.protocol === 'http:' \|\| u\.protocol === 'https:'\)/);
+});
+
+test('main.js ต้องเรียก helper ที่แยกไว้ (ไม่ฝัง guard กลับเข้ามาจนเกินเพดาน)', () => {
+  const main = readFileSync(MAIN, 'utf8');
+  assert.match(main, /require\('\.\/shell-helpers\.cjs'\)/);
+  assert.ok(main.split('\n').length <= 800, `main.js ใหญ่เกินเพดาน: ${main.split('\n').length} บรรทัด`);
 });
 
 test('readDir ต้องไม่ default ไป C:\\ และต้องตรวจขอบเขต path', () => {
