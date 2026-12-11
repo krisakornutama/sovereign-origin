@@ -1159,5 +1159,14 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · stripeOptIn: 5/5 exit 0 · พิสูจน์ว่าแดงได้: เปลี่ยน default เป็น `'true'` → fail 1 exit 1 · คืนไฟล์แล้ว diff = 0
   · ทำแทนแผนเล็กน้อย: ยอด QR บังคับมาจาก `pricing.json` ที่ตัวเครื่องมือ (`--tier`) แทนการไปเพิ่มด่านใน `pricing-check.mjs` — ได้ผลกันราคาเพี้ยนเหมือนกันและไม่มีโค้ดที่ไม่มีข้อมูลจริงรัน
   · ยังไม่ทำ (รอเจ้าของ): **ไม่มีเลขพร้อมเพย์ (proxy)** ⇒ ไม่ commit QR จริง และไม่ใส่บล็อก QR ใน `portfolio/pay.html` (ไม่มีไฟล์ = กลายเป็นลิงก์เสีย) · ต้องใช้เบอร์ `0xxxxxxxxx` หรือเลขบัตร 13 หลัก (เลขบัญชี 4440626505 ใช้ไม่ได้)
+  ปิดช่องที่เหลือ (รอบเดียวกัน):
+  · `tools/order/pricing-check.mjs` เพิ่มด่านราคา QR — อ่าน `portfolio/qr/*.json` (หรือ `--qr-dir <dir>`) แล้ว decode tag 54 เทียบ `pricing.json` ตาม `tier` · ไม่มีไฟล์ = ไม่แดงแต่พิมพ์ "ยังไม่มี QR ที่ commit" ชัด ๆ · เทสต์ใหม่ `tools/test/pricing-qr-gate.test.mjs` (7 เคส) แดงก่อนแก้ 6/7 fail (`ยังไม่มี QR`, ยอดผิด, payload เสีย, ไม่มี tier) → 7/7 pass · เคสยอดผิดใช้ payload ที่ **CRC ถูกแต่ยอดผิด** ในโฟลเดอร์ชั่วคราว (ลบทิ้งเมื่อจบ)
+  · `tools/order/sale-page-browser-check.mjs` — ตรวจด้วย Playwright จริง (1.65.1 ที่มีอยู่, ไม่เพิ่ม dependency): เสิร์ฟ `portfolio/` เอง, ปิดคำขอออกนอก, ตรวจ 6 หน้า (buy/order/pay/support/launch/procurement) 390px · ตรวจ console error, ลิงก์/ไฟล์ภายในหาย, `#id` ไม่มีจริง, ล้นแนวนอน, ปุ่มหลัก `a.cta-primary` ต้องชี้ order/pay และไม่หลุดจอ, ลิงก์ Gumroad ทุกจุดต้องมี `data-optin`
+  · สคริปต์จับ defect จริง 1 จุด: `order.html` มีลิงก์ Gumroad ที่ `promo.js` สร้างจาก `pricing.json` (URL `/EARLY20`) ไม่มี `data-optin` (ด่าน static มองไม่เห็นเพราะสร้างด้วย JS) → แก้ `portfolio/promo.js` ให้ `setAttribute('data-optin')` · เปลี่ยน `launch.html` ปุ่มหลักเป็น `order.html` และการ์ดเป็นทางเลือก
+  · พิสูจน์ว่าแดงได้: ลบ `data-optin` ออกจาก `buy.html` ชั่วคราว → browser check `✗ buy.html: ลิงก์ Gumroad ไม่มี data-optin` exit 1 · คืนไฟล์แล้ว diff = 0
+  · ผลรันจริง: browser check 6/6 หน้า ผ่าน (HTTP 200, console error 0, buy.html ปุ่มหลัก `order.html`) · `sale:guard` 10/10 + self-test 10 เคส · `pricing:check` ผ่าน (รายงาน "ยังไม่มี QR ที่ commit")
+  · `tools/test/portfolio-promo.test.mjs` DOM ปลอมเพิ่ม `setAttribute` (promo.js ติด `data-optin` ให้ลิงก์ที่สร้างเอง) และยืนยัน marker นั้น — 17/17 ผ่าน
+  · ปิดงานรอบนี้: commit `c08cde9` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2b-verify2.log`, 8.0 นาที) · ยังไม่ merge/push
+  · ยังไม่มี QR จริง: รอเลขพร้อมเพย์ (proxy) จากเจ้าของตามเดิม · ยังไม่ merge/push
   ปิดงาน: commit `2274c6c` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-verify.log`, 7.5 นาที) · ยังไม่ merge/push
   หมายเหตุ: ไม่แตะ `package.json` dependency (qrcode/tsx มีอยู่แล้วใน core-api) · ไม่มี route payments ใน repo นี้ (แยกไป private repo 5/11/69) · ไม่ merge/push
