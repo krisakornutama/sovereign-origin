@@ -1220,3 +1220,12 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · `npm run test:tools` 1927 เทสต์ fail 0 · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (6.6 นาที)
   · หมายเหตุ: `npm run check:copy` ยังแดง 2 บรรทัดเดิมของ `SEC-AUDIT-001` (คำที่ตก ต์) — มีมาก่อนงานนี้และไม่ได้แก้เพราะคิวเป็น append-only
   ปิดงาน: commit `e2ffc60` (branch `ai/pay-amount-card` ต่อจาก `17e1f17`) · ยังไม่ merge/push
+
+- 2026-12-12 — `C2-PAY-006`: หน้าจ่ายตรงบอกชัดว่าต้องส่งอะไรหลังโอน (7 อย่าง) เพื่อจับคู่สลิปและออกไลเซนส์เร็ว
+  ที่มา: คำสั่งเจ้าของ 2026-12-12 (บอกที่หน้าจ่ายเงินให้ชัดว่าลูกค้าต้องส่งอะไรหลังโอน เพื่อให้เจ้าของจับคู่การชำระและออกไลเซนส์เร็ว)
+  ขอบเขต: `portfolio/pay.html` + `portfolio/pay-en.html` ขั้น "ส่งสลิป" บอกครบ 7 อย่างตรงกับ `tools/order/fulfill.mjs` — (1) เลขที่คำสั่งซื้อจาก `order.html` + ใส่ในหมายเหตุการโอน (ใช้จับคู่สลิป-ออเดอร์) (2) แนบสลิป (3) แพ็กเกจ (4) ยอดที่โอน (5) ชื่อบนไลเซนส์ (6) อีเมลรับไฟล์ (7) เวลาโอน · `machine id` ระบุชัดว่าไม่บังคับ (ใส่เมื่อผูกเครื่องเดียว) · ลิงก์ชี้ไป `order.html#tiers` ซึ่งเป็นหน้าเดียวที่สร้างเลข `SO-YYMMDD-XXXX` และอีเมลสรุปให้อัตโนมัติ · `pricing-check.mjs` เพิ่มด่านตรวจคำครบทั้งสองหน้า + อีเมล + ลิงก์ `order.html`
+  หลักฐาน:
+  · เทสต์ใหม่ใน `tools/test/pay-tier-qr.test.mjs` (เคสที่ 6) — แดงก่อนแก้ (ขาด "เลขที่คำสั่งซื้อ") exit 1 → หลังแก้ 6/6 pass exit 0
+  · `node --test tools/test/pay-tier-qr.test.mjs` 6/6 · `npm run pricing:check` ผ่าน · `npm run sale:guard` ผ่าน (Gumroad 10/10 จุดมี `data-optin`)
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-pay-after-transfer-verify.log`, 6.7 นาที)
+  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push

@@ -242,6 +242,16 @@ for (const name of ['portfolio/pay.html', 'portfolio/pay-en.html']) {
   check(page.includes(`data-pay-usd>${usdPrice(first.usd)}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้น = ${usdPrice(first.usd)}`);
   check(page.includes(`data-pay-thb>฿${thb(first.thb)}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้น = ฿${thb(first.thb)}`);
   check(page.includes(`data-pay-tier>${first.name}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้นระบุแพ็กเกจ ${first.name}`);
+  /* รายการที่ลูกค้าต้องส่งหลังโอน — เครื่องมือ (order/fulfill.mjs) ใช้: ref/tier/amount/name/email/slip (+เวลาโอน)
+     ขาดอย่างใดอย่างหนึ่ง = จับคู่สลิป/ออกใบช้าหรือผิดคน (::C2-PAY-006) */
+  const needAfterTransfer = name.endsWith('pay-en.html')
+    ? ['order reference', 'in the transfer note', 'Attach the slip', 'tier', 'amount sent', 'name to print on the license', 'email for the files', 'transfer time', 'machine id']
+    : ['เลขที่คำสั่งซื้อ', 'ใส่ในหมายเหตุ', 'แนบสลิป', 'แพ็กเกจ', 'ยอดที่โอน', 'ชื่อที่จะพิมพ์บนไลเซนส์', 'อีเมลรับไฟล์', 'เวลาโอน', 'machine id'];
+  for (const w of needAfterTransfer) {
+    check(page.includes(w), `${name}: บอกของที่ต้องส่งหลังโอน "${w}"` );
+  }
+  check(page.includes('oweenhoper@gmail.com'), `${name}: บอกอีเมลรับสลิป`);
+  check(page.includes('order.html'), `${name}: ชี้ไปหน้า order.html เพื่อรับเลขที่คำสั่งซื้อ`);
 }
 
 /* ── QR ที่ commit ไว้ (ถ้ามี): ยอดใน payload ต้องตรง pricing.json ──

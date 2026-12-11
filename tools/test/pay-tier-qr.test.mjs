@@ -179,3 +179,16 @@ test('โหลด pricing.json ไม่ได้ → ใช้ราคาส�
   assert.equal(page.cardTier.textContent, 'Business');
   assert.equal(page.cardDetail.textContent, detailFor(business, 'th'), 'การ์ดต้องใช้ราคาสำรอง data-machines');
 });
+test('หน้าจ่ายตรงบอกของที่ต้องส่งครบ 7 อย่าง และชี้ไปหน้าเลขคำสั่งซื้อ', () => {
+  const needed = {
+    'pay.html': ['เลขที่คำสั่งซื้อ', 'ใส่ในหมายเหตุ', 'แนบสลิป', 'แพ็กเกจ', 'ยอดที่โอน', 'ชื่อที่จะพิมพ์บนไลเซนส์', 'อีเมลรับไฟล์', 'machine id', 'เวลา', 'order.html'],
+    'pay-en.html': ['order reference', 'in the transfer note', 'Attach the slip', 'tier', 'amount sent', 'name to print on the license', 'email for the files', 'machine id', 'time', 'order.html'],
+  };
+  for (const [name, words] of Object.entries(needed)) {
+    const html = pages[name];
+    for (const w of words) {
+      assert.ok(html.includes(w), `${name}: ต้องบอกให้ส่ง "${w}" เพื่อจับคู่/ออกไลเซนส์`);
+    }
+    assert.ok(html.includes('oweenhoper@gmail.com'), `${name}: ต้องบอกอีเมลรับสลิป`);
+  }
+});
