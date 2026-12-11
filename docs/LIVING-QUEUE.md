@@ -1140,5 +1140,12 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   ปรับตามผล verify: ย้ายรายการยกเว้น `spawn(exe,…)` ใน `tools/test/windows-hide-guard.test.mjs` จาก `electron/main.js`
   ไป `electron/shell-helpers.cjs` ตามไฟล์จริง (เทสต์ฟ้อง “รายการยกเว้นค้าง”) — `windows-hide-guard` 29/29
   หมายเหตุ: ไม่แตะ dependency ใน `package.json` · ข้อจำกัดถุง: ติดตั้งด้วย `--ignore-scripts` (ต้องรัน `npx prisma generate` ต่อ, electron binary ไม่อยู่ในถุง) · ไม่ได้ทำ A6/nonce
+  Smoke หลังแยก Electron (2026-12-11): เทสต์ใหม่ `tools/test/electron-shell-smoke.test.mjs` (11 เทสต์) พิสูจน์
+  · `shell-helpers.cjs` พฤติกรรมเดิม: guard บล็อกโดเมนนอก + เปิดเบราว์เซอร์, localhost/app:/file: ผ่าน, readDir scope ปฏิเสธนอก home/userData/โฟลเดอร์ติดตั้ง,
+    `docker info` อ่าน exit ถูก, `sovereign-hub.json` (BOM/ท้าย slash/ค่าเสีย) และ `fetchJsonAny` (User-Agent + HTTP 500) ทำงานเท่าเดิม
+  · `main.js` โหลดได้ในบริบทจำลองที่ไม่มี GUI (`electron` ถูก stub, `whenReady` ไม่ resolve) ไม่ throw, เรียก helper ครบ 4 ตัว ตัวละครั้งด้วย dependency ที่ถูกต้อง, IPC ยังลงทะเบียนครบ
+  · red-first ของเทสต์นี้: ลบ `createDockerHelpers` ออกจาก `main.js` ชั่วคราว → `fail 1` exit 1 · คืนไฟล์ → `electron-shell-smoke` 10/10 (1 skip), เทสต์ electron ที่มีอยู่รวม 110 เทสต์ pass 109 / fail 0 / skip 1 exit 0
+  · เปิด Electron จริงแบบ headless **ทำไม่ได้ในเครื่องนี้**: `sovereign-frontend/node_modules/electron` ไม่มี `dist` และไม่มี `path.txt` (binary ยังไม่ถูกดาวน์โหลด) → เทสต์ skip พร้อมเหตุผล
+  ยืนยันซ้ำหลังเพิ่ม smoke: `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (6.5 นาที, log `.freebuff/logs/c1-verify4.log`)
   ปิดงาน: commit `14d7b76` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c1-verify3.log`, 6.8 นาที) · ยังไม่ merge/push
 
