@@ -1150,3 +1150,14 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   ยืนยันซ้ำหลังเพิ่ม smoke: `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (6.5 นาที, log `.freebuff/logs/c1-verify4.log`)
   ปิดงาน: commit `14d7b76` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c1-verify3.log`, 6.8 นาที) · ยังไม่ merge/push
 
+- 2026-12-11 — `C2-PAY-001`: ไลเซนส์ที่เซ็นเองเป็นทางหลัก + PromptPay QR + Stripe opt-in (เฟส C2 ของแผน)
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("ทำเฟส C2 ต่อ") · ต่อจาก branch `ai/security-audit-001` (`3308837`)
+  ขอบเขต: (1) `tools/order/sale-page-guard.mjs` กฎใหม่ — ลิงก์บัตร/Gumroad ทุกจุดต้องมี `data-optin` (ช่องทางหลัก = โอน/PromptPay) (2) `portfolio/buy.html` ให้โอน/PromptPay เป็นปุ่มหลัก · เพิ่ม `data-optin` ให้ลิงก์บัตร 8 ไฟล์ (10 จุด) (3) `tools/payments/promptpay-qr.mjs` + `.ts` สร้าง QR จาก `pricing.json` ด้วย `qrcode` ที่มีอยู่ (ไม่แตะ `package.json`) (4) เทสต์ใหม่ `tools/test/promptpay-qr.test.mjs` + `sovereign-os/core-api/tests/stripeOptIn.test.ts` (5) เอกสาร `docs/LICENSE-SELLING.md` §3.2 + `docs/modules/payments.md` §Stripe = opt-in
+  หลักฐาน:
+  · sale-page-guard: ก่อนแก้ = แดง exit 1 (10 จุดไม่มี marker) → หลังแก้ `10/10 จุดติด marker` exit 0 · `--self-test` 10 เคส ผ่าน (รวมเคส "ลิงก์บัตรไม่มี marker opt-in")
+  · promptpay-qr: ก่อนมีเครื่องมือ เทสต์ 0/6 exit 1 → 6/6 exit 0 · รันจริง `--tier home --target 0812345678` ได้ payload `54=1990`, `29` มี `A000000677010112` + `66812345678`, CRC `AFEE` (ตรงกับที่คำนวณในเทสต์อิสระ)
+  · stripeOptIn: 5/5 exit 0 · พิสูจน์ว่าแดงได้: เปลี่ยน default เป็น `'true'` → fail 1 exit 1 · คืนไฟล์แล้ว diff = 0
+  · ทำแทนแผนเล็กน้อย: ยอด QR บังคับมาจาก `pricing.json` ที่ตัวเครื่องมือ (`--tier`) แทนการไปเพิ่มด่านใน `pricing-check.mjs` — ได้ผลกันราคาเพี้ยนเหมือนกันและไม่มีโค้ดที่ไม่มีข้อมูลจริงรัน
+  · ยังไม่ทำ (รอเจ้าของ): **ไม่มีเลขพร้อมเพย์ (proxy)** ⇒ ไม่ commit QR จริง และไม่ใส่บล็อก QR ใน `portfolio/pay.html` (ไม่มีไฟล์ = กลายเป็นลิงก์เสีย) · ต้องใช้เบอร์ `0xxxxxxxxx` หรือเลขบัตร 13 หลัก (เลขบัญชี 4440626505 ใช้ไม่ได้)
+  ปิดงาน: commit `2274c6c` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-verify.log`, 7.5 นาที) · ยังไม่ merge/push
+  หมายเหตุ: ไม่แตะ `package.json` dependency (qrcode/tsx มีอยู่แล้วใน core-api) · ไม่มี route payments ใน repo นี้ (แยกไป private repo 5/11/69) · ไม่ merge/push
