@@ -1130,3 +1130,15 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐาน: `npm run verify` 6/6 ขั้น ผ่าน exit 0 (7.1 นาที, `.freebuff/logs/sec-audit-verify5.log`) · `npx tsc --noEmit` core-api exit 0 · `node tools/deps-gate.mjs` exit 0 (frontend 0/0, core-api 0/0) · เทสต์คุมพฤติกรรม 6 ไฟล์: `tools/test/{security-csp-headers,routes-mount-order,infra-hardening,electron-navigation-guard,deps-gate}.test.mjs` + `sovereign-os/core-api/tests/{terminalAllowlist,backupEncryption,cspReport}.test.ts`
   commit: `9454867` (branch `ai/security-audit-001`, ยังไม่ merge/push) — 23 ไฟล์
   ยังไม่ทำในรอบนี้ (แยกงาน): backup เข้ารหัสยังไม่ทดสอบ restore จริงกับ DB · `_document.tsx` nonce (ต้องขออนุญาตเจ้าของ) · แยก `dashboard.tsx` (798/800) · เฟส A6 (สิทธิ์ admin) · เฟส C ทั้งหมด
+- 2026-12-11 — `C1-SUPPLY-001`: offline install bundle + pin image digest + SBOM ที่สร้างซ้ำได้ (เฟส C1 ของแผน)
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("ทำเฟส C1 ให้จบในรอบเดียว") · ต่อจาก branch `ai/security-audit-001` (`dba1919`)
+  ขอบเขต: `tools/offline-bundle.mjs` (create/verify/install จาก `package-lock.json` + npm cache + `manifest.json` sha256), `tools/sbom.mjs` (CycloneDX จาก `--package-lock-only` + normalize ให้ซ้ำได้ + `--check`), pin image ทุกตัวใน `infra/docker-compose*.yml` และ base image ใน `Dockerfile.prod` (frontend + core-api) ด้วย `@sha256:`, เอกสาร `docs/OFFLINE-INSTALL.md`, CI `deps-audit.yml` เพิ่มขั้น SBOM check, เทสต์ใหม่ `tools/test/offline-bundle.test.mjs` + `tools/test/sbom.test.mjs` และขยาย `infra-hardening.test.mjs` (บังคับ digest)
+  หลักฐาน: เทสต์แดง exit 1 ก่อนมีสคริปต์ (`ERR_MODULE_NOT_FOUND`) → เขียว 10/10 exit 0 · `node tools/offline-bundle.mjs create` exit 0 (cache 1,235 ไฟล์ / 157.8 MB) · `verify` exit 0 · **ติดตั้ง offline จริงในโฟลเดอร์สะอาด** ด้วย `--offline --registry http://127.0.0.1:9/`: core-api 304 แพ็ก exit 0 (node_modules 125 MB), sovereign-frontend 396 แพ็ก exit 0 (547 MB) · SBOM สร้าง 2 รอบได้ sha256 เดิม (core `ac8c31dd…`, frontend `a4d0a7a3…`) และ `--check` exit 0 · `infra-hardening` 5/5 exit 0
+  ปรับเพิ่มระหว่างทำ: แยก guard/readDir scope/Docker helper/update helper ของ `sovereign-frontend/electron/main.js`
+  ไปไว้ `electron/shell-helpers.cjs` (main.js 895 → 779 บรรทัด) เพราะ arch-gate `file-budget` ห้ามไฟล์ที่แก้เกิน 800 บรรทัด
+  — ย้ายแบบกลไก ไม่เปลี่ยนพฤติกรรม (`node --check` ผ่านทั้งสองไฟล์, เทสต์ `electron-navigation-guard` 4/4)
+  ปรับตามผล verify: ย้ายรายการยกเว้น `spawn(exe,…)` ใน `tools/test/windows-hide-guard.test.mjs` จาก `electron/main.js`
+  ไป `electron/shell-helpers.cjs` ตามไฟล์จริง (เทสต์ฟ้อง “รายการยกเว้นค้าง”) — `windows-hide-guard` 29/29
+  หมายเหตุ: ไม่แตะ dependency ใน `package.json` · ข้อจำกัดถุง: ติดตั้งด้วย `--ignore-scripts` (ต้องรัน `npx prisma generate` ต่อ, electron binary ไม่อยู่ในถุง) · ไม่ได้ทำ A6/nonce
+  ปิดงาน: commit `14d7b76` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c1-verify3.log`, 6.8 นาที) · ยังไม่ merge/push
+
