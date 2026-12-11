@@ -1146,6 +1146,7 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · `main.js` โหลดได้ในบริบทจำลองที่ไม่มี GUI (`electron` ถูก stub, `whenReady` ไม่ resolve) ไม่ throw, เรียก helper ครบ 4 ตัว ตัวละครั้งด้วย dependency ที่ถูกต้อง, IPC ยังลงทะเบียนครบ
   · red-first ของเทสต์นี้: ลบ `createDockerHelpers` ออกจาก `main.js` ชั่วคราว → `fail 1` exit 1 · คืนไฟล์ → `electron-shell-smoke` 10/10 (1 skip), เทสต์ electron ที่มีอยู่รวม 110 เทสต์ pass 109 / fail 0 / skip 1 exit 0
   · เปิด Electron จริงแบบ headless **ทำไม่ได้ในเครื่องนี้**: `sovereign-frontend/node_modules/electron` ไม่มี `dist` และไม่มี `path.txt` (binary ยังไม่ถูกดาวน์โหลด) → เทสต์ skip พร้อมเหตุผล
+  commit สุดท้ายของ C1: `63dc470` (smoke Electron) · branch `ai/security-audit-001` มี 5 commit: `9454867` → `dba1919` → `14d7b76` → `f04018f` → `63dc470`
   ยืนยันซ้ำหลังเพิ่ม smoke: `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (6.5 นาที, log `.freebuff/logs/c1-verify4.log`)
   ปิดงาน: commit `14d7b76` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c1-verify3.log`, 6.8 นาที) · ยังไม่ merge/push
 
