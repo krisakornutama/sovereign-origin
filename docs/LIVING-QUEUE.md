@@ -1170,3 +1170,11 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · ยังไม่มี QR จริง: รอเลขพร้อมเพย์ (proxy) จากเจ้าของตามเดิม · ยังไม่ merge/push
   ปิดงาน: commit `2274c6c` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-verify.log`, 7.5 นาที) · ยังไม่ merge/push
   หมายเหตุ: ไม่แตะ `package.json` dependency (qrcode/tsx มีอยู่แล้วใน core-api) · ไม่มี route payments ใน repo นี้ (แยกไป private repo 5/11/69) · ไม่ merge/push
+
+  อัปเดต QR จริง (เจ้าของให้เบอร์พร้อมเพย์แล้ว 12/12/69):
+  · สร้าง QR พร้อมเพย์ 3 ไฟล์จากราคาใน `pricing.json` — `portfolio/qr/home.svg` ฿1,990 · `business.svg` ฿6,990 · `pro.svg` ฿20,990 (คู่กับ `.json` sidecar ที่มี tier/ยอด/target/payload ให้ `pricing:check` ตรวจ)
+  · คำสั่งที่ใช้: `node tools/payments/promptpay-qr.mjs --tier <id> --target <เบอร์> --out portfolio/qr/<id>.svg` (target = เบอร์มือถือที่เจ้าของให้; ไม่ได้ใช้เลขบัตรประชาชน และไม่พิมพ์เลขลงในคิว/โค้ด)
+  · `npm run pricing:check` ผ่าน — ด่าน QR อ่าน tag 54 ของทั้ง 3 ไฟล์ ตรง `pricing.json` (1990/6990/20990) ⇒ ไม่ใช่ข้อความ "ยังไม่มี QR" แล้ว
+  · `portfolio/pay.html`: เพิ่มการ์ดพร้อมเพย์ Home ฿1,990 (ภาพ `qr/home.svg` + ลิงก์ไปหน้าคำสั่งซื้อ + เตือนตรวจเลขบัญชี) — QR เป็นภาพนิ่งที่ commit ไว้ ไม่มี JS สร้างตอนโหลด
+  · ยังไม่ใส่ QR ใน `order.html`: หน้านั้นติดโค้ด EARLY20 เป็นค่าเริ่มต้น ⇒ ยอดที่โชว์ ฿1,590 ไม่เท่ายอดใน QR (฿1,990) การใส่ QR ตรงนั้นตอนนี้ = ลูกค้าสแกนแล้วโอนยอดผิด
+  · ข้อที่เจ้าของต้องตัดสิน: `pricing.promo.expires` = 5 ธ.ค. 2026 แต่ `order.html` ยังลด 20% เป็นค่าเริ่มต้น (วันนี้ 11 ธ.ค. 2026) — ถ้าจะปิดโปร ต้องแก้หน้า order.html + pricing.json พร้อมกัน (ยังไม่แก้ในรอบนี้)
