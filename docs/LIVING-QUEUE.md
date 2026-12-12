@@ -1310,3 +1310,11 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · ผลหลังลบ (นับสด): total=440,319 distinct=440,319 **dupGroups=0** · ลบรวม 422,377 = excess วัดสดเป๊ะ (390,216 ในรอบ resume + 32,161 chunk แรกที่ commit ไปก่อน timeout ของรอบแรก) · users=7 asset_prices=2,541 livestock=2 ไม่เปลี่ยน · ANALYZE สำเร็จ ไม่ทำ VACUUM FULL
   · Verify: `npm run verify` **6/6 exit 0** (3.1 นาที, log `.freebuff/logs/dedup-push-verify.log`) · health :3001=200 web :3000=200 หลังลบ (เซ็นเซอร์ ingest ต่อได้ปกติ ยอดโตจาก distinct ตอนลบ)
   ปิดงาน: pending commit บน branch `ai/security-audit-001` · ข้อ Defender: เจ้าของรัน `tools/security/repair-defender.cmd` แบบ administrator เอง (agent กด UAC แทนไม่ได้) แล้ว agent อ่าน log + host-audit ต่อในรอบหน้า · ข้อ push/merge: ดำเนินการในรอบนี้ต่อจาก commit นี้ — เติมเลข PR/CI ใน entry ถัดไป
+
+- 2026-12-12 — `NEXT1-004`: Push + เปิด PR #220 แล้ว แต่ CI แดง 2 ตัว — ยังไม่ merge (หยุดตามเงื่อนไขแผน)
+  ที่มา: แผน Build ข้อ 5 ที่เจ้าของอนุมัติ (push → PR → CI เขียวจึง merge)
+  หลักฐาน:
+  · Push branch `ai/security-audit-001` ไป GitHub แล้ว เปิด PR #220 ไป main · CI รอบแรก: audit แดง (copy gate ตกตัวท้ายคำ 2 จุดใน LIVING-QUEUE บรรทัดเดิมของ SEC-AUDIT-001) + boundary แดง (CE import โมดูล Pro business-tax ใน routes.ts) ที่เหลือเขียวเกือบหมด (arch/deps/smoke/settings-e2e/test-db/test-integration/ubuntu test)
+  · แก้ copy แล้ว push `9ffe1f2` → audit เขียว (run 48936150595) · เหลือ boundary แดงตามเดิม + windows test ยัง pending
+  · boundary ไม่ได้เกิดจากงานชุดนี้: import `business-tax.routes` มีอยู่บน origin/main แล้ว (TAXREPO-001, comment "ภาษีธุรกิจในโปรเจ็กต์หลัก") — ด่านนี้จะแดงกับโค้ด main ปัจจุบันเอง การแก้ต้องย้าย route ออกจาก business หรือถอนออกจากทะเบียน Pro ซึ่งเป็นการตัดสินใจเชิงสถาปัตยกรรม ไม่ทำในรอบ push นี้โดยไม่ถามเจ้าของ
+  ปิดงาน: ยังไม่ merge · PR #220 เปิดอยู่บน GitHub · รอเจ้าของตัดสินเรื่อง boundary (และผล windows test) แล้วจึง merge ได้
