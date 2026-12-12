@@ -17,8 +17,11 @@ import './setup-env';
 //     โชว์เฉพาะ SUPERADMIN และเส้นเขียน kill/reboot/admin-password ล็อกอยู่แล้ว
 // ดังนั้นเส้นอ่านทั้งแปดเส้นใต้หน้านี้ต้องใช้ด่านเดียวกัน ไม่ใช่ READ_ROLES:
 //   processes, services, wan, wan/check, wan/devices, wan/speedtest, wan/sim
-// เส้นที่เปิดอยู่โดยตั้งใจและไม่แตะในรอบนี้: /health และ /client-health
-// (สรุปสุขภาพเครื่องทั่วไปและ error จากเบราว์เซอร์ลูกค้า — ไม่ใช่ข้อมูลโฮสต์)
+// NEXT1-013 ปิดเพิ่มสองเส้นที่เหลือ /health และ /client-health เป็น SUPERADMIN
+// เท่านั้นเช่นกัน — ผู้เรียกหน้าเว็บจริงมีเฉพาะหน้า /system (การ์ด stat 4 ค่า
+// และ ClientHealthPanel) จึงไม่ทำ widget หน้า dashboard หายตามที่กังวลใน
+// NEXT1-012 เนื้อหา client-health เป็นข้อความ error จากเบราว์เซอร์ผู้ใช้อื่น
+// ไม่ใช่ข้อมูลส่วนตัว (ไม่คืน UA ดิบ/IP/ผู้ใช้) แต่เป็นข้อมูลดูแลระบบของโฮสต์
 //
 // วิธีนับการเรียก service: route import ฟังก์ชันโมดูลแบบ named binding
 // (proxy ซึ่ง mock.method มองไม่เห็น) จึงนับที่ชั้นล่างแทน — เส้น services
@@ -116,17 +119,24 @@ test('SUPERADMIN อ่าน processes/services/wan/wan-sim ได้เหม�
   }
 });
 
-test('เส้นที่เปิดอยู่โดยตั้งใจยังอ่านได้ตามเดิม: OPERATOR อ่าน /health และ /client-health ได้ (200)', async () => {
+test('SUPERADMIN-only: OPERATOR อ่าน /health และ /client-health ไม่ได้ (403) — NEXT1-013', async () => {
   const health = await call('/api/system/health', 'GET', 'OPERATOR');
-  assert.equal(health.status, 200);
+  assert.equal(health.status, 403);
   const clientHealth = await call('/api/system/client-health', 'GET', 'OPERATOR');
+  assert.equal(clientHealth.status, 403);
+});
+
+test('SUPERADMIN อ่าน /health และ /client-health ได้เหมือนเดิม (200) — NEXT1-013', async () => {
+  const health = await call('/api/system/health', 'GET', 'SUPERADMIN');
+  assert.equal(health.status, 200);
+  const clientHealth = await call('/api/system/client-health', 'GET', 'SUPERADMIN');
   assert.equal(clientHealth.status, 200);
 });
 
 test('บทบาทที่อ่านไม่ได้ (KID) โดน 403 ทั้งเส้นอ่านของหน้า /system', async () => {
   probeCalls = 0;
   metricCalls = 0;
-  for (const [method, path] of SUPERADMIN_ROUTES) {
+  for (const [method, path] of [...SUPERADMIN_ROUTES, ['GET', '/api/system/health'], ['GET', '/api/system/client-health']] as const) {
     const res = await call(path, method, 'KID');
     assert.equal(res.status, 403, `${method} ${path}`);
   }
