@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:87004c60-7f90-4102-a145-d30c640d8d99",
+  "serialNumber": "urn:uuid:292fa6f7-a6ef-41d6-ae39-31fe3d5e825c",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -52,12 +52,12 @@
       ]
     },
     {
-      "bom-ref": "@bcoe/v8-coverage@0.2.3",
+      "bom-ref": "@bcoe/v8-coverage@1.0.2",
       "type": "library",
       "name": "@bcoe/v8-coverage",
-      "version": "0.2.3",
+      "version": "1.0.2",
       "scope": "optional",
-      "purl": "pkg:npm/%40bcoe/v8-coverage@0.2.3",
+      "purl": "pkg:npm/%40bcoe/v8-coverage@1.0.2",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -67,13 +67,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz"
+          "url": "https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-1.0.2.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "d21610f120780dbe73bd90786b174c1c6c046908e467316342237d2d562f2050769d25075bdb58a715ab88fad60c0488c626976b1f3744470bc6e49d9c63d9b7"
+          "content": "eb300193f10203f418482435346895c306d07ab50267e4d06e9eb843702099f36fbab1c7d23f13b576b5a9b4a15c0eaaaa4a408f85795bca4fea62ded6670ca8"
         }
       ],
       "licenses": [
@@ -943,12 +943,12 @@
       ]
     },
     {
-      "bom-ref": "@isaacs/cliui@9.0.0",
+      "bom-ref": "@isaacs/nonrecursive-glob-match@1.1.0",
       "type": "library",
-      "name": "@isaacs/cliui",
-      "version": "9.0.0",
+      "name": "@isaacs/nonrecursive-glob-match",
+      "version": "1.1.0",
       "scope": "optional",
-      "purl": "pkg:npm/%40isaacs/cliui@9.0.0",
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -958,13 +958,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@isaacs/cliui/-/cliui-9.0.0.tgz"
+          "url": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "0289099b8b6e0478a5953f85a4cb7143ad27f0e6f25c16adabb8c3dbf240f5dc5b0c3a242909bc28c86de626c6ccb554f4824320a2b84cf2a0307118327de532"
+          "content": "18f9bf0dbbe4e512e68519f15c86bb9d3a4ad31b65e04d308f432c96cb8d889d45211394fb6fbd960502fdd805ec4cb84025a17c4b20c6294c44c09d1cf7c37f"
         }
       ],
       "licenses": [
@@ -2242,6 +2242,39 @@
       ]
     },
     {
+      "bom-ref": "ansi-regex@6.6.0",
+      "type": "library",
+      "name": "ansi-regex",
+      "version": "6.6.0",
+      "scope": "optional",
+      "purl": "pkg:npm/ansi-regex@6.6.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-6.6.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5d9e5aa5bceb7826d748ac0f8c9b2dbbc474cce8b6e3bc375d8c16c6dc015e0a59ac2c9cd4a6bba7dff163403dfdd88c7b09876c42b3f8522b6966845a394de6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
       "bom-ref": "ansi-styles@4.3.0",
       "type": "library",
       "name": "ansi-styles",
@@ -2259,6 +2292,39 @@
         {
           "alg": "SHA-512",
           "content": "cdb07dac22404f5adb8e25436f686a2851cd60bc60b64f0d511c59dc86700f717a36dc5b5d94029e74a2d4b931f880e885d3e5169db6db05402c885e64941212"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "ansi-styles@6.2.3",
+      "type": "library",
+      "name": "ansi-styles",
+      "version": "6.2.3",
+      "scope": "optional",
+      "purl": "pkg:npm/ansi-styles@6.2.3",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-6.2.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e038fa336f0907ea001fc9059132d4a3e6b68f038592ea9bdf2b9c53408035c45151bc52d1c3f49d96021a371cdc1357c1122c5159831a0cdac267bbcef247be"
         }
       ],
       "licenses": [
@@ -2399,39 +2465,6 @@
         {
           "alg": "SHA-512",
           "content": "e9e23943f638bbf526f5d0e5b11a2ae69636af19d44eff8be0fa4b8ad9db93f8b88dbdccc4b6790ac379221dc8cac6de4582b8a51f8feea7ccb0e425f5fc3015"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "balanced-match@1.0.2",
-      "type": "library",
-      "name": "balanced-match",
-      "version": "1.0.2",
-      "scope": "optional",
-      "purl": "pkg:npm/balanced-match@1.0.2",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/balanced-match/-/balanced-match-1.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "de849e50ed13315ebb84dd4099b5ec2b8c9aa94eed8e21e56f144364ea47d0a5bdf82797e1b440697d009f1b74b71d8cae94695b041a3f02252121098585393f"
         }
       ],
       "licenses": [
@@ -2605,39 +2638,6 @@
         {
           "alg": "SHA-512",
           "content": "148488431579bbdd58f60bee16adeafed03fa93a8b267dc0851704bf2a33ca1253879381145b6ff36ec074753b45bc9cb78afe05ad7ff7da056b5637cae16c77"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "brace-expansion@1.1.21",
-      "type": "library",
-      "name": "brace-expansion",
-      "version": "1.1.21",
-      "scope": "optional",
-      "purl": "pkg:npm/brace-expansion@1.1.21",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-1.1.21.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "f73780f8a2d934dce0945d933ca450103cb1e986f2edd68092ecbc3223f3a573ec6035a2fc344cf239b0503c689108d8a81a6fe4380f8b00f88786594b2d548f"
         }
       ],
       "licenses": [
@@ -2843,12 +2843,12 @@
       ]
     },
     {
-      "bom-ref": "c8@9.1.0",
+      "bom-ref": "c8@12.0.0",
       "type": "library",
       "name": "c8",
-      "version": "9.1.0",
+      "version": "12.0.0",
       "scope": "optional",
-      "purl": "pkg:npm/c8@9.1.0",
+      "purl": "pkg:npm/c8@12.0.0",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -2858,13 +2858,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/c8/-/c8-9.1.0.tgz"
+          "url": "https://registry.npmjs.org/c8/-/c8-12.0.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "98159c4f98aa362af5cc893348fc88dcd091f44642548dd6503f8054ed7b31559348537252e79713cdaa4de6a6a4db53afe8a537fe546b78f6e0b81b08a8c356"
+          "content": "e33a49beb7759ca5aeb679ca0b6a5790599bea233597e7df37ffe8d42ce54cdc16ec648eb3d6b5c6b2ea902e3c9d4f281248e63d92cf8b032c21a3afa05e0faa"
         }
       ],
       "licenses": [
@@ -2988,12 +2988,12 @@
       ]
     },
     {
-      "bom-ref": "cliui@8.0.1",
+      "bom-ref": "cliui@9.0.1",
       "type": "library",
       "name": "cliui",
-      "version": "8.0.1",
+      "version": "9.0.1",
       "scope": "optional",
-      "purl": "pkg:npm/cliui@8.0.1",
+      "purl": "pkg:npm/cliui@9.0.1",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -3003,13 +3003,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/cliui/-/cliui-8.0.1.tgz"
+          "url": "https://registry.npmjs.org/cliui/-/cliui-9.0.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "05278d9f2bacef90b8fff350f6042dd7f72c4d7ca8ffc49bf9a7cb024cc0a6d16e32ca1df4716890636e759a62fe8415ef786754afac47ee4f55131df83afb61"
+          "content": "93b9dd80a870a10bde04bfbfd6da86258373d3dec8ed63afc1b9a6536011e7e99a82d6e33d64134b50b9bf31a4042f189bc5164737ca533514a852f2a58e10fb"
         }
       ],
       "licenses": [
@@ -3122,39 +3122,6 @@
         {
           "alg": "SHA-512",
           "content": "e0f20ca0f9e2868f8ba979a94b977736e1989dc1ba5d6964052546896c9c2f6d9d778d8e61d5068a5d825aece495a268371cb1512a4ee0c288054f78be258d03"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "concat-map@0.0.1",
-      "type": "library",
-      "name": "concat-map",
-      "version": "0.0.1",
-      "scope": "optional",
-      "purl": "pkg:npm/concat-map@0.0.1",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/concat-map/-/concat-map-0.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "fd2aefe1db30c903417e8846a73f68e986f71b3dd2ad40ea047e6b4ee84647b6a1b656d82a7571c366c214c4658da03b1171da5d9f30b07768745bdb9212a6aa"
         }
       ],
       "licenses": [
@@ -3367,12 +3334,12 @@
       ]
     },
     {
-      "bom-ref": "cross-spawn@7.0.6",
+      "bom-ref": "cross-spawn@8.0.0",
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "8.0.0",
       "scope": "optional",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "purl": "pkg:npm/cross-spawn@8.0.0",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -3382,13 +3349,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz"
+          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-8.0.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+          "content": "dbf2a41330533ea6fdabdf9c4b8de16c09a401e0fd58348d0305dbc09cf86d16e7b499cca456a6cc20837e1ce0188a7c1e767c7644a684fa5c1c65931a5a9dde"
         }
       ],
       "licenses": [
@@ -3697,6 +3664,39 @@
         {
           "alg": "SHA-512",
           "content": "58cc26f4b851528f9651a44dfaf46e113a86f3d22066985548d91d16079beac4bf1383ab0c837bb78f0201ec121d773a0bc95e7c3f0a29faf9bd8eb56eb425a3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "emoji-regex@10.6.0",
+      "type": "library",
+      "name": "emoji-regex",
+      "version": "10.6.0",
+      "scope": "optional",
+      "purl": "pkg:npm/emoji-regex@10.6.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-10.6.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b68508f38612e589b15b6d7d7ab9e2583d022153a8e3ac46282a2578d41180ecc3a2b8018b5bf80fbd7f385ce00fd18ed9418a22fd42dd2a7c0c09f4fa3e70ec"
         }
       ],
       "licenses": [
@@ -4512,6 +4512,39 @@
       ]
     },
     {
+      "bom-ref": "get-east-asian-width@1.7.0",
+      "type": "library",
+      "name": "get-east-asian-width",
+      "version": "1.7.0",
+      "scope": "optional",
+      "purl": "pkg:npm/get-east-asian-width@1.7.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/get-east-asian-width/-/get-east-asian-width-1.7.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5e31f50040b17f48222f6575694f2f2b2451da9a5151be5cd04bd3ef3b894e8910ef86cda39db33ad821a9d588aab8540fbf5fa37c7459f29974eab117a2c6d5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
       "bom-ref": "get-intrinsic@1.3.0",
       "type": "library",
       "name": "get-intrinsic",
@@ -4568,12 +4601,12 @@
       ]
     },
     {
-      "bom-ref": "glob@11.1.0",
+      "bom-ref": "glob@15.0.3",
       "type": "library",
       "name": "glob",
-      "version": "11.1.0",
+      "version": "15.0.3",
       "scope": "optional",
-      "purl": "pkg:npm/glob@11.1.0",
+      "purl": "pkg:npm/glob@15.0.3",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -4583,13 +4616,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/glob/-/glob-11.1.0.tgz"
+          "url": "https://registry.npmjs.org/glob/-/glob-15.0.3.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "bee37029268a8aa9bb8344c7501bb6c7b7244acdd724b5c4fb6b2c2fbfcc7d318f2cb72b250ff852ad428cf4ed3b9702222471aaf37a4f0cb5a8ec212f45e373"
+          "content": "8d2d1414ba77cbfefe9a682d0a6884c7f31531764590366b5d704e2b0443d76743ac5087e8b02ed26d4fc7e8ab24dd993244ba183a65f9258d35bba316271a8e"
         }
       ],
       "licenses": [
@@ -5115,39 +5148,6 @@
       ]
     },
     {
-      "bom-ref": "isexe@2.0.0",
-      "type": "library",
-      "name": "isexe",
-      "version": "2.0.0",
-      "scope": "optional",
-      "purl": "pkg:npm/isexe@2.0.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "447c4c2e9f659ca1c61d19e0f5016144231b600715a67ebdb2648672addfdfac638155564e18f8aaa2db4cb96aed2b23f01f9f210d44b8210623694ab3241e23"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "istanbul-lib-coverage@3.2.2",
       "type": "library",
       "name": "istanbul-lib-coverage",
@@ -5242,39 +5242,6 @@
         {
           "license": {
             "id": "BSD-3-Clause"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "jackspeak@4.2.3",
-      "type": "library",
-      "name": "jackspeak",
-      "version": "4.2.3",
-      "scope": "optional",
-      "purl": "pkg:npm/jackspeak@4.2.3",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/jackspeak/-/jackspeak-4.2.3.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "ca4915470ad8bc59b59dbd8025f28a60faf47a617a2225c3614685c78667f59b881fb32bcc4677b03e5196a197351a47b6f5072723a70841713a5343b46a3bc2"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "BlueOak-1.0.0"
           }
         }
       ]
@@ -5733,39 +5700,6 @@
       ]
     },
     {
-      "bom-ref": "lru-cache@11.6.0",
-      "type": "library",
-      "name": "lru-cache",
-      "version": "11.6.0",
-      "scope": "optional",
-      "purl": "pkg:npm/lru-cache@11.6.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "624cc197b99fea52674321bbde1420fdc3f849c3d59dede0948e4c5a50517476b0a6e82894d1d2404ea1410f7c26148b95d88ca42d090b7f0352066c2aa5eb0d"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "BlueOak-1.0.0"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "make-dir@4.0.0",
       "type": "library",
       "name": "make-dir",
@@ -5995,12 +5929,12 @@
       ]
     },
     {
-      "bom-ref": "minimatch@10.2.6",
+      "bom-ref": "minimatch@11.0.12",
       "type": "library",
       "name": "minimatch",
-      "version": "10.2.6",
+      "version": "11.0.12",
       "scope": "optional",
-      "purl": "pkg:npm/minimatch@10.2.6",
+      "purl": "pkg:npm/minimatch@11.0.12",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -6010,52 +5944,19 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz"
+          "url": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.12.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "be92d012cf952c2af59d4d015d2d3b99a628170943007d209e042ebadb71230bad0c510c1ead9b957fbcbe98310dd2b72753f08c22627a9efb3a2b536782e5d4"
+          "content": "746ca8836f2f8669c0157668bd86758361d16685815e255290d4adb411a43d4ff5bb7dc937b657fe263ec6c5dbac371392415f786f642eb27cf48b8766fa3146"
         }
       ],
       "licenses": [
         {
           "license": {
             "id": "BlueOak-1.0.0"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "minimatch@3.1.5",
-      "type": "library",
-      "name": "minimatch",
-      "version": "3.1.5",
-      "scope": "optional",
-      "purl": "pkg:npm/minimatch@3.1.5",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/minimatch/-/minimatch-3.1.5.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "5608d652c9e74fa9fe35493a799abbef37857695b62d60f33facc51ab09b1d789836e9790f3aa4d871d0e6e147d83356e576e9f3e8d5cda78db7de2cb04125e3"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
           }
         }
       ]
@@ -6084,39 +5985,6 @@
         {
           "license": {
             "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "minipass@7.1.3",
-      "type": "library",
-      "name": "minipass",
-      "version": "7.1.3",
-      "scope": "optional",
-      "purl": "pkg:npm/minipass@7.1.3",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "b44047a839c8a0cff5ad7304d738246bd83a43695ca029311cbb9cece0c9e41c5b3f977873667970682d5c092ee7ddb4d02c7b762b874ce61f4810fc9fa9a6f0"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "BlueOak-1.0.0"
           }
         }
       ]
@@ -6608,39 +6476,6 @@
       ]
     },
     {
-      "bom-ref": "package-json-from-dist@1.0.1",
-      "type": "library",
-      "name": "package-json-from-dist",
-      "version": "1.0.1",
-      "scope": "optional",
-      "purl": "pkg:npm/package-json-from-dist@1.0.1",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/package-json-from-dist/-/package-json-from-dist-1.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "5046484b7fdbcb8382f2f2f73f67535d1113a5e6cb236362239bc8ae3683ff952dae4157fed35bc234d2440182ffeec2028da921c05a4605a670104772c68223"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "BlueOak-1.0.0"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "parseurl@1.3.3",
       "type": "library",
       "name": "parseurl",
@@ -6697,12 +6532,12 @@
       ]
     },
     {
-      "bom-ref": "path-key@3.1.1",
+      "bom-ref": "path-key@4.0.0",
       "type": "library",
       "name": "path-key",
-      "version": "3.1.1",
+      "version": "4.0.0",
       "scope": "optional",
-      "purl": "pkg:npm/path-key@3.1.1",
+      "purl": "pkg:npm/path-key@4.0.0",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -6712,13 +6547,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz"
+          "url": "https://registry.npmjs.org/path-key/-/path-key-4.0.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a2399e374a9dfb2d23b3312da18e3caf43deab97703049089423aee90e5fe3595f92cc17b8ab58ae18284e92e7c887079b6e1486ac7ee53aa6d889d2c0b844e9"
+          "content": "85a444ca9abbc6433b12b7e0232034cfe063e0018a94c49d9501368ef268ea1b960f511d90a615f86fd3e27ab4604176be04d3f24a8c14aa35b879fde74af849"
         }
       ],
       "licenses": [
@@ -6730,12 +6565,12 @@
       ]
     },
     {
-      "bom-ref": "path-scurry@2.0.2",
+      "bom-ref": "path-scurry@4.1.1",
       "type": "library",
       "name": "path-scurry",
-      "version": "2.0.2",
+      "version": "4.1.1",
       "scope": "optional",
-      "purl": "pkg:npm/path-scurry@2.0.2",
+      "purl": "pkg:npm/path-scurry@4.1.1",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -6745,13 +6580,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-2.0.2.tgz"
+          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-4.1.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "dcefe2555b0900fb0e9e9c1621e0fe77acffecf9aa029c9078f52d0a77636ad8fff48e4bca51efb79aa5b856814f7239877af57a37d1d39e9cf850aff8d9cd5e"
+          "content": "3943726a9a3a5525aa5e7b79cf8fa385c77afdff3060f5ecc523cf9195c223a7cd1e3fb6010938c267352b30cc55329d48c3458d46d339019a9b758d30843e2d"
         }
       ],
       "licenses": [
@@ -8535,6 +8370,72 @@
       ]
     },
     {
+      "bom-ref": "string-width@7.2.0",
+      "type": "library",
+      "name": "string-width",
+      "version": "7.2.0",
+      "scope": "optional",
+      "purl": "pkg:npm/string-width@7.2.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/string-width/-/string-width-7.2.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b6c693224296f5be0df80123f92540f96849cd5effccc85c4aeefc98b2964a4edc5cc3921ec04a15652cd1f5b0abc4322b73202414115fa19b8b89186ddbc691"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "string-width@8.3.0",
+      "type": "library",
+      "name": "string-width",
+      "version": "8.3.0",
+      "scope": "optional",
+      "purl": "pkg:npm/string-width@8.3.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/string-width/-/string-width-8.3.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "65b9993342428a140df757569f1a22a53d8a384c87a84c9f4575328ee4615bc6ffc67a8f0e8ab88161150294d56bd75bdb037c9a6a229201416e387bd7e70679"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
       "bom-ref": "strip-ansi@6.0.1",
       "type": "library",
       "name": "strip-ansi",
@@ -8552,6 +8453,39 @@
         {
           "alg": "SHA-512",
           "content": "637f153d21dcaa416b0a916743dbee4979aabaebf9a1738aa46793e9a1abaf7a3719cf409556ba2417d448e0a76f1186645fbfd28a08ecaacfb944b3b54754e4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "strip-ansi@7.2.0",
+      "type": "library",
+      "name": "strip-ansi",
+      "version": "7.2.0",
+      "scope": "optional",
+      "purl": "pkg:npm/strip-ansi@7.2.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-7.2.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c833cc363a785b27d80641e78c844b7dc6b58ba28cc860adb1582829eff3d7eeafba481a10d76018166df9998a3dce206afbc46793a01df1ddadace180dc86ef"
         }
       ],
       "licenses": [
@@ -8596,12 +8530,12 @@
       ]
     },
     {
-      "bom-ref": "test-exclude@6.0.0",
+      "bom-ref": "test-exclude@8.0.0",
       "type": "library",
       "name": "test-exclude",
-      "version": "6.0.0",
+      "version": "8.0.0",
       "scope": "optional",
-      "purl": "pkg:npm/test-exclude@6.0.0",
+      "purl": "pkg:npm/test-exclude@8.0.0",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -8611,13 +8545,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/test-exclude/-/test-exclude-6.0.0.tgz"
+          "url": "https://registry.npmjs.org/test-exclude/-/test-exclude-8.0.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "7001963c8c8e1d4eb396683cf23c26ed54725e730dee257af0e1806d80e4fcc87fc42fe9cd53e542d63a9e0a081ffe7fb5c8ae8467ef11253c1ab1eb7310f9eb"
+          "content": "64e7dfb0dad762082f535983187939e08f7aaf6e8ff12c8c8cee6c94c29273bf885a6b41fcc40a9c40b67cfe758a6077fe94fa60ae5c4f913c7fe0ddf4a77239"
         }
       ],
       "licenses": [
@@ -9036,39 +8970,6 @@
       ]
     },
     {
-      "bom-ref": "which@2.0.2",
-      "type": "library",
-      "name": "which",
-      "version": "2.0.2",
-      "scope": "optional",
-      "purl": "pkg:npm/which@2.0.2",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/which/-/which-2.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "04b2374e5d535b73ef97bd25df2ab763ae22f9ac29c17aac181616924a8cb676d782b303fb28fbae15b492e103c7325a6171a3116e6881aa4a34c10a34c8e26c"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "which-module@2.0.1",
       "type": "library",
       "name": "which-module",
@@ -9237,12 +9138,12 @@
       ]
     },
     {
-      "bom-ref": "wrap-ansi@7.0.0",
+      "bom-ref": "wrap-ansi@9.0.2",
       "type": "library",
       "name": "wrap-ansi",
-      "version": "7.0.0",
+      "version": "9.0.2",
       "scope": "optional",
-      "purl": "pkg:npm/wrap-ansi@7.0.0",
+      "purl": "pkg:npm/wrap-ansi@9.0.2",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -9252,13 +9153,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz"
+          "url": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-9.0.2.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "6151888f691a98b493c70e8db198e80717d2c2c9f4c9c75eb26738a7e436d5ce733ee675a65f8d7f155dc4fb5d1ef98d54e43a5d2606e0052dcadfc58bb0f5e9"
+          "content": "e3602d9a0aa357e5f556974e7f24c6398462d3fceca0baad5d07244e6a937b26d3f810c86ccfc6bb1a3bc77a44dafb69af5a24eb146a33d3a905ef89ca8ab2c3"
         }
       ],
       "licenses": [
@@ -9415,12 +9316,12 @@
       ]
     },
     {
-      "bom-ref": "yargs@17.7.3",
+      "bom-ref": "yargs@18.2.1",
       "type": "library",
       "name": "yargs",
-      "version": "17.7.3",
+      "version": "18.2.1",
       "scope": "optional",
-      "purl": "pkg:npm/yargs@17.7.3",
+      "purl": "pkg:npm/yargs@18.2.1",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -9430,13 +9331,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/yargs/-/yargs-17.7.3.tgz"
+          "url": "https://registry.npmjs.org/yargs/-/yargs-18.2.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "199b63c66fc9ff84d2c6e2f714d6230a62e4b414e7230feb56629223229e6006699890768a0f556ae082e71b1af3618d29528302aa4e9f7295ccdb74ce6ad4d2"
+          "content": "d23916d46e2d2a81814bcdca5f6f62bfcca39e77d68b69a997f9655114af5fe95dcf3a3071bef27e118d5ada089f299c623452aa1d67fd97dcb8966873f7d97d"
         }
       ],
       "licenses": [
@@ -9509,6 +9410,39 @@
       ]
     },
     {
+      "bom-ref": "yargs-parser@22.0.0",
+      "type": "library",
+      "name": "yargs-parser",
+      "version": "22.0.0",
+      "scope": "optional",
+      "purl": "pkg:npm/yargs-parser@22.0.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-22.0.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "af0bbf0a535d48ca644ab51bf9de8146c4a42d4ab57e67ec63a4cea58cd3c2fc24835fcd446f39281cb792afbe03c2ca4305fa96cbbe69669dfb6921bee5ebab"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
       "bom-ref": "yocto-queue@0.1.0",
       "type": "library",
       "name": "yocto-queue",
@@ -9548,7 +9482,7 @@
       "dependsOn": []
     },
     {
-      "ref": "@bcoe/v8-coverage@0.2.3",
+      "ref": "@bcoe/v8-coverage@1.0.2",
       "dependsOn": []
     },
     {
@@ -9656,7 +9590,7 @@
       "dependsOn": []
     },
     {
-      "ref": "@isaacs/cliui@9.0.0",
+      "ref": "@isaacs/nonrecursive-glob-match@1.1.0",
       "dependsOn": []
     },
     {
@@ -9896,10 +9830,18 @@
       "dependsOn": []
     },
     {
+      "ref": "ansi-regex@6.6.0",
+      "dependsOn": []
+    },
+    {
       "ref": "ansi-styles@4.3.0",
       "dependsOn": [
         "color-convert@2.0.1"
       ]
+    },
+    {
+      "ref": "ansi-styles@6.2.3",
+      "dependsOn": []
     },
     {
       "ref": "append-field@1.0.0",
@@ -9925,10 +9867,6 @@
         "https-proxy-agent@5.0.1",
         "proxy-from-env@2.1.0"
       ]
-    },
-    {
-      "ref": "balanced-match@1.0.2",
-      "dependsOn": []
     },
     {
       "ref": "balanced-match@4.0.4",
@@ -9973,13 +9911,6 @@
       ]
     },
     {
-      "ref": "brace-expansion@1.1.21",
-      "dependsOn": [
-        "balanced-match@1.0.2",
-        "concat-map@0.0.1"
-      ]
-    },
-    {
       "ref": "brace-expansion@5.1.4",
       "dependsOn": [
         "balanced-match@4.0.4"
@@ -10020,19 +9951,19 @@
       "dependsOn": []
     },
     {
-      "ref": "c8@9.1.0",
+      "ref": "c8@12.0.0",
       "dependsOn": [
-        "@bcoe/v8-coverage@0.2.3",
+        "@bcoe/v8-coverage@1.0.2",
         "@istanbuljs/schema@0.1.6",
         "find-up@5.0.0",
         "foreground-child@3.3.1",
         "istanbul-lib-coverage@3.2.2",
         "istanbul-lib-report@3.0.1",
         "istanbul-reports@3.2.0",
-        "test-exclude@6.0.0",
+        "test-exclude@8.0.0",
         "v8-to-istanbul@9.3.0",
         "yargs-parser@21.1.1",
-        "yargs@17.7.3"
+        "yargs@18.2.1"
       ]
     },
     {
@@ -10062,11 +9993,11 @@
       ]
     },
     {
-      "ref": "cliui@8.0.1",
+      "ref": "cliui@9.0.1",
       "dependsOn": [
-        "string-width@4.2.3",
-        "strip-ansi@6.0.1",
-        "wrap-ansi@7.0.0"
+        "string-width@7.2.0",
+        "strip-ansi@7.2.0",
+        "wrap-ansi@9.0.2"
       ]
     },
     {
@@ -10087,10 +10018,6 @@
     },
     {
       "ref": "commist@3.2.0",
-      "dependsOn": []
-    },
-    {
-      "ref": "concat-map@0.0.1",
       "dependsOn": []
     },
     {
@@ -10140,7 +10067,7 @@
         "@types/speakeasy@2.0.10",
         "axios@1.21.1",
         "bcryptjs@3.0.3",
-        "c8@9.1.0",
+        "c8@12.0.0",
         "cors@2.8.6",
         "dotenv@16.6.1",
         "express@4.22.3",
@@ -10168,11 +10095,10 @@
       ]
     },
     {
-      "ref": "cross-spawn@7.0.6",
+      "ref": "cross-spawn@8.0.0",
       "dependsOn": [
-        "path-key@3.1.1",
-        "shebang-command@2.0.0",
-        "which@2.0.2"
+        "path-key@4.0.0",
+        "shebang-command@2.0.0"
       ]
     },
     {
@@ -10227,6 +10153,10 @@
     },
     {
       "ref": "ee-first@1.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "emoji-regex@10.6.0",
       "dependsOn": []
     },
     {
@@ -10409,7 +10339,7 @@
     {
       "ref": "foreground-child@3.3.1",
       "dependsOn": [
-        "cross-spawn@7.0.6",
+        "cross-spawn@8.0.0",
         "signal-exit@4.1.0"
       ]
     },
@@ -10444,6 +10374,10 @@
       "dependsOn": []
     },
     {
+      "ref": "get-east-asian-width@1.7.0",
+      "dependsOn": []
+    },
+    {
       "ref": "get-intrinsic@1.3.0",
       "dependsOn": [
         "call-bind-apply-helpers@1.0.2",
@@ -10466,14 +10400,10 @@
       ]
     },
     {
-      "ref": "glob@11.1.0",
+      "ref": "glob@15.0.3",
       "dependsOn": [
-        "foreground-child@3.3.1",
-        "jackspeak@4.2.3",
-        "minimatch@10.2.6",
-        "minipass@7.1.3",
-        "package-json-from-dist@1.0.1",
-        "path-scurry@2.0.2"
+        "minimatch@11.0.12",
+        "path-scurry@4.1.1"
       ]
     },
     {
@@ -10575,10 +10505,6 @@
       "dependsOn": []
     },
     {
-      "ref": "isexe@2.0.0",
-      "dependsOn": []
-    },
-    {
       "ref": "istanbul-lib-coverage@3.2.2",
       "dependsOn": []
     },
@@ -10595,12 +10521,6 @@
       "dependsOn": [
         "html-escaper@2.0.2",
         "istanbul-lib-report@3.0.1"
-      ]
-    },
-    {
-      "ref": "jackspeak@4.2.3",
-      "dependsOn": [
-        "@isaacs/cliui@9.0.0"
       ]
     },
     {
@@ -10695,10 +10615,6 @@
       "dependsOn": []
     },
     {
-      "ref": "lru-cache@11.6.0",
-      "dependsOn": []
-    },
-    {
       "ref": "make-dir@4.0.0",
       "dependsOn": [
         "semver@7.8.5"
@@ -10735,23 +10651,14 @@
       "dependsOn": []
     },
     {
-      "ref": "minimatch@10.2.6",
+      "ref": "minimatch@11.0.12",
       "dependsOn": [
+        "@isaacs/nonrecursive-glob-match@1.1.0",
         "brace-expansion@5.1.4"
       ]
     },
     {
-      "ref": "minimatch@3.1.5",
-      "dependsOn": [
-        "brace-expansion@1.1.21"
-      ]
-    },
-    {
       "ref": "minimist@1.2.8",
-      "dependsOn": []
-    },
-    {
-      "ref": "minipass@7.1.3",
       "dependsOn": []
     },
     {
@@ -10859,10 +10766,6 @@
       "dependsOn": []
     },
     {
-      "ref": "package-json-from-dist@1.0.1",
-      "dependsOn": []
-    },
-    {
       "ref": "parseurl@1.3.3",
       "dependsOn": []
     },
@@ -10871,15 +10774,12 @@
       "dependsOn": []
     },
     {
-      "ref": "path-key@3.1.1",
+      "ref": "path-key@4.0.0",
       "dependsOn": []
     },
     {
-      "ref": "path-scurry@2.0.2",
-      "dependsOn": [
-        "lru-cache@11.6.0",
-        "minipass@7.1.3"
-      ]
+      "ref": "path-scurry@4.1.1",
+      "dependsOn": []
     },
     {
       "ref": "path-to-regexp@0.1.13",
@@ -11264,9 +11164,30 @@
       ]
     },
     {
+      "ref": "string-width@7.2.0",
+      "dependsOn": [
+        "emoji-regex@10.6.0",
+        "get-east-asian-width@1.7.0",
+        "strip-ansi@7.2.0"
+      ]
+    },
+    {
+      "ref": "string-width@8.3.0",
+      "dependsOn": [
+        "get-east-asian-width@1.7.0",
+        "strip-ansi@7.2.0"
+      ]
+    },
+    {
       "ref": "strip-ansi@6.0.1",
       "dependsOn": [
         "ansi-regex@5.0.1"
+      ]
+    },
+    {
+      "ref": "strip-ansi@7.2.0",
+      "dependsOn": [
+        "ansi-regex@6.6.0"
       ]
     },
     {
@@ -11276,11 +11197,11 @@
       ]
     },
     {
-      "ref": "test-exclude@6.0.0",
+      "ref": "test-exclude@8.0.0",
       "dependsOn": [
         "@istanbuljs/schema@0.1.6",
-        "glob@11.1.0",
-        "minimatch@3.1.5"
+        "glob@15.0.3",
+        "minimatch@11.0.12"
       ]
     },
     {
@@ -11356,12 +11277,6 @@
       "dependsOn": []
     },
     {
-      "ref": "which@2.0.2",
-      "dependsOn": [
-        "isexe@2.0.0"
-      ]
-    },
-    {
       "ref": "worker-factory@7.0.50",
       "dependsOn": [
         "@babel/runtime@7.29.7",
@@ -11405,11 +11320,11 @@
       ]
     },
     {
-      "ref": "wrap-ansi@7.0.0",
+      "ref": "wrap-ansi@9.0.2",
       "dependsOn": [
-        "ansi-styles@4.3.0",
-        "string-width@4.2.3",
-        "strip-ansi@6.0.1"
+        "ansi-styles@6.2.3",
+        "string-width@7.2.0",
+        "strip-ansi@7.2.0"
       ]
     },
     {
@@ -11440,6 +11355,10 @@
       "dependsOn": []
     },
     {
+      "ref": "yargs-parser@22.0.0",
+      "dependsOn": []
+    },
+    {
       "ref": "yargs@15.4.1",
       "dependsOn": [
         "cliui@6.0.0",
@@ -11456,15 +11375,14 @@
       ]
     },
     {
-      "ref": "yargs@17.7.3",
+      "ref": "yargs@18.2.1",
       "dependsOn": [
-        "cliui@8.0.1",
+        "cliui@9.0.1",
         "escalade@3.2.0",
         "get-caller-file@2.0.5",
-        "require-directory@2.1.1",
-        "string-width@4.2.3",
+        "string-width@8.3.0",
         "y18n@5.0.8",
-        "yargs-parser@21.1.1"
+        "yargs-parser@22.0.0"
       ]
     },
     {

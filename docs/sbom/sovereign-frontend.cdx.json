@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:cfe4d9e4-ed7a-4033-a535-3999ab6cd18f",
+  "serialNumber": "urn:uuid:f2498b12-85cb-47a8-a84f-a205e77ee914",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -4515,12 +4515,12 @@
       ]
     },
     {
-      "bom-ref": "cross-spawn@7.0.6",
+      "bom-ref": "cross-spawn@8.0.0",
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "8.0.0",
       "scope": "optional",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "purl": "pkg:npm/cross-spawn@8.0.0",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -4530,13 +4530,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz"
+          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-8.0.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+          "content": "dbf2a41330533ea6fdabdf9c4b8de16c09a401e0fd58348d0305dbc09cf86d16e7b499cca456a6cc20837e1ce0188a7c1e767c7644a684fa5c1c65931a5a9dde"
         }
       ],
       "licenses": [
@@ -6399,39 +6399,6 @@
       ]
     },
     {
-      "bom-ref": "fs.realpath@1.0.0",
-      "type": "library",
-      "name": "fs.realpath",
-      "version": "1.0.0",
-      "scope": "optional",
-      "purl": "pkg:npm/fs.realpath@1.0.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/fs.realpath/-/fs.realpath-1.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "38ed291f694ae9ad2166701d6aee48b731cf23aa5496f23b8cc567c54411b70e28c05db093c94e49a6ed1830933f81a0ae0d8c6c69d63bd5fc2b5b78f9f18c0f"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "fsevents@2.3.3",
       "type": "library",
       "name": "fsevents",
@@ -6630,12 +6597,12 @@
       ]
     },
     {
-      "bom-ref": "glob@7.2.3",
+      "bom-ref": "glob@15.0.3",
       "type": "library",
       "name": "glob",
-      "version": "7.2.3",
+      "version": "15.0.3",
       "scope": "optional",
-      "purl": "pkg:npm/glob@7.2.3",
+      "purl": "pkg:npm/glob@15.0.3",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -6645,19 +6612,19 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/glob/-/glob-7.2.3.tgz"
+          "url": "https://registry.npmjs.org/glob/-/glob-15.0.3.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "9c5474ccba54d9809a471c28089bcbe94bc21f6245c85548bf04cbb087f6d40b8794cb240358614dd93e2e5609b4e958b7dbfa76fb330f604646a04bfa240af5"
+          "content": "8d2d1414ba77cbfefe9a682d0a6884c7f31531764590366b5d704e2b0443d76743ac5087e8b02ed26d4fc7e8ab24dd993244ba183a65f9258d35bba316271a8e"
         }
       ],
       "licenses": [
         {
           "license": {
-            "id": "ISC"
+            "id": "BlueOak-1.0.0"
           }
         }
       ]
@@ -7252,39 +7219,6 @@
       ]
     },
     {
-      "bom-ref": "inflight@1.0.6",
-      "type": "library",
-      "name": "inflight",
-      "version": "1.0.6",
-      "scope": "optional",
-      "purl": "pkg:npm/inflight@1.0.6",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/inflight/-/inflight-1.0.6.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "93dd88fdbd3cab8c2f16c71708bbea7ec1c2ae3ac5ef2897b10b8856f544ecdf365b7f9aaa9cee51d05b7e159ccbf159477ff82207e532028b3acbcf0eb18224"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "inherits@2.0.4",
       "type": "library",
       "name": "inherits",
@@ -7610,39 +7544,6 @@
         {
           "license": {
             "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "isexe@2.0.0",
-      "type": "library",
-      "name": "isexe",
-      "version": "2.0.0",
-      "scope": "optional",
-      "purl": "pkg:npm/isexe@2.0.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "447c4c2e9f659ca1c61d19e0f5016144231b600715a67ebdb2648672addfdfac638155564e18f8aaa2db4cb96aed2b23f01f9f210d44b8210623694ab3241e23"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
           }
         }
       ]
@@ -9362,45 +9263,12 @@
       ]
     },
     {
-      "bom-ref": "path-is-absolute@1.0.1",
-      "type": "library",
-      "name": "path-is-absolute",
-      "version": "1.0.1",
-      "scope": "optional",
-      "purl": "pkg:npm/path-is-absolute@1.0.1",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/path-is-absolute/-/path-is-absolute-1.0.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "0156f0dd42767bd6eaeb8bd2692f409b47e37b53daf296c6a934ec9977da2223299ebe4394385f24eb8b8fd49ff7964f5430147ab0df124f3c30f98f7bb50242"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "path-key@3.1.1",
+      "bom-ref": "path-key@4.0.0",
       "type": "library",
       "name": "path-key",
-      "version": "3.1.1",
+      "version": "4.0.0",
       "scope": "optional",
-      "purl": "pkg:npm/path-key@3.1.1",
+      "purl": "pkg:npm/path-key@4.0.0",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -9410,13 +9278,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz"
+          "url": "https://registry.npmjs.org/path-key/-/path-key-4.0.0.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a2399e374a9dfb2d23b3312da18e3caf43deab97703049089423aee90e5fe3595f92cc17b8ab58ae18284e92e7c887079b6e1486ac7ee53aa6d889d2c0b844e9"
+          "content": "85a444ca9abbc6433b12b7e0232034cfe063e0018a94c49d9501368ef268ea1b960f511d90a615f86fd3e27ab4604176be04d3f24a8c14aa35b879fde74af849"
         }
       ],
       "licenses": [
@@ -9456,6 +9324,39 @@
         {
           "license": {
             "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "path-scurry@4.1.1",
+      "type": "library",
+      "name": "path-scurry",
+      "version": "4.1.1",
+      "scope": "optional",
+      "purl": "pkg:npm/path-scurry@4.1.1",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-4.1.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3943726a9a3a5525aa5e7b79cf8fa385c77afdff3060f5ecc523cf9195c223a7cd1e3fb6010938c267352b30cc55329d48c3458d46d339019a9b758d30843e2d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BlueOak-1.0.0"
           }
         }
       ]
@@ -12952,39 +12853,6 @@
       ]
     },
     {
-      "bom-ref": "which@2.0.2",
-      "type": "library",
-      "name": "which",
-      "version": "2.0.2",
-      "scope": "optional",
-      "purl": "pkg:npm/which@2.0.2",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/which/-/which-2.0.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "04b2374e5d535b73ef97bd25df2ab763ae22f9ac29c17aac181616924a8cb676d782b303fb28fbae15b492e103c7325a6171a3116e6881aa4a34c10a34c8e26c"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "which@5.0.0",
       "type": "library",
       "name": "which",
@@ -13441,7 +13309,7 @@
       "ref": "@electron/asar@3.4.1",
       "dependsOn": [
         "commander@5.1.0",
-        "glob@7.2.3",
+        "glob@15.0.3",
         "minimatch@11.0.12"
       ]
     },
@@ -13699,7 +13567,7 @@
     {
       "ref": "@malept/cross-spawn-promise@2.0.0",
       "dependsOn": [
-        "cross-spawn@7.0.6"
+        "cross-spawn@8.0.0"
       ]
     },
     {
@@ -14170,7 +14038,7 @@
         "@types/debug@4.1.13",
         "builder-util-runtime@9.7.1",
         "chalk@4.1.2",
-        "cross-spawn@7.0.6",
+        "cross-spawn@8.0.0",
         "debug@4.4.3",
         "fs-extra@10.1.0",
         "http-proxy-agent@7.0.2",
@@ -14309,11 +14177,10 @@
       "dependsOn": []
     },
     {
-      "ref": "cross-spawn@7.0.6",
+      "ref": "cross-spawn@8.0.0",
       "dependsOn": [
-        "path-key@3.1.1",
-        "shebang-command@2.0.0",
-        "which@2.0.2"
+        "path-key@4.0.0",
+        "shebang-command@2.0.0"
       ]
     },
     {
@@ -14671,10 +14538,6 @@
       ]
     },
     {
-      "ref": "fs.realpath@1.0.0",
-      "dependsOn": []
-    },
-    {
       "ref": "fsevents@2.3.3",
       "dependsOn": []
     },
@@ -14727,14 +14590,10 @@
       ]
     },
     {
-      "ref": "glob@7.2.3",
+      "ref": "glob@15.0.3",
       "dependsOn": [
-        "fs.realpath@1.0.0",
-        "inflight@1.0.6",
-        "inherits@2.0.4",
         "minimatch@11.0.12",
-        "once@1.4.0",
-        "path-is-absolute@1.0.1"
+        "path-scurry@4.1.1"
       ]
     },
     {
@@ -14841,13 +14700,6 @@
       "dependsOn": []
     },
     {
-      "ref": "inflight@1.0.6",
-      "dependsOn": [
-        "once@1.4.0",
-        "wrappy@1.0.2"
-      ]
-    },
-    {
       "ref": "inherits@2.0.4",
       "dependsOn": []
     },
@@ -14891,10 +14743,6 @@
     },
     {
       "ref": "isbinaryfile@5.0.7",
-      "dependsOn": []
-    },
-    {
-      "ref": "isexe@2.0.0",
       "dependsOn": []
     },
     {
@@ -15186,15 +15034,15 @@
       ]
     },
     {
-      "ref": "path-is-absolute@1.0.1",
-      "dependsOn": []
-    },
-    {
-      "ref": "path-key@3.1.1",
+      "ref": "path-key@4.0.0",
       "dependsOn": []
     },
     {
       "ref": "path-parse@1.0.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "path-scurry@4.1.1",
       "dependsOn": []
     },
     {
@@ -15469,7 +15317,7 @@
     {
       "ref": "rimraf@2.6.3",
       "dependsOn": [
-        "glob@7.2.3"
+        "glob@15.0.3"
       ]
     },
     {
@@ -15896,12 +15744,6 @@
         "@peculiar/utils@2.0.3",
         "asn1js@3.1.0",
         "tslib@2.8.1"
-      ]
-    },
-    {
-      "ref": "which@2.0.2",
-      "dependsOn": [
-        "isexe@2.0.0"
       ]
     },
     {
