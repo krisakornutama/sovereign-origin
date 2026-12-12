@@ -13,12 +13,12 @@ import {
   deleteAgentJob,
   processAgentQueue,
 } from '../../services/agent-team.service';
-import { SUPERADMIN_ONLY } from '../../lib/roles';
+import { READ_ROLES, SUPERADMIN_ONLY } from '../../lib/roles';
 
 const router = Router();
 
-// GET /api/agent/roles — รายการบทบาททีม agent
-router.get('/roles', authenticate, async (_req, res) => {
+// GET /api/agent/roles — รายการบทบาททีม agent (READ_ROLES เท่านั้น — NEXT1-014)
+router.get('/roles', authenticate, requireRole(...READ_ROLES), async (_req, res) => {
   try {
     const roles = await listAgentRoles();
     res.json({ success: true, roles });
@@ -78,8 +78,8 @@ router.post('/roles/:id/run', authenticate, requireRole(...SUPERADMIN_ONLY), asy
   }
 });
 
-// GET /api/agent/jobs — รายการงานเบื้องหลัง (ใหม่สุดก่อน)
-router.get('/jobs', authenticate, async (_req, res) => {
+// GET /api/agent/jobs — รายการงานเบื้องหลัง (ใหม่สุดก่อน) (READ_ROLES เท่านั้น — NEXT1-014)
+router.get('/jobs', authenticate, requireRole(...READ_ROLES), async (_req, res) => {
   try {
     const jobs = await listAgentJobs();
     res.json({ success: true, jobs });
@@ -88,8 +88,8 @@ router.get('/jobs', authenticate, async (_req, res) => {
   }
 });
 
-// GET /api/agent/jobs/:id — งานเดียว (poll สถานะ)
-router.get('/jobs/:id', authenticate, async (req, res) => {
+// GET /api/agent/jobs/:id — งานเดียว (poll สถานะ) (READ_ROLES เท่านั้น — NEXT1-014)
+router.get('/jobs/:id', authenticate, requireRole(...READ_ROLES), async (req, res) => {
   try {
     const job = await getAgentJob(req.params.id);
     res.json({ success: true, job });
