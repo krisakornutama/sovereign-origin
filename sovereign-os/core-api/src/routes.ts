@@ -64,7 +64,7 @@ import agentMachinesRoutes from './modules/agent-machines/agent-machines.routes'
 import machineControlRoutes from './modules/machine-control/machine-control.routes'; // ช่องควบคุมเครื่องระยะไกล — จอ/เมาส์/คีย์บอร์ด/ไฟล์
 import timescaleRoutes from './modules/timescale/timescale.routes';
 import reportRoutes from './modules/reports/reports.routes';
-import businessTaxRoutes from './modules/business/business-tax.routes'; // TAXREPO-001: ภาษีธุรกิจในโปรเจ็กต์หลัก (อ่านอย่างเดียว)
+import businessTaxRoutes from './modules/tax/business-tax.routes'; // TAXREPO-001: ภาษีธุรกิจในโปรเจ็กต์หลัก (อ่านอย่างเดียว) — NEXT1-005 ย้ายจาก modules/business (Pro) มา tax (CE) ให้ตรงคำสั่งเจ้าของ
 import backupRoutes from './modules/backup/backup.routes';
 import meshRoutes from './modules/mesh/mesh.routes';
 import energyRoutes from './modules/energy/energy.routes';

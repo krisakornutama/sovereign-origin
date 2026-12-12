@@ -1,6 +1,10 @@
-// src/modules/business/business-tax.routes.ts
+// src/modules/tax/business-tax.routes.ts
 //
 // TAXREPO-001 — route ภาษีธุรกิจในโปรเจ็กต์หลัก (สร้างใหม่ 2026-12-09 ตามคำสั่งเจ้าของ)
+// 12/12/69 (NEXT1-005): ย้ายจาก modules/business/ (ถูกจัดเป็นกลุ่ม Pro โดย
+//   tools/verify/open-core-boundary.mjs) มา modules/tax/ ซึ่งเป็น CE — เจ้าของสั่งให้
+//   ภาษีธุรกิจอยู่ในโปรเจ็กต์หลักอันเดียวแล้ว จึงไม่ควรถูกด่าน CE/Pro จับเป็นไฟล์ Pro
+//   path และสิทธิ์ทุกอย่างคงเดิม (mount ที่ /api/business ใน routes.ts)
 // เดิม business module ทั้งก้อนย้ายไป private repo ตั้งแต่ 5/11/69 แล้วหา repo นั้นไม่พบบนเครื่องนี้
 // เจ้าของสั่ง "ปกติรวมไว้ใน Sovereign Origin โปรเจ็กต์หลักอันเดียว — ถ้าไม่มีสร้างให้"
 // ⇒ ไฟล์นี้เป็น route อ่านอย่างเดียวของภาษี ไม่ได้กู้ business platform ทั้งก้อนกลับมา
