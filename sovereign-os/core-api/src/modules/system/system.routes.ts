@@ -28,8 +28,8 @@ livenessRouter.get('/healthz', (_req, res) => {
 
 const router = Router();
 
-// System Health
-router.get('/health', authenticate, async (_req, res) => {
+// System Health (SUPERADMIN เท่านั้น — NEXT1-013: ผู้เรียกหน้าเว็บจริงมีเฉพาะหน้า /system)
+router.get('/health', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   const uptime = os.uptime();
   const cpuUsage = (os.loadavg()[0] / os.cpus().length * 100).toFixed(1) + '%';
   const totalMem = os.totalmem();
@@ -97,8 +97,8 @@ router.post('/processes/kill', authenticate, requireRole(...SUPERADMIN_ONLY), as
 }));
 
 // ── Client Health — สรุป error ที่เก็บจาก browser ผู้ใช้ (SecurityEvent event_type=CLIENT_ERROR) ──
-// GET /api/system/client-health?days=7 — แผง Client Health ในหน้า /system
-router.get('/client-health', authenticate, async (req, res) => {
+// GET /api/system/client-health?days=7 — แผง Client Health ในหน้า /system (SUPERADMIN เท่านั้น — NEXT1-013)
+router.get('/client-health', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     const days = Math.min(Math.max(parseInt(String(req.query.days) || '7', 10) || 7, 1), 30);
     res.json(await getClientHealthSummary(days));
