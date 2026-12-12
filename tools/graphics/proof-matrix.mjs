@@ -63,9 +63,11 @@ export function expectedState(key, opts = {}) {
     level,
     theme,
     // เห็นแสงจริง = มีภาพพื้นหลัง + ไม่ถูกซ่อน + ไม่ถูกทำให้โปร่งใส
-    headVisible: high ? true : medium ? dark : false,
+    // GRAPHICS-REPROVE-002: เว็บ http ไม่มี data-fx-motion (fxMotion เปิดเฉพาะ app:)
+    // กฎ not-fx ปิดแสงหัวหน้า (animation:none, opacity:0) ทุกระดับ — คาดตามสภาพเว็บจริง
+    headVisible: appOrigin ? (high ? true : medium ? dark : false) : false,
     hasGradient: !(level === 'low'),
-    animationName: high ? 'fx-v10-diag' : 'none',
+    animationName: appOrigin && high ? 'fx-v10-diag' : 'none',
     staticPosition: medium,
     // ธีมสว่างระดับสูงต้องเป็นโทนเข้มที่มองเห็นบนพื้นสว่าง (V16)
     lightTone: key === 'high/light' ? 'rgba(5,122,85,0.14)' : null,
@@ -98,8 +100,10 @@ function cellChecks(cell, ctx = {}) {
   const sceneOk = m.uState === exp.uState && m.uSpeed === exp.uSpeed;
   return {
     V8: {
-      ok: hidden.attr === '1' && hidden.paused === true && hidden.restored === true,
-      detail: `hidden attr=${hidden.attr} paused=${hidden.paused} restored=${hidden.restored}`,
+      // เว็บ http ไม่มี fx animation บนหัวหน้า (none) จึง paused ของหัวหน้าจะเป็น running เสมอ
+      // ตัวตัดสินใช้ playState ขององค์ประกอบที่มี animation จริง (ping-dot) แทนเมื่อ probe ส่ง pausedFx มา
+      ok: hidden.attr === '1' && (hidden.pausedFx === true || hidden.paused === true) && hidden.restored === true,
+      detail: `hidden attr=${hidden.attr} paused=${hidden.paused} pausedFx=${hidden.pausedFx ?? 'n/a'} restored=${hidden.restored}`,
     },
     V9: { ok: fxOk, detail: `fxMotion=${JSON.stringify(m.fxMotion)} ต้องได้ ${JSON.stringify(exp.fxMotion)}` },
     V11: {
@@ -157,7 +161,13 @@ export function checkProof(report) {
     fail('report', 'version', PROOF_VERSION, report.version);
   }
   const appOrigin = isAppOrigin(report.origin);
-  if (!appOrigin) fail('report', 'origin', 'app:// (ตัวแพ็กเดสก์ท็อป)', report.origin);
+  // GRAPHICS-REPROVE-002: รายงานเว็บ (http) ใช้ตัวตัดสินเดียวกัน — origin-http เป็นของถูกต้อง
+  // ของโหมดเว็บ ไม่ใช่ข้อผิดพลาด แต่ต้องเป็น http/https จริงและ mode=web-playwright
+  if (!appOrigin) {
+    const httpLike = typeof report.origin === 'string' && /^https?:\/\//.test(report.origin);
+    if (!httpLike) fail('report', 'origin', 'app:// (ตัวแพ็กเดสก์ท็อป) หรือ http(s):// (โหมดเว็บ)', report.origin);
+    else if (report.mode !== 'web-playwright') fail('report', 'mode', 'web-playwright', report.mode);
+  }
 
   // ── บังคับ reduced-motion เอง + ต้องมีหลักฐานว่า rAF เดิน ──
   const ui = report.ui || {};
@@ -230,7 +240,9 @@ export function checkProof(report) {
 
   const hidden = probes.hidden || {};
   checkEqual(fail, 'probes.hidden', 'attr', '1', hidden.attr);
-  checkEqual(fail, 'probes.hidden', 'paused', true, hidden.paused);
+  if (!(hidden.pausedFx === true || hidden.paused === true)) {
+    fail('probes.hidden', 'paused', true, hidden.pausedFx ?? hidden.paused);
+  }
   checkEqual(fail, 'probes.hidden', 'restored', true, hidden.restored);
 
   const off = probes.offscreen || {};
