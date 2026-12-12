@@ -72,6 +72,10 @@ ul.uses li{display:flex;flex-wrap:wrap;gap:2px 12px;padding:9px 0;border-bottom:
 ul.uses b{flex:0 0 auto;color:#eef7f2;font-weight:600}
 ul.uses span{flex:1 1 220px;min-width:0;color:var(--dim);font-size:.86rem;overflow-wrap:anywhere}
 
+.copybtn{font-family:var(--mono);font-size:.78rem;color:var(--txt);background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:7px 12px;cursor:pointer}
+.copybtn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.tier-pick{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.8rem;border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:7px 12px;cursor:pointer}
+.tier-pick input{accent-color:var(--green,#34d399);margin:0}
 footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:center;
   color:var(--faint);font-size:.8rem}
 </style>
@@ -100,16 +104,33 @@ footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:ce
   <div class="card accent">
     <p class="label">บัญชีเดียวที่รับเงิน</p>
     <p class="account">ธนาคารกรุงไทย · เลขที่บัญชี 4440626505 · ชื่อบัญชี กฤษกรณ์ อุตมะ</p>
-    <p class="note">โอนผ่านแอปธนาคาร หรือสแกนพร้อมเพย์ด้วยเลขบัญชีเดียวกันนี้ก็ได้
+    <p><button class="copybtn" type="button" data-copy="4440626505">คัดลอกเลขบัญชี</button></p>
+    <p class="note">อยู่บนมือถือเครื่องเดียวกับหน้านี้ สแกน QR ไม่ได้ — ใช้ปุ่มคัดลอกเลขบัญชีและยอดด้านล่าง แล้ววางในแอปธนาคาร หรือโอนเข้าบัญชีนี้แทน · โอนผ่านแอปธนาคาร หรือสแกนพร้อมเพย์ด้วยเลขบัญชีเดียวกันนี้ก็ได้
       · ไม่มีเลขาบัญชีอื่นของผม — ถ้าเจอเลขอื่นที่อ้างว่าเป็นผม แปลว่าไม่ใช่ผม</p>
   </div>
 
   <div class="card">
     <p class="label">ยอดที่ต้องโอน</p>
-    <p class="price">$59 <small>· Home · ใช้ 1 เครื่อง · อัปเดตรุ่น 1.x ฟรี 1 ปี</small></p>
-    <p class="note">เป็นราคาเดียวกับหน้าร้าน Gumroad ไม่มีบวกเพิ่ม และไม่มีรายเดือน
+    <p class="price"><span data-pay-usd>$59</span> <small>· <span data-pay-tier>Home</span> · <span data-pay-detail>ใช้ 1 เครื่อง · อัปเดต 1 ปี</span></small></p>
+    <p><button class="copybtn" type="button" data-copy-amount>คัดลอกยอดโอน (฿1,990)</button></p>
+    <p class="note">ยอดโอนบาทคงที่ <b data-pay-thb>฿1,990</b> ตาม <code>pricing.json</code> — เท่ากับยอดใน QR ด้านล่าง
+      · เป็นราคาเดียวกับหน้าร้าน Gumroad ไม่มีบวกเพิ่ม และไม่มีรายเดือน
       · Business $199 (3 เครื่อง) · Pro $599 (ซื้อขาด ไม่มีวันหมดอายุ)
-      · เงินบาทที่ต้องโอนยึดตามเรตวันโอน ผมไม่บวกค่าธรรมเนียม</p>
+      · ยอดบาทไม่ขึ้นกับเรตวันโอน ผมไม่บวกค่าธรรมเนียม</p>
+  </div>
+
+  <div class="card">
+    <p class="label">พร้อมเพย์ · <span data-qr-tier>Home</span> <span data-qr-amount>฿1,990</span></p>
+    <p class="note" style="margin:0 0 8px">เลือกแพ็กเกจ — รูป QR และยอดเปลี่ยนตาม <code>pricing.json</code></p>
+    <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="home" data-tier data-thb="1990" data-usd="59" data-machines="1" data-perpetual="false" checked> Home</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="business" data-tier data-thb="6990" data-usd="199" data-machines="3" data-perpetual="false"> Business</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="pro" data-tier data-thb="20990" data-usd="599" data-machines="0" data-perpetual="true"> Pro</label>
+    </p>
+    <p style="margin:0 0 10px"><img data-qr-img src="qr/home.svg" alt="PromptPay QR — Sovereign OS Home ฿1,990" width="240" height="240" style="width:240px;max-width:100%;height:auto;border-radius:8px"></p>
+    <p class="note">สแกนด้วยแอปธนาคารไทย ยอดจะขึ้นเองที่ <span data-qr-amount>฿1,990</span> — ราคาบาทเดียวกับหน้า
+      <a data-qr-link href="order.html?tier=home#tiers">คำสั่งซื้อ</a> (อ่านจาก <code>pricing.json</code>)
+      · QR ล็อกยอดเต็ม ไม่รวมโค้ดส่วนลด · ตรวจเลขบัญชี 4440626505 ให้ตรงก่อนกดยืนยัน</p>
   </div>
 
   <h2>ได้อะไรหลังโอน</h2>
@@ -129,8 +150,8 @@ footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:ce
   <h2>ขั้นตอนมีสามข้อ</h2>
   <ol class="steps">
     <li><b>โอน</b> เข้าบัญชีกรุงไทย 4440626505 ชื่อ กฤษกรณ์ อุตมะ ตามยอดของแพ็กเกจที่ต้องการ</li>
-    <li><b>ส่งสลิป</b> มาที่ <a href="mailto:oweenhoper@gmail.com?subject=%E0%B8%8B%E0%B8%B7%E0%B9%89%E0%B8%AD%20Sovereign%20OS%20%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B9%82%E0%B8%AD%E0%B8%99%E0%B8%95%E0%B8%A3%E0%B8%87">oweenhoper@gmail.com</a>
-      พร้อมบอกแพ็กเกจ Home, Business หรือ Pro และชื่อที่จะให้พิมพ์บนไลเซนส์</li>
+    <li><b>ส่งสลิป</b> มาที่ <a data-slip-mail href="mailto:oweenhoper@gmail.com">oweenhoper@gmail.com</a>
+      พร้อมบอก 7 อย่างนี้: (1) เลขที่คำสั่งซื้อ จากหน้า <a href="order.html#tiers">คำสั่งซื้อ (order.html)</a> และใส่ในหมายเหตุ การโอน — เลขนี้ใช้จับคู่สลิปกับออเดอร์ (2) แนบสลิป (3) แพ็กเกจ Home, Business หรือ Pro (4) ยอดที่โอน (5) ชื่อที่จะพิมพ์บนไลเซนส์ (6) อีเมลรับไฟล์ และ (7) เวลาโอน ส่วน machine id ไม่บังคับ — ใส่ถ้าอยากผูกไลเซนส์กับเครื่องเดียว (ดูได้ที่หน้า /system ของโปรแกรม)</li>
     <li><b>รอไฟล์</b> ผมตอบกลับภายใน 24 ชั่วโมง พร้อมไฟล์ติดตั้งและไลเซนส์
       · ถ้าส่งสลิปมาก่อน 20:00 น. มักได้ภายในวันเดียวกัน</li>
   </ol>
@@ -150,13 +171,13 @@ footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:ce
     <li>ผมยังไม่จดทะเบียนภาษีมูลค่าเพิ่ม จึงออกได้เฉพาะใบเสร็จรับเงิน ไม่ใช่ใบกำกับภาษี</li>
     <li>ผมทำคนเดียวในสกลนคร ไม่มีบริษัทอยู่ข้างหลัง และไม่มีทีมซัพพอร์ต 24 ชั่วโมง</li>
     <li>โอนผิดบัญชีแล้วเรียกคืนยาก — ตรวจเลข 4440626505 ให้ครบก่อนกดยืนยัน</li>
-    <li>ไม่สะดวกโอน? จ่ายด้วยบัตรที่ <a href="https://oweenhoper.gumroad.com/l/sovereign-os">หน้าร้าน Gumroad</a>
+    <li>ไม่สะดวกโอน? จ่ายด้วยบัตรที่ <a href="https://oweenhoper.gumroad.com/l/sovereign-os" data-optin>หน้าร้าน Gumroad</a>
       ได้ — สินค้าเดียวกัน ไฟล์เดียวกัน แต่ยอด 59 ดอลลาร์จะค้างอยู่ใน Gumroad
       จนกว่าจะสะสมครบ 100 ดอลลาร์ จึงจะโอนเข้าบัญชีผม (ทางโอนตรงถึงบัญชีผมทันที)</li>
   </ul>
 
   <p>
-    <a class="cta" href="mailto:oweenhoper@gmail.com?subject=%E0%B8%8B%E0%B8%B7%E0%B9%89%E0%B8%AD%20Sovereign%20OS%20%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B9%82%E0%B8%AD%E0%B8%99%E0%B8%95%E0%B8%A3%E0%B8%87">ส่งสลิปทางอีเมล</a>
+    <a class="cta" data-slip-mail href="mailto:oweenhoper@gmail.com">ส่งสลิปทางอีเมล (เขียนให้ครบแล้ว)</a>
     <a class="cta ghost" href="order.html?tier=business#tiers">โอนแบบ Business (3 เครื่อง)</a>
     <a class="cta ghost" href="order.html?tier=pro#tiers">โอนแบบ Pro (ซื้อขาด)</a>
     <a class="cta ghost" href="buy.html">ดูแพ็กเกจทั้งหมด</a>
@@ -171,5 +192,6 @@ footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:ce
   <p>ตรวจไฟล์ที่ได้รับได้ที่ <a href="release-verify.html">หน้าตรวจ release</a></p>
 </footer>
 
+<script src="pay-tier-qr.js" defer></script>
 </body>
 </html>

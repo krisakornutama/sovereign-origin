@@ -72,6 +72,10 @@ ul.uses li{display:flex;flex-wrap:wrap;gap:2px 12px;padding:9px 0;border-bottom:
 ul.uses b{flex:0 0 auto;color:#eef7f2;font-weight:600}
 ul.uses span{flex:1 1 220px;min-width:0;color:var(--dim);font-size:.86rem;overflow-wrap:anywhere}
 
+.copybtn{font-family:var(--mono);font-size:.78rem;color:var(--txt);background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:7px 12px;cursor:pointer}
+.copybtn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.tier-pick{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.8rem;border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:7px 12px;cursor:pointer}
+.tier-pick input{accent-color:var(--green,#34d399);margin:0}
 footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:center;
   color:var(--faint);font-size:.8rem}
 </style>
@@ -102,16 +106,34 @@ footer{border-top:1px solid rgba(52,211,153,.16);padding:18px 20px;text-align:ce
   <div class="card accent">
     <p class="label">The one account that receives money</p>
     <p class="account">Krungthai Bank · account 4440626505 · name Krisakorn Utama (กฤษกรณ์ อุตมะ)</p>
-    <p class="note">Use that number for a bank transfer, or for PromptPay from a Thai banking app.
+    <p><button class="copybtn" type="button" data-copy="4440626505">Copy account number</button></p>
+    <p class="note">On one phone you cannot scan a QR code on the same phone — use the copy buttons for the account number and the amount below, paste them into your banking app, or transfer to this account instead. Use that number for a bank transfer, or for PromptPay from a Thai banking app.
       There is no other account of mine — if a different number claims to be me, it is not.</p>
   </div>
 
   <div class="card">
     <p class="label">Amount to send</p>
-    <p class="price">$59 <small>· Home · 1 machine · 1 year of 1.x updates</small></p>
-    <p class="note">Same price as the Gumroad listing, nothing added, no subscription.
-      Business $199 (3 machines) · Pro $599 (perpetual). If you send the amount in THB,
-      use your bank's rate on the day; I do not add a fee.</p>
+    <p class="price"><span data-pay-usd>$59</span> <small>· <span data-pay-tier>Home</span> · <span data-pay-detail>1 machine · 1 year of 1.x updates</span></small></p>
+    <p><button class="copybtn" type="button" data-copy-amount>Copy amount (฿1,990)</button></p>
+    <p class="note">The fixed transfer amount is <b data-pay-thb>฿1,990</b> per <code>pricing.json</code> — the same amount the PromptPay QR below encodes.
+      Same price as the Gumroad listing, nothing added, no subscription.
+      Business $199 (3 machines) · Pro $599 (perpetual).
+      The baht amount does not depend on the exchange rate on the day; I do not add a fee.</p>
+  </div>
+
+  <div class="card">
+    <p class="label">PromptPay · <span data-qr-tier>Home</span> <span data-qr-amount>฿1,990</span></p>
+    <p class="note" style="margin:0 0 8px">Pick a tier — the QR image and the amount follow <code>pricing.json</code></p>
+    <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="home" data-tier data-thb="1990" data-usd="59" data-machines="1" data-perpetual="false" checked> Home</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="business" data-tier data-thb="6990" data-usd="199" data-machines="3" data-perpetual="false"> Business</label>
+      <label class="tier-pick"><input type="radio" name="pay-tier" value="pro" data-tier data-thb="20990" data-usd="599" data-machines="0" data-perpetual="true"> Pro</label>
+    </p>
+    <p style="margin:0 0 10px"><img data-qr-img src="qr/home.svg" alt="PromptPay QR — Sovereign OS Home ฿1,990" width="240" height="240" style="width:240px;max-width:100%;height:auto;border-radius:8px"></p>
+    <p class="note">Scan this with a Thai banking app. The amount fills in at <span data-qr-amount>฿1,990</span> — the same baht price as the
+      <a data-qr-link href="order.html?tier=home#tiers">order page</a> (read from <code>pricing.json</code>).
+      The QR locks the full price and includes no discount code.
+      Check the PromptPay name and account 4440626505 before you confirm.</p>
   </div>
 
   <h2>What arrives after the transfer</h2>
@@ -131,8 +153,8 @@ trusting my word (fingerprint = first 32 hex characters of the SHA-256 of the ke
   <h2>Three steps</h2>
   <ol class="steps">
     <li><b>Transfer</b> to Krungthai Bank, account 4440626505, name Krisakorn Utama, for the tier you want.</li>
-    <li><b>Email the slip</b> to <a href="mailto:oweenhoper@gmail.com?subject=Sovereign%20OS%20direct%20transfer">oweenhoper@gmail.com</a>,
-      with the tier (Home, Business or Pro) and the name to print on the license.</li>
+    <li><b>Email the slip</b> to <a data-slip-mail href="mailto:oweenhoper@gmail.com">oweenhoper@gmail.com</a>.
+      Attach the slip, and include these 7 items: (1) the order reference from the <a href="order.html#tiers">order page (order.html)</a> — put it in the transfer note; this number matches your slip to your order; (2) the slip itself; (3) the tier (Home, Business or Pro); (4) the amount sent; (5) the name to print on the license; (6) the email for the files; and (7) the transfer time. The machine id is optional — include it only if you want the license bound to one machine (see the /system page of the program).</li>
     <li><b>Wait for the files</b> — I reply within 24 hours with the build and the license.
       Slips that arrive before 20:00 Thailand time usually go out the same day.</li>
   </ol>
@@ -152,13 +174,13 @@ trusting my word (fingerprint = first 32 hex characters of the SHA-256 of the ke
     <li>I am not VAT-registered, so you get a payment receipt, not a Thai tax invoice.</li>
     <li>I work alone in Sakon Nakhon, Thailand. There is no company behind this and no 24-hour support desk.</li>
     <li>A transfer sent to the wrong account is hard to recover — check all ten digits, 4440626505, before confirming.</li>
-    <li>Prefer a card? The <a href="https://oweenhoper.gumroad.com/l/sovereign-os">Gumroad listing</a>
+    <li>Prefer a card? The <a href="https://oweenhoper.gumroad.com/l/sovereign-os" data-optin>Gumroad listing</a>
       is the same product with an instant download, but that $59 sits inside Gumroad until the
       balance reaches $100 before it is paid out to me — a direct transfer lands in my account at once.</li>
   </ul>
 
   <p>
-    <a class="cta" href="mailto:oweenhoper@gmail.com?subject=Sovereign%20OS%20direct%20transfer">Email the transfer slip</a>
+    <a class="cta" data-slip-mail href="mailto:oweenhoper@gmail.com">Email the transfer slip (pre-filled)</a>
     <a class="cta ghost" href="buy-intl.html">See all tiers</a>
     <a class="cta ghost" href="pay.html" hreflang="th" lang="th">ภาษาไทย</a>
   </p>
@@ -171,5 +193,6 @@ trusting my word (fingerprint = first 32 hex characters of the SHA-256 of the ke
   <p>Verify anything you receive at the <a href="release-verify.html">release check page</a></p>
 </footer>
 
+<script src="pay-tier-qr.js" defer></script>
 </body>
 </html>

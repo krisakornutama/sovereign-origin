@@ -8,6 +8,14 @@
 `STRIPE_LIVE_ENABLED=true` เท่านั้น เพราะบัญชีที่มี key เป็น live mode และสิทธิ์
 เขียนยังไม่ผ่านการยืนยัน
 
+## Stripe = opt-in (C2-PAY-001)
+
+ทางหลักของร้านคือโอน/PromptPay → ไลเซนส์ที่เซ็นเอง (ดู `docs/LICENSE-SELLING.md` §3.2)
+Stripe เป็นทางเลือก: `STRIPE_LIVE_ENABLED=false` คือค่าเริ่มต้น และเป็นสวิตช์เดียวที่เปิด transport จริง ·
+`STRIPE_ENABLED` ไม่มีผล (กับดักชื่อคล้าย) · เทสต์ล็อกไว้ที่ `tests/stripeOptIn.test.ts`
+— ไม่มี route ไหนเรียก transport นี้ใน repo นี้ (โมดูล payments แยกไป private repo 5/11/69)
+
+
 ## โครงสร้าง — ใครเป็นเจ้าของอะไร
 
 | ไฟล์ | เป็นเจ้าของ | ห้ามยุ่ง |

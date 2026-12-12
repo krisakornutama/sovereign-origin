@@ -32,8 +32,8 @@ const OTHER_BIZ_ID = '22222222-2222-2222-2222-222222222222';
 
 function loadRouter() {
   // โหลดสดเพื่อให้ mockModel ของชุดนี้มีผล (แบบ agentMachinesRoutes)
-  delete require.cache[require.resolve('../src/modules/business/business-tax.routes')];
-  return require('../src/modules/business/business-tax.routes').default;
+  delete require.cache[require.resolve('../src/modules/tax/business-tax.routes')];
+  return require('../src/modules/tax/business-tax.routes').default;
 }
 
 async function startServer() {

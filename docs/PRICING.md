@@ -55,7 +55,7 @@ og:description, ฟิลด์อื่นของ JSON-LD) ไม่ถูก
 | ด่าน | รันที่ | จับอะไร |
 |---|---|---|
 | `npm run pricing:head -- --check` | CI `Audit site` (required) | head ที่ commit ไม่ตรงกับผลของตัวสร้าง (ลืมรันหลังแก้ราคา / แก้ head มือ) |
-| `npm run pricing:check` | มือ + ก่อน commit | `renderHead(buy.html, pricing) === buy.html` ทั้งก้อน · ค่า fallback ทุกช่อง · ราคาบาทเทียบ USD · ไม่มีเลขบัญชีอื่น · โปร EARLY20 ตรง JSON |
+| `npm run pricing:check` | มือ + ก่อน commit | `renderHead(buy.html, pricing) === buy.html` ทั้งก้อน · ค่า fallback ทุกช่อง · ราคาบาทเทียบ USD · ไม่มีเลขบัญชีอื่น · สถานะโปรตรง `promo.active` (ปิดแล้ว = ห้ามมีราคาโปร/โค้ด) · QR ใน `order.html` ครบทุกแพ็กเกจ |
 | `tools/test/portfolio-promo.test.mjs` | `node --test` | head จริง = ผลตัวสร้าง · เปลี่ยนราคาแล้ว head เปลี่ยนตาม · ตัวสร้างรันซ้ำได้ผลเท่าเดิม · สูตรราคาไม่ถูกเขียนซ้ำสองฝั่ง |
 
 ถ้า CI ฟ้อง `buy.html head ไม่ตรงกับ pricing.json` → รัน `npm run pricing:head` แล้ว commit `buy.html`

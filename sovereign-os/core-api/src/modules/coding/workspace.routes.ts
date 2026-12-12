@@ -12,6 +12,7 @@ import {
   runTerminal,
 } from '../../services/agent-workspace.service';
 import { SUPERADMIN_ONLY } from '../../lib/roles';
+import { AuditService } from '../../services/audit.service';
 
 const router = Router();
 
@@ -62,12 +63,26 @@ router.get('/file', authenticate, codingLimiter, requireRole(...SUPERADMIN_ONLY)
 });
 
 // POST /api/coding/terminal { command } — รันคำสั่งในเครื่อง (cwd = โปรเจ็ก)
+// SEC-AUDIT-001: บันทึก audit ทุกครั้ง ทั้งที่สำเร็จและถูกปฏิเสธ — endpoint นี้คือทางที่
+// XSS จะกลายเป็น shell บน host ⇒ ต้องเหลือร่องรอยว่าใครสั่งอะไร เสมอ
 router.post('/terminal', authenticate, codingLimiter, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
+  const command = String(req.body?.command || '');
   try {
-    const result = await runTerminal(String(req.body?.command || ''));
+    const result = await runTerminal(command);
+    await AuditService.logAction({
+      userId: req.user!.id,
+      actionType: 'TERMINAL_EXEC',
+      payload: { command, ok: result.ok, timedOut: !!result.timedOut, ip: req.ip },
+    }).catch(() => {});
     res.json(result);
   } catch (err: any) {
-    res.status(400).json({ error: String(err?.message || 'รันคำสั่งไม่สำเร็จ') });
+    const message = String(err?.message || 'รันคำสั่งไม่สำเร็จ');
+    await AuditService.logAction({
+      userId: req.user!.id,
+      actionType: 'TERMINAL_BLOCKED',
+      payload: { command: command.slice(0, 200), reason: message, ip: req.ip },
+    }).catch(() => {});
+    res.status(400).json({ error: message });
   }
 });
 

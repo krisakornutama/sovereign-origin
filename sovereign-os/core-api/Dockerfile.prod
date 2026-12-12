@@ -2,16 +2,17 @@
 # 04/11/69: node:18 → node:22-alpine (เจ้าของสั่งเมื่อ build/migrate สะดุด)
 # เหตุผล: frontend ต้อง ≥ Node 20.9 อยู่แล้ว ⇒ ให้ API/migrate รุ่นเดียวกัน
 #         ลดปัญหา Prisma engine + ESM ไม่ตรงกัน และ alpine ทำให้ image เล็กลงมาก (สำคัญกับ Raspberry Pi)
-FROM node:22-alpine AS build
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 WORKDIR /app
 RUN apk add --no-cache openssl libc6-compat
 COPY package*.json ./
-# npm ci เร็วกว่าและ reproducibly ตรง lock · ถ้า lock ไม่ตรง package.json ค่อยตกไป install
-RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+# npm ci เท่านั้น (SEC-AUDIT-001): ไม่มี fallback ไป install — ถ้า lock ไม่ตรง package.json
+# build ต้องล้มให้เห็น ไม่ใช่แอบติดตั้งรุ่นที่ไม่ถูกตรวจ (silent drift = supply-chain risk)
+RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npx prisma generate && npm run build
 
-FROM node:22-alpine
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
 WORKDIR /app
 ENV NODE_ENV=production
 # Survival: pg_dump/psql ใน container — backup DB ผ่าน docker network ได้โดยไม่ต้อง mount docker socket
@@ -24,6 +25,11 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/knowledge ./knowledge
 COPY --from=build /app/scripts ./scripts
+
+# SEC-AUDIT-001: รันเป็น user ไม่ใช่ root — ถ้าแอปถูกยึด (RCE) ผู้โจมตีไม่ใช่ root ในคอนเทนเนอร์
+# โฟลเดอร์ที่แอปเขียน (data/, backups/) ต้องเป็นของ node ก่อนสลับ user
+RUN mkdir -p /app/data /app/backups && chown -R node:node /app
+USER node
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

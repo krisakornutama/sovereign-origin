@@ -101,6 +101,31 @@ export function readProjectFile(relPath: string): { content: string; truncated: 
   return { content: buf.toString('utf8'), truncated: false };
 }
 
+// ────────────────────────────────────────────────────────────────────────────
+// SEC-AUDIT-001 (11/12/69) — เปลี่ยนจาก blocklist เป็น allowlist
+//
+// เหตุผล: token ของผู้ใช้เก็บใน localStorage และ CSP ของหน้าเว็บเคยเปิด 'unsafe-eval'
+// ⇒ ถ้ามี XSS จุดเดียว ผู้โจมตีเรียก endpoint นี้ได้เท่ากับมี shell บนเครื่อง
+// blocklist (เดิมกันแค่ rm -rf / , shutdown …) กันคำสั่งที่คิดไม่ถึงไม่ได้เลย
+// ตอนนี้: อนุญาตเฉพาะไบนารีที่ใช้พัฒนาจริง + ห้ามอักขระที่ใช้ต่อคำสั่ง และไม่ใช้ shell ตรง ๆ
+// ────────────────────────────────────────────────────────────────────────────
+
+/** ไบนารีที่อนุญาต (ตัด .exe/.cmd ทิ้งก่อนเทียบ) */
+export const TERMINAL_ALLOWED_BINARIES = ['git', 'npm', 'node'] as const;
+
+/** ซับคำสั่งที่อนุญาตต่อไบนารี — ค่า undefined = ไม่จำกัดซับคำสั่ง */
+export const TERMINAL_ALLOWED_SUBCOMMANDS: Record<string, string[]> = {
+  npm: ['run', 'test', 'ls', 'audit', 'ci'],
+  node: ['--test', '--version', '-v'],
+};
+
+/**
+ * อักขระที่ใช้ต่อ/แทรกคำสั่ง — ห้ามทั้งหมด เพราะเราไม่รู้ว่าจะรันผ่าน shell ตัวไหน
+ * (รวม % และ ! ซึ่ง cmd.exe ขยายตัวแปร) ⇒ ต่อคำสั่ง/ฝังคำสั่งทำไม่ได้ตั้งแต่ชั้นนี้
+ */
+export const TERMINAL_FORBIDDEN_CHARS = /[;&|<>`$()\n\r%!]/;
+
+/** ลายคำสั่งอันตรายเดิม — เก็บไว้เป็นชั้นที่สอง (allowlist ผ่านแล้วยังต้องไม่ตรงลายนี้) */
 const DANGEROUS_PATTERNS = [
   /\.env/i,
   /rm\s+-rf\s+\//,
@@ -114,6 +139,83 @@ const DANGEROUS_PATTERNS = [
   /:\(\)\s*\{/,
 ];
 
+/** แยกคำสั่งเป็น token แบบเคารพเครื่องหมายคำพูด — quote ที่ไม่ปิด = ผิดรูป */
+export function tokenizeTerminalCommand(command: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let quote: '"' | "'" | null = null;
+  let quoted = false;
+  for (const ch of String(command || '')) {
+    if (quote) {
+      if (ch === quote) { quote = null; } else { cur += ch; }
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; quoted = true; continue; }
+    if (/\s/.test(ch)) {
+      if (cur || quoted) { out.push(cur); cur = ''; quoted = false; }
+      continue;
+    }
+    cur += ch;
+  }
+  if (quote) throw new Error('❌ เครื่องหมายคำพูดไม่ปิด');
+  if (cur || quoted) out.push(cur);
+  return out;
+}
+
+export type TerminalValidation =
+  | { ok: true; binary: string; args: string[] }
+  | { ok: false; reason: string };
+
+/**
+ * ตรวจคำสั่งก่อนรัน — pure function (ไม่แตะดิสก์ ไม่ spawn) ⇒ เทสต์ได้โดยไม่ต้องมีโปรเจ็ก
+ * คืน {"ok":false, reason} แทนการ throw เพื่อให้ผู้เรียกเลือกตอบ 400 พร้อมเหตุผลได้
+ */
+export function validateTerminalCommand(command: string): TerminalValidation {
+  const raw = String(command || '').trim();
+  if (!raw) return { ok: false, reason: 'command is required' };
+  if (TERMINAL_FORBIDDEN_CHARS.test(raw)) {
+    return { ok: false, reason: '❌ ห้ามใช้อักขระต่อคำสั่ง (; & | < > ` $ ( ) %) — รันทีละคำสั่ง' };
+  }
+  if (DANGEROUS_PATTERNS.some((p) => p.test(raw))) {
+    return { ok: false, reason: '❌ คำสั่งนี้ถูกบล็อกโดยระบบ (กันคำสั่งอันตราย)' };
+  }
+  let tokens: string[];
+  try {
+    tokens = tokenizeTerminalCommand(raw);
+  } catch (err: any) {
+    return { ok: false, reason: String(err?.message || 'คำสั่งผิดรูป') };
+  }
+  if (tokens.length === 0) return { ok: false, reason: 'command is required' };
+
+  const binary = tokens[0].replace(/\.(exe|cmd|bat)$/i, '').toLowerCase();
+  if (!(TERMINAL_ALLOWED_BINARIES as readonly string[]).includes(binary)) {
+    return {
+      ok: false,
+      reason: `❌ ไม่อนุญาตคำสั่ง "${tokens[0]}" — ใช้ได้เฉพาะ: ${TERMINAL_ALLOWED_BINARIES.join(', ')}`,
+    };
+  }
+  const args = tokens.slice(1);
+
+  const allowedSubs = TERMINAL_ALLOWED_SUBCOMMANDS[binary];
+  if (allowedSubs) {
+    const sub = (args[0] || '').toLowerCase();
+    const nodeRunsTools = binary === 'node' && /^tools[/\\][^\s]*$/.test(args[0] || '') && !args[0].includes('..');
+    if (!allowedSubs.includes(sub) && !nodeRunsTools) {
+      return {
+        ok: false,
+        reason: `❌ ไม่อนุญาต ${binary} "${args[0] || ''}" — อนุญาต: ${allowedSubs.join(', ')}${binary === 'node' ? ' หรือ node tools/<สคริปต์>' : ''}`,
+      };
+    }
+  }
+
+  // `node -e` / `--eval` รันโค้ดตรง ๆ = ข้าม allowlist ทั้งหมด
+  if (binary === 'node' && args.some((a) => a === '-e' || a === '--eval' || a === '-p' || a === '--print')) {
+    return { ok: false, reason: '❌ ไม่อนุญาตให้รันโค้ดด้วย node -e/--eval' };
+  }
+
+  return { ok: true, binary, args };
+}
+
 export interface TerminalResult {
   ok: boolean;
   output: string;
@@ -121,16 +223,20 @@ export interface TerminalResult {
   timedOut?: boolean;
 }
 
-/** รันคำสั่งในเครื่อง (cwd = โปรเจ็ก) — กันคำสั่งอันตราย, timeout 60s */
+/** คำสั่งผ่านการตรวจแล้ว → ประกอบเป็นบรรทัดเดียว (token ปลอดอักขระต่อคำสั่งแล้ว) */
+function toCommandLine(binary: string, args: string[]): string {
+  const quote = (s: string) => (/[\s"]/.test(s) ? `"${s.replace(/"/g, '')}"` : s);
+  return [binary, ...args.map(quote)].join(' ');
+}
+
+/** รันคำสั่งในเครื่อง (cwd = โปรเจ็ก) — ตรวจ allowlist ก่อน, timeout 60s */
 export async function runTerminal(command: string): Promise<TerminalResult> {
-  const cmd = String(command || '').trim();
-  if (!cmd) throw new Error('command is required');
-  if (DANGEROUS_PATTERNS.some((p) => p.test(cmd))) {
-    throw new Error('❌ คำสั่งนี้ถูกบล็อกโดยระบบ (กันคำสั่งอันตราย)');
-  }
+  const check = validateTerminalCommand(command);
+  if (!check.ok) throw new Error(check.reason);
+  const cmd = toCommandLine(check.binary, check.args);
   const cwd = path.resolve(getProjectPath());
-  const shell = process.platform === 'win32' ? 'powershell.exe' : '/bin/bash';
-  const args = process.platform === 'win32' ? ['-NoProfile', '-NonInteractive', '-Command', cmd] : ['-c', cmd];
+  const shell = process.platform === 'win32' ? (process.env.ComSpec || 'cmd.exe') : '/bin/sh';
+  const args = process.platform === 'win32' ? ['/d', '/s', '/c', cmd] : ['-c', cmd];
   try {
     const { stdout, stderr } = await execFileAsync(shell, args, { cwd, timeout: 60000, maxBuffer: 2 * 1024 * 1024, windowsHide: true });
     const output = [stdout, stderr].filter(Boolean).join('\n').trim();
