@@ -29,6 +29,17 @@ test('จุดตัดสิน resilience ใช้ lostStaticChars ตัว
   assert.match(audit, /lostStaticChars\(base,\s*downTextLen\)/);
 });
 
+test('ฟีดสดใต้ #feedList ถูกแยกออกจากข้อความคงที่และไม่นับเป็นสูญเสีย', () => {
+  assert.match(audit, /LIVE_FEED_ID = 'feedList'/);
+  assert.match(audit, /el\.closest\('#feedList'\)/, 'โหนดใต้กล่องฟีดต้องถูกทำเครื่องหมาย live');
+  assert.match(audit, /liveLen/, 'ต้องเก็บความยาวส่วนฟีดสดแยกเพื่อหักออก');
+  assert.match(audit, /base\.liveLen != null \? base\.len - base\.liveLen : base\.len/, 'lost ต้องเทียบเฉพาะส่วนที่ไม่ใช่ฟีดสด');
+});
+
+test('ฟีดสดหักออกแล้วข้อความคงที่หายจริงต้องยังแดง (self-test เคส H)', () => {
+  assert.match(audit, /real static loss must still fire/, 'self-test ต้องพิสูจน์ว่าหักฟีดแล้วไม่กลบการหายจริง');
+  assert.match(audit, /live feed swing must be ignored/, 'self-test ต้องพิสูจน์ว่าฟีดแกว่งโดยเจตนาไม่แดงหลอก');
+});
 test('ข้อความคงที่ไม่นิ่งต้องถูกตัดสินเป็น unsettled ไม่ใช่ผ่านเงียบ', () => {
   assert.match(audit, /settled = stable > 0 && stable \* 2 >= a\.length/);
   assert.match(audit, /!downTextLen\.settled|!base\.settled/);

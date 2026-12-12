@@ -76,11 +76,19 @@ try { chromium = require('playwright').chromium; } catch { /* optional below */ 
    เคส A (ต้องแดง): โหนดคงที่หาย 5 ตัวอักษรจริง → ต้องรายงาน lost
    เคส B (ต้องเขียว): โหนดคงที่ครบ แต่ตัวเลขสดแกว่ง ±หลักหน่วย → ต้องไม่รายงาน
    เคส C (ต้องแดง): โหนดคงที่แกว่งเอง (settled=false) → รายงาน unsettled ไม่ใช่ผ่านเงียบ */
+// live feed (index.html #feedList): future-extras.js pushFeed prepends a new <li> every 3.8s
+// and trims to 5 items - an item stays briefly then falls off. That churn is intentional page
+// behaviour, not lost static text. Excluded from the static comparison by element id only.
+const LIVE_FEED_ID = 'feedList';
+function isLiveOwned(key) { return key === LIVE_FEED_ID || key.startsWith(LIVE_FEED_ID + '.') || key.startsWith(LIVE_FEED_ID + '#'); }
+function mulberry32(seed) { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function lostStaticChars(base, down) {
   if (!base || !down) return 0;
   /* ถ้าไม่ settled ทั้งคู่ — เทียบเฉพาะ len ของโหนด stable เท่านั้น (โหนดสด/โหนดที่ยัง bootstrap ไม่ถูกนับ)
      unsettled ไม่ใช่ "ผ่านเงียบ": จุดเรียกต้องรายงาน UNSETTLED แยกเมื่อ settled=false (ดู resilience) */
-  return Math.max(0, base.len - down.len);
+  const baseLen = base.liveLen != null ? base.len - base.liveLen : base.len;
+  const downLen = down.liveLen != null ? down.len - down.liveLen : down.len;
+  return Math.max(0, baseLen - downLen);
 }
 function staticSelfTest() {
   const fails = [];
@@ -105,6 +113,17 @@ function staticSelfTest() {
   const fDown = ['128,472', '04:51:03 — '].map(normE);
   const fLost = Math.max(0, eBase.reduce((a, t) => a + t.length, 0) - fDown.reduce((a, t) => a + t.length, 0));
   if (fLost <= 0) fails.push('F real content loss must still be caught after normalize');
+
+  // G: live feed churns (item falls off) but static text intact -> lost must be 0
+  const gBase = { len: 8000, liveLen: 150, settled: true }, gDown = { len: 7996, liveLen: 146, settled: true };
+  if (lostStaticChars(gBase, gDown) !== 0) fails.push('G live feed swing must be ignored, got ' + lostStaticChars(gBase, gDown));
+  // H: real static loss of 4 chars even though live feed grew -> must still report lost=4
+  const hBase = { len: 8000, liveLen: 150, settled: true }, hDown = { len: 8006, liveLen: 160, settled: true };
+  if (lostStaticChars(hBase, hDown) !== 4) fails.push('H real static loss must still fire, got ' + lostStaticChars(hBase, hDown));
+  // I: id boundary - feedList2 must not count as the live feed
+  if (!isLiveOwned('feedList') || !isLiveOwned('feedList.x') || !isLiveOwned('feedList#y')) fails.push('I live-owned key match broken');
+  if (isLiveOwned('feedList2') || isLiveOwned('feed')) fails.push('I live-owned boundary too loose');
+  if (typeof mulberry32(1) !== 'function') fails.push('I seeded rng missing');
   return fails;
 }
 
@@ -112,7 +131,7 @@ function staticSelfTest() {
    ตัวตรวจคำไทย/มาร์กอัป + self-test ของตัวมันเอง — ด่านที่ไม่เคยยิงคือด่านที่ไร้ค่า */
 async function copyGate() {
   const sf = staticSelfTest();
-  report(sf.length === 0, 'static-text gate self-test (real static loss caught, live-counter swing ignored, unsettled not judged)', sf.join(', ') || 'all 6 cases behave');
+  report(sf.length === 0, 'static-text gate self-test (real static loss caught, live-counter swing ignored, live feed swing ignored, unsettled not judged)', sf.join(', ') || 'all 9 cases behave');
   const { runCheck, selfTest } = await import('./check-copy.mjs');
   const st = selfTest();
   report(st.length === 0, 'copy gate self-test (catches misspelling / Thai-Latin join / dropped การันต์ / raw & / bad spacing)', st.join(', ') || 'all 5 classes caught');
@@ -164,7 +183,9 @@ async function main() {
            ข้อความจริงหลัง prefix/digit ยังถูกเทียบเต็ม — ถ้าเนื้อความหาย ยังแดงเหมือนเดิม */
         let t = rawT.replace(/^\d{2}:\d{2}:\d{2}\s*[—-]\s*/, '');
         if (/^[\d,]+$/.test(t)) t = '#';
-        out.push([el.tagName + '.' + (el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : ''), t]);
+        const live = !!el.closest('#feedList');
+        // literal id must match LIVE_FEED_ID above (evaluate() cannot see outer scope)
+        out.push([el.tagName + '.' + (el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : ''), t, live ? 1 : 0]);
       }
       return out;
     });
@@ -179,18 +200,19 @@ async function main() {
        settled = ตัดสินได้เมื่อ stable เป็นส่วนใหญ่ของโหนด (ครึ่งหนึ่งขึ้นไป) และมีโหนดให้เทียบอย่างน้อย 1 */
     const counts = new Map();
     for (const [, t] of b) counts.set(t, (counts.get(t) || 0) + 1);
+    let liveLen = 0;
     let len = 0, stable = 0;
-    for (const [, t] of a) {
+    for (const [, t, live] of a) {
       const c = counts.get(t) || 0;
-      if (c > 0) { counts.set(t, c - 1); stable++; len += t.length; }
+      if (c > 0) { counts.set(t, c - 1); stable++; len += t.length; if (live) liveLen += t.length; }
     }
     const settled = stable > 0 && stable * 2 >= a.length;
-    return { len, stable, total: a.length, settled };
+    return { len, liveLen, stable, total: a.length, settled };
   }
   async function settledTextLen(page) {
     /* คงชื่อเดิมไว้ (ผู้เรียกใช้เดิม) — คืนเฉพาะข้อความคงที่ */
     const s = await staticTextLen(page);
-    return { len: s.len, settled: s.settled, stableNodes: s.stable, totalNodes: s.total };
+    return { len: s.len, liveLen: s.liveLen, settled: s.settled, stableNodes: s.stable, totalNodes: s.total };
   }
   const probe = (p) => p.evaluate(() => {
     /* `document.fonts.check()` ตอบ true ให้ตระกูลที่ไม่รู้จัก (ถือเป็น system font) —
