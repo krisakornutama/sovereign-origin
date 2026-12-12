@@ -1263,3 +1263,12 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · เทสต์เกี่ยว 97/97 exit 0 (`graphics-proof`+`runner`+`ustate-cells`+`v3`+`verify-command`+`helpers-tracked`+`settings-motion-panel`) ไม่เพิ่ม dependency ใช้ Playwright/CDP ที่มีเดิม
   · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/gfx-reprove-verify.log`, 6.0 นาที) · บัญชีทดสอบ `proofapp_*` ลบแล้ว (เหลือ 0)
   ปิดงาน: commit `f4f1f53` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อ 2 เรื่อง dependency คงเดิมไว้ รออนุมัติเจ้าของแยก ไม่แตะ `package.json` ในรอบนี้
+
+- 2026-12-12 — `SEC-DEPSEC-002`: ปิด advisory ที่เหลือใน dev tooling ทั้งชุดเป็น 0 (แยกจากงานกราฟิก/ร้าน)
+  ที่มา: คำสั่งเจ้าของ 2026-12-12 อนุมัติแก้ `package.json` + verify + rebuild แพ็ก — ต่อจาก `DEPSEC-001` (production 0/0 แล้ว)
+  ขอบเขต: frontend `electron-builder ^26.18.1` + overrides `cross-spawn ^8.0.0`, `glob ^15.0.3` · core-api `c8 ^12.0.0` + overrides `cross-spawn ^8.0.0`, `glob ^15.0.3`, `minimatch ^11.0.12` · lockfile ทั้งสองฝั่ง + SBOM สร้างใหม่ — override เฉพาะ dev tooling ไม่แตะ dependency production
+  หลักฐาน:
+  · `npm audit` ทั้งสองฝั่ง **0 total** (frontend 11 → 0, core-api 5 → 0) · `node tools/deps-gate.mjs` exit 0 · `node tools/sbom.mjs --check` exit 0
+  · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/dep2-verify.log`, 6.2 นาที) — รวมขั้น coverage ที่ใช้ `c8` ใหม่
+  · rebuild แพ็ก: `electron:build` exit 0 สองรอบ (รอบแต้มตรา dirty สำหรับพิสูจน์เครื่องมือใหม่ + รอบหลัง commit ตรา `b5b0796` dirty=false, portable sha256 นำหน้า `c712abe7`) · ตัวรันเดิม `electron-builder --version` = 26.18.1, `c8 --version` = 12.0.0
+  ปิดงาน: commit `b5b0796` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อควรรู้: `glob ^15` เป็น override ข้าม major ของเครื่องมือเก่า — ถ้ารอบหน้า electron-builder/c8 งอแง ให้ดู overrides สองบรรทัดนี้ก่อน
