@@ -1253,3 +1253,13 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · รันจริงครั้งแรก: `node tools/order/pay-pages-browser-check.mjs` exit 0, 49 checks, failures ว่าง (log `.freebuff/logs/pay-browser.json`)
   · เทสต์การ์ดใน `pay-tier-qr.test.mjs` บังคับว่าไฟล์ด่านและจุดเช็กหลักต้องอยู่ครบ
   ปิดงาน: commit `6f401f7` บน branch `ai/security-audit-001` · ยังไม่ merge/push · หมายเหตุ: ข้อ 5 ของแผน (dependency 13 รายการ) ไม่ทำในรอบนี้ — ต้องขออนุมัติเจ้าของแยกเพราะ AGENTS ห้ามแตะ `package.json` เอง
+
+- 2026-12-12 — `GRAPHICS-REPROVE-001`: พิสูจน์ซ้ำด่านกราฟิก + แผง "ทำไมแสงไม่ขยับ" บนโค้ดปัจจุบัน (ตัวแพ็กตรา `624fa21`)
+  ที่มา: แผนข้อ 1+3 ที่เจ้าของอนุมัติ — หลังงานจ่ายตรง C2-PAY-007/008/009 ให้ปิดสองชิ้นค้างโดยไม่แตะงานจ่ายตรงและไม่แตะข้อ 2 (dependency 13 รายการ รออนุมัติแยก)
+  ขอบเขต: ตัวแพ็กเดิมตรา `e5bf73d` เก่ากว่า HEAD (เปลี่ยนเฉพาะ `electron/main.js`+`shell-helpers.cjs` ฝั่ง shell การนำทาง ไม่แตะโค้ดกราฟิก/แผง) ⇒ rebuild `npm run electron:build` exit 0 (ตราใหม่ commit `624fa21` dirty=false) สลับชุดไป `dist-bundle` แล้วรัน `node tools/graphics/run-proof.mjs` ไม่ข้ามตรา — ไม่แก้โค้ดเพิ่มทั้งสองชิ้นเพราะพิสูจน์แล้วผ่านตรง ๆ
+  หลักฐาน:
+  · ด่านกลาง exit 0: 6 เซลล์ (high/medium/low × dark/light) ค่า uState/uSpeed จริงครบ (high moving/0.28, medium moving/0.12, low stopped/0) + กฎ V8/V9/V11/V13/V16 = pass ทุกเซลล์ · แผง baseline `moving` (gates off ครบ) → บังคับ reduce `stopped`/`reduced-motion` → low-quality `stopped` — ค่าอ่านสดจาก `MotionStatusPanel` ผ่าน `decideShaderMotion` ตัวเดียวกับฉากจริง (log `.freebuff/logs/gfx-run-proof.log`)
+  · เช็กแดงเมื่อค่าลอย: สำเนารายงานแก้ `uSpeed`+`headBackground` → `proof.mjs --check` exit 1 ชี้ 7 จุด (V13/V16 + verdict โกหก) · รายงานจริง `--check` exit 0
+  · เทสต์เกี่ยว 97/97 exit 0 (`graphics-proof`+`runner`+`ustate-cells`+`v3`+`verify-command`+`helpers-tracked`+`settings-motion-panel`) ไม่เพิ่ม dependency ใช้ Playwright/CDP ที่มีเดิม
+  · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/gfx-reprove-verify.log`, 6.0 นาที) · บัญชีทดสอบ `proofapp_*` ลบแล้ว (เหลือ 0)
+  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อ 2 เรื่อง dependency คงเดิมไว้ รออนุมัติเจ้าของแยก ไม่แตะ `package.json` ในรอบนี้
