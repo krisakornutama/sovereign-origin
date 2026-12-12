@@ -52,7 +52,8 @@ router.get('/health', authenticate, async (_req, res) => {
 
 // GET /api/system/services — สถานะบริการจริง (DB / MQTT / Ollama)
 // หน้า /system ใช้แทนรายการ hardcode เดิมที่โชว์ "● Running" ตลอดเวลา
-router.get('/services', authenticate, async (_req, res) => {
+// SUPERADMIN เท่านั้น (NEXT1-012): หน้า /system เป็นหน้าเฉพาะ SUPERADMIN อยู่แล้วทั้งสามชั้น
+router.get('/services', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     res.json(await probeSystemServices());
   } catch {
@@ -61,7 +62,8 @@ router.get('/services', authenticate, async (_req, res) => {
 });
 
 // GET /api/system/processes - รายการ process ที่รันอยู่ (สำหรับปุ่ม killProcess)
-router.get('/processes', authenticate, async (_req, res) => {
+// SUPERADMIN เท่านั้น (NEXT1-012): ข้อมูลเครื่องโฮสต์ระดับเดียวกับ kill ที่ล็อกไว้แล้ว
+router.get('/processes', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     res.json(await listProcesses());
   } catch (err) {
@@ -107,13 +109,13 @@ router.get('/client-health', authenticate, async (req, res) => {
 });
 
 // ── WAN Monitor (Archer MR505 SIM) ──
-// GET /api/system/wan — สถานะเน็ตผ่านซิม ณ ปัจจุบัน
-router.get('/wan', authenticate, async (_req, res) => {
+// GET /api/system/wan — สถานะเน็ตผ่านซิม ณ ปัจจุบัน (SUPERADMIN เท่านั้น — NEXT1-012)
+router.get('/wan', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   res.json(getWanState());
 });
 
-// POST /api/system/wan/check — ตรวจครบทั้ง router + WAN (สด)
-router.post('/wan/check', authenticate, async (_req, res) => {
+// POST /api/system/wan/check — ตรวจครบทั้ง router + WAN (สด) (SUPERADMIN เท่านั้น — NEXT1-012)
+router.post('/wan/check', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     await checkRouterNow();
     const wan = await checkWanNow();
@@ -125,8 +127,8 @@ router.post('/wan/check', authenticate, async (_req, res) => {
   }
 });
 
-// GET /api/system/wan/devices — อุปกรณ์ที่ต่อ router ตอนนี้ + สแกนใหม่ทันที
-router.get('/wan/devices', authenticate, async (_req, res) => {
+// GET /api/system/wan/devices — อุปกรณ์ที่ต่อ router ตอนนี้ + สแกนใหม่ทันที (SUPERADMIN เท่านั้น — NEXT1-012)
+router.get('/wan/devices', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     const devices = await scanLanDevices();
     res.json({ devices, count: devices.length, subnet: getWanState().subnet });
@@ -135,8 +137,8 @@ router.get('/wan/devices', authenticate, async (_req, res) => {
   }
 });
 
-// POST /api/system/wan/speedtest — วัดความเร็วซิมจริง (โหลด ~2MB จาก Cloudflare)
-router.post('/wan/speedtest', authenticate, async (_req, res) => {
+// POST /api/system/wan/speedtest — วัดความเร็วซิมจริง (โหลด ~2MB จาก Cloudflare) (SUPERADMIN เท่านั้น — NEXT1-012)
+router.post('/wan/speedtest', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     res.json(await runSpeedtest());
   } catch (err) {
@@ -144,11 +146,11 @@ router.post('/wan/speedtest', authenticate, async (_req, res) => {
   }
 });
 
-// GET /api/system/wan/sim — ข้อมูลซิมจากใน router (สัญญาณ RSRP/SINR · data usage · clients ครบ)
+// GET /api/system/wan/sim — ข้อมูลซิมจากใน router (SUPERADMIN เท่านั้น — NEXT1-012) (สัญญาณ RSRP/SINR · data usage · clients ครบ)
 // เราเตอร์ไม่ตอบ = สถานะฮาร์ดแวร์ ไม่ใช่บั๊กเซิร์ฟเวอร์ — คืน 200 + loggedIn:false เสมอ
 // (เคสจริง 26/9: router กระตุก → throw → 500 → ui-sweep/nightly gate ติดยาทั้งเกต ทั้งที่ระบบปกติ
 //  และตอน login ไม่ผ่าน service เองก็คืน 200 degraded อยู่แล้ว — เคส throw จึงไม่สม่ำเสมอ)
-router.get('/wan/sim', authenticate, async (_req, res) => {
+router.get('/wan/sim', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     res.json(await fetchRouterSimData());
   } catch (err) {
