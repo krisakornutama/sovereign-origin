@@ -37,6 +37,7 @@
     "release:attest:verify": "node tools/attest-release.mjs --verify",
     "release:dry-run": "node tools/release-dry-run.mjs",
     "release:attest:revoke": "node tools/attest-release.mjs --revoke",
-    "release:attest:restore": "node tools/attest-release.mjs --restore"
+    "release:attest:restore": "node tools/attest-release.mjs --restore",
+    "verify:graphics:web": "node tools/graphics/proof-web.mjs"
   }
 }
