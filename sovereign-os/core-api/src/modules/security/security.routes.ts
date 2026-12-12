@@ -77,7 +77,7 @@ router.get('/firewall/blocks', authenticate, (req, res) => {
 // รับเฉพาะ IP เดี่ยว — `0.0.0.0/0` = บล็อกทุกทราฟฟิกขาเข้า (ล็อกตัวเองออกจากระบบ)
 const SINGLE_IP_ERROR = 'ip ต้องเป็น IP เดี่ยว (IPv4/IPv6) เท่านั้น — ไม่รับ CIDR/ช่วง IP/ชื่อโฮสต์';
 
-router.post('/firewall/block', authenticate, async (req, res) => {
+router.post('/firewall/block', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   const ip = normalizeSingleIp(req.body?.ip);
   if (!ip) return res.status(400).json({ error: SINGLE_IP_ERROR });
   try {
@@ -99,7 +99,7 @@ router.post('/firewall/block', authenticate, async (req, res) => {
 });
 
 // POST /api/security/firewall/unblock - ยกเลิกการ block IP
-router.post('/firewall/unblock', authenticate, async (req, res) => {
+router.post('/firewall/unblock', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   const ip = normalizeSingleIp(req.body?.ip);
   if (!ip) return res.status(400).json({ error: SINGLE_IP_ERROR });
   try {

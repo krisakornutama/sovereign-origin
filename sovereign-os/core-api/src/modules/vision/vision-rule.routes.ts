@@ -14,7 +14,7 @@ import { SUPERADMIN_ONLY } from '../../lib/roles';
 const router = Router();
 
 // ── ใบหน้าที่คุ้นเคย ──
-router.get('/known-faces', authenticate, async (_req, res) => {
+router.get('/known-faces', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     const faces = await listKnownFaces();
     res.json({ success: true, faces });
@@ -24,7 +24,7 @@ router.get('/known-faces', authenticate, async (_req, res) => {
 });
 
 // POST /api/vision/known-faces { name, photoUrl?, photoData?, dhash?, note? } — ลงทะเบียนคนคุ้นเคย
-router.post('/known-faces', authenticate, async (req, res) => {
+router.post('/known-faces', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     const { name, photoUrl, photoData, dhash, note } = req.body || {};
     const item = await addKnownFace({ name, photo_url: photoUrl, photo_data: photoData, dhash, note });
@@ -35,7 +35,7 @@ router.post('/known-faces', authenticate, async (req, res) => {
 });
 
 // DELETE /api/vision/known-faces/:id — ลบคนคุ้นเคย
-router.delete('/known-faces/:id', authenticate, async (req, res) => {
+router.delete('/known-faces/:id', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     await deleteKnownFace(req.params.id);
     res.json({ success: true });
@@ -45,7 +45,7 @@ router.delete('/known-faces/:id', authenticate, async (req, res) => {
 });
 
 // ── กฎการเฝ้าระวัง ──
-router.get('/rule', authenticate, async (_req, res) => {
+router.get('/rule', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     const rule = await getVisionRule();
     res.json({ success: true, rule });
@@ -55,7 +55,7 @@ router.get('/rule', authenticate, async (_req, res) => {
 });
 
 // PUT /api/vision/rule { enabled?, interval_min?, notify_telegram?, confidence_min?, only_strangers? }
-router.put('/rule', authenticate, async (req, res) => {
+router.put('/rule', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     const rule = await updateVisionRule(req.body || {});
     res.json({ success: true, rule });
@@ -65,7 +65,7 @@ router.put('/rule', authenticate, async (req, res) => {
 });
 
 // POST /api/vision/check { photoUrl? } — ตรวจด้วยมือ (หรือ worker ใช้ภาพล่าสุด)
-router.post('/check', authenticate, async (req, res) => {
+router.post('/check', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     const result = await runVisionCheck({ photo: (req.body || {}).photoUrl });
     res.json({ success: true, ...result });
@@ -75,7 +75,7 @@ router.post('/check', authenticate, async (req, res) => {
 });
 
 // ── ประวัติแจ้งเตือน ──
-router.get('/alerts', authenticate, async (_req, res) => {
+router.get('/alerts', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     const alerts = await prisma.visionAlert.findMany({ orderBy: { created_at: 'desc' }, take: 100 });
     res.json({ success: true, alerts });
@@ -100,7 +100,7 @@ router.get('/honeypot', authenticate, requireRole(...SUPERADMIN_ONLY), async (_r
 });
 
 // POST /api/vision/alerts/:id/clear — ทำเครื่องหมายว่าจัดการแล้ว
-router.post('/alerts/:id/clear', authenticate, async (req, res) => {
+router.post('/alerts/:id/clear', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     await prisma.visionAlert.update({ where: { id: req.params.id }, data: { cleared: true } });
     res.json({ success: true });

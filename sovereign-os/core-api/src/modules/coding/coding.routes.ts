@@ -15,7 +15,7 @@ import { SUPERADMIN_ONLY } from '../../lib/roles';
 const router = Router();
 
 // POST /api/coding/jobs { task, model?, reasoningEffort?, autonomy?, imageBase64? } — สั่งงานเขียนโค้ด
-router.post('/jobs', authenticate, async (req, res) => {
+router.post('/jobs', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     const { id } = await createCodingJob(String(req.body?.task ?? ''), {
       model: String(req.body?.model || ''),
@@ -32,7 +32,7 @@ router.post('/jobs', authenticate, async (req, res) => {
 });
 
 // GET /api/coding/jobs — รายการงานทั้งหมด (poll ได้)
-router.get('/jobs', authenticate, async (_req, res) => {
+router.get('/jobs', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
   try {
     const jobs = await listCodingJobs();
     res.json({ jobs });
@@ -42,7 +42,7 @@ router.get('/jobs', authenticate, async (_req, res) => {
 });
 
 // DELETE /api/coding/jobs/:id
-router.delete('/jobs/:id', authenticate, async (req, res) => {
+router.delete('/jobs/:id', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     await deleteCodingJob(req.params.id);
     res.json({ success: true });
@@ -62,7 +62,7 @@ router.post('/jobs/:id/apply', authenticate, requireRole(...SUPERADMIN_ONLY), as
 });
 
 // POST /api/coding/suggest { task, summary } — เสนอทางต่อ 2-4 ตัวเลือก
-router.post('/suggest', authenticate, async (req, res) => {
+router.post('/suggest', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, res) => {
   try {
     const opts = await suggestNext(String(req.body?.task ?? ''), String(req.body?.summary ?? ''));
     res.json({ suggestions: opts });

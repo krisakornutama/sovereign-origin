@@ -45,7 +45,7 @@ router.put('/focus', authenticate, requireRole(...SUPERADMIN_ONLY), (req, res) =
   res.json(governorStatus());
 });
 
-router.post('/cycle', authenticate, asyncRoute(async (_req, res) => {
+router.post('/cycle', authenticate, requireRole(...SUPERADMIN_ONLY), asyncRoute(async (_req, res) => {
   const r = await runGovernorCycle({ force: true });
   if (!r.ok) return res.status(400).json({ error: r.reason || 'cycle failed' });
   res.json(governorStatus());
