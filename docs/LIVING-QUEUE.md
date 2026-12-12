@@ -1262,4 +1262,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · เช็กแดงเมื่อค่าลอย: สำเนารายงานแก้ `uSpeed`+`headBackground` → `proof.mjs --check` exit 1 ชี้ 7 จุด (V13/V16 + verdict โกหก) · รายงานจริง `--check` exit 0
   · เทสต์เกี่ยว 97/97 exit 0 (`graphics-proof`+`runner`+`ustate-cells`+`v3`+`verify-command`+`helpers-tracked`+`settings-motion-panel`) ไม่เพิ่ม dependency ใช้ Playwright/CDP ที่มีเดิม
   · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/gfx-reprove-verify.log`, 6.0 นาที) · บัญชีทดสอบ `proofapp_*` ลบแล้ว (เหลือ 0)
-  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อ 2 เรื่อง dependency คงเดิมไว้ รออนุมัติเจ้าของแยก ไม่แตะ `package.json` ในรอบนี้
+  ปิดงาน: commit `f4f1f53` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อ 2 เรื่อง dependency คงเดิมไว้ รออนุมัติเจ้าของแยก ไม่แตะ `package.json` ในรอบนี้
