@@ -1282,3 +1282,13 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · พิสูจน์แดงเมื่อค่าเพี้ยน: สำเนาด่านแก้ยอดคาดหวัง → exit 1 ชี้ 6 จุดการ์ดยอดโอน (log `.freebuff/logs/pay-browser-drift.json`)
   · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/pay10-verify.log`, 7.2 นาที) · pricing:check/sale:guard ผ่านก่อนรอบนี้
   ปิดงาน: commit `ea6325f` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ไม่แตะ portfolio/package.json/กราฟิกในรอบนี้ (งานร้านหลัก commit `6f401f7` คงเดิม)
+
+- 2026-12-12 — `NEXT1-001`: ทำตามแผนปิดงาน — สแกนความลับสะอาด, pack ตรง HEAD, restore พิสูจน์ได้, ASSET แนะนำ: ตัวแพ็ก stamp `4bcc469` dirty=false · health :3001=200 · web :3000=200
+  ที่มา: แผนที่อนุมัติในเธรด (ข้อ 1–6) — ไม่ push/merge ในรอบนี้เพราะเจ้าของยังไม่สั่งคำว่า push
+  หลักฐาน:
+  · สแกนความลับช่วง origin/main..HEAD (นับอย่างเดียว ไม่พิมพ์ค่า): sk_live/sk_test/ghp_/github_pat_/AKIA/PRIVATE KEY/JWT แบบ eyJ = **0 ทุกแบบ** ·
+  · rebuild `electron:build` exit 0 ตราใหม่ `4bcc469` dirty=false · sync ชุดไป `dist-bundle` แล้ว (win-unpacked + portable 189,321,721 B) · ยัง**ไม่ restart :3001** (container mount src แล้วรัน build ตอนบูต — restart เป็นการตัดสินใจของเจ้าของตาม DEPSEC-001)
+  · **Restore พิสูจน์สำเร็จแบบแยกฐาน**: backup `20261209_064600.sql.gz` (7,748,263 B → SQL 51,108,003 ตัว) กู้ลง DB ชั่วคราว `sovereign_restore_proof` ได้ exit 0, 153 ตาราง, users=7, ERROR 2 บรรทัดเฉพาะ Timescale hypertable — แล้ว DROP DB ทิ้ง, live users=7 เท่าเดิม (log `.freebuff/logs/restore-proof2.log`)
+  · ⚠️ **เหตุการณ์ระหว่างพิสูจน์ (ต้องรู้)**: รอบแรกใช้วิธี schema ซึ่งใช้ไม่ได้กับ dump นี้ เพราะ dump มี `search_path=''` + ชื่อตารางระบุ `public.` ตรง ๆ ทำให้ COPY บางส่วนลง public จริง — ตารางที่มี PK ถูกกันไว้, `asset_prices` (2,541 แถว) ไม่ซ้ำ, แต่ `sensor_telemetry` (ไม่มี PK) มีแถวซ้ำตามกลุ่ม (time,node_id,device_id,metric,value) 422,377 กลุ่ม ในแถว time<2026-12-10 (849,225 แถว vs distinct 426,848) — **ยังไม่ลบอะไร** รอเจ้าของอนุมัติวิธีเก็บกวาด (ลบแถวซ้ำคงแถวแรก) · log `.freebuff/logs/restore-proof.log`
+  · Host audit อ่านอย่างเดียวรอบนี้: RunAsPPL=1 · WinDefend=Stopped (0x800106ba) — ยังซ่อมไม่ได้เพราะต้อง UAC จากเจ้าของ (`tools/security/repair-defender.cmd`) · SEC-037/042/043 คง in-progress
+  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ push/merge · ข้อ 5 Gumroad รอข้อมูลเจ้าของ · ข้อ 6 drift/size คงเดิมไว้แตะเฉพาะตอนแก้ไฟล์เกี่ยวข้อง
