@@ -262,7 +262,7 @@ test('ปุ่มคัดลอก: เลขบัญชี + ยอดโอ
 
 test('มีด่านเบราว์เซอร์จริง commit ไว้ (pay-pages-browser-check) ต้องเช็กทุก tier x 2 หน้า', () => {
   const bc = read('tools/order/pay-pages-browser-check.mjs');
-  for (const w of ['pay.html', 'pay-en.html', 'data-qr-img', 'data-pay-thb', 'data-slip-mail', '?tier=']) {
+  for (const w of ['pay.html', 'pay-en.html', 'data-qr-img', 'data-pay-thb', 'data-slip-mail', '?tier=', 'data-copy-amount', 'clipboard', 'invalidtier']) {
     assert.ok(bc.includes(w), `browser-check ต้องเช็ก "${w}"`);
   }
 });

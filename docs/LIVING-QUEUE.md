@@ -1272,3 +1272,13 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/dep2-verify.log`, 6.2 นาที) — รวมขั้น coverage ที่ใช้ `c8` ใหม่
   · rebuild แพ็ก: `electron:build` exit 0 สองรอบ (รอบแต้มตรา dirty สำหรับพิสูจน์เครื่องมือใหม่ + รอบหลัง commit ตรา `b5b0796` dirty=false, portable sha256 นำหน้า `c712abe7`) · ตัวรันเดิม `electron-builder --version` = 26.18.1, `c8 --version` = 12.0.0
   ปิดงาน: commit `b5b0796` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อควรรู้: `glob ^15` เป็น override ข้าม major ของเครื่องมือเก่า — ถ้ารอบหน้า electron-builder/c8 งอแง ให้ดู overrides สองบรรทัดนี้ก่อน
+
+- 2026-12-12 — `C2-PAY-010`: ด่านเบราว์เซอร์หน้าจ่ายตรงต้องกดปุ่มคัดลอกจริงและเช็ก tier ผิดค่า → Home
+  ที่มา: ทบทวนเกณฑ์ปิดงาน C2-PAY-007/008/009 — ด่านเดิม 49 checks ไม่ได้กดคัดลอกในเบราว์เซอร์จริง
+  ขอบเขต: เพิ่มใน `tools/order/pay-pages-browser-check.mjs` — stub clipboard แล้วกด `data-copy` (บัญชี 4440626505) + `data-copy-amount` (ยอดเปล่าตาม tier) ทุก tier × 2 หน้า และเคส `?tier=invalidtier` ต้องตก Home · ไม่แตะ `portfolio/` ไม่แตะ dependency/กราฟิก
+  หลักฐาน:
+  · เทสต์คุมด่านแดงก่อนแก้ (exit 1: browser-check ไม่มี data-copy-amount) → เขียว 10/10
+  · รันจริง `node tools/order/pay-pages-browser-check.mjs` exit 0, **63 checks** failures ว่าง (log `.freebuff/logs/pay-browser-v2.json`): เพิ่มกดคัดลอกเลขบัญชี 4440626505 + คัดลอกยอดเปล่า 1990/6990/20990 ทุก tier × 2 หน้า, `?tier=invalidtier` และไม่มี tier → Home ทั้งคู่
+  · พิสูจน์แดงเมื่อค่าเพี้ยน: สำเนาด่านแก้ยอดคาดหวัง → exit 1 ชี้ 6 จุดการ์ดยอดโอน (log `.freebuff/logs/pay-browser-drift.json`)
+  · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/pay10-verify.log`, 7.2 นาที) · pricing:check/sale:guard ผ่านก่อนรอบนี้
+  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push · ไม่แตะ portfolio/package.json/กราฟิกในรอบนี้ (งานร้านหลัก commit `6f401f7` คงเดิม)

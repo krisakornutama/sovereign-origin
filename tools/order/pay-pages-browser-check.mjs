@@ -45,7 +45,14 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await context.newPage();
+    // จับค่าที่ปุ่มคัดลอกเขียนจริง (clipboard ของเบราว์เซอร์หัวขาดอ่านกลับไม่ได้เสถียร) — กดปุ่มจริงแต่ stub ตัวเขียน
+    await page.addInitScript(() => {
+      window.__copied = [];
+      const orig = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText.bind(navigator.clipboard) : null;
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__copied.push(String(x)); if (orig) { try { await orig(String(x)); } catch {} } return undefined; } }, configurable: true });
+    });
     const consoleErrors = [];
     page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     page.on('pageerror', (e) => consoleErrors.push(String(e)));
@@ -75,6 +82,15 @@ async function main() {
         check(`${label} อีเมลเขียนให้`, state.mail.includes('SO-') && state.mail.includes(tier.name) && state.mail.includes(String(tier.thb)), state.mail.slice(0, 120));
         check(`${label} ไม่ล้นจอ 390px`, !state.overflow, 'scrollWidth overflow');
 
+        // กดปุ่มคัดลอกจริง: เลขบัญชีคงที่ + ยอดเปล่าตามแพ็กเกจ (กันพิมพ์เลขผิดบนมือถือเครื่องเดียว)
+        await page.evaluate(() => { window.__copied = []; });
+        await page.click('[data-copy]');
+        await page.click('[data-copy-amount]');
+        await page.waitForTimeout(80);
+        const copied = await page.evaluate(() => window.__copied || []);
+        check(`${label} คัดลอกเลขบัญชี`, copied[0] === '4440626505', copied.join(','));
+        check(`${label} คัดลอกยอดโอน`, copied[1] === String(tier.thb), copied.join(','));
+
         // คลิกสลับไปอีกแพ็กเกจ ต้องตามทันที
         const other = pricing.tiers.find((t) => t.id !== tier.id);
         await page.click(`input[name="pay-tier"][value="${other.id}"]`);
@@ -85,6 +101,18 @@ async function main() {
         }));
         check(`${label} คลิก→${other.id}`, after.qr === `qr/${other.id}.svg` && after.cardThb === baht(other.thb), `${after.qr} ${after.cardThb}`);
       }
+    }
+    // ค่า tier แปลก/ไม่มี ต้องตก Home อย่างปลอดภัย (ไม่เดายอดจาก tier แปลก)
+    const home = pricing.tiers.find((x) => x.id === 'home');
+    for (const q of ['?tier=invalidtier', '']) {
+      await page.goto(`${base}/pay.html${q}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(150);
+      const st = await page.evaluate(() => ({
+        qr: document.querySelector('[data-qr-img]')?.getAttribute('src') || '',
+        checked: document.querySelector('[data-tier]:checked')?.value || '',
+        cardThb: document.querySelector('[data-pay-thb]')?.textContent.trim() || '',
+      }));
+      check(`pay.html${q || '(no tier)'} ตก Home`, st.qr === `qr/${home.id}.svg` && st.checked === 'home' && st.cardThb === baht(home.thb), `${st.checked} ${st.qr} ${st.cardThb}`);
     }
     check('console error เป็น 0', consoleErrors.length === 0, consoleErrors.join(' | ').slice(0, 300));
   } finally {
