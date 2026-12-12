@@ -54,9 +54,15 @@ Set-Service WinDefend -StartupType Automatic
 Start-Service WinDefend
 Get-MpComputerStatus | Select-Object AMRunningMode, AntivirusEnabled, RealTimeProtectionEnabled
 
-# 3) ถ้ายัง 577: อัปเดต platform ผ่าน Windows Update
+# 3) ถ้ายัง 577 หลัง sfc/DISM: อัปเดต platform ตามลำดับ Microsoft
+#    (สคริปต์พร้อมใช้: tools/security/repair-defender-platform.cmd — รันแบบ administrator เท่านั้น)
 UsoClient StartScan
 ```
+
+ขั้นอัปเดตแพลตฟอร์ม (`tools/security/repair-defender-platform.cmd`, ต้องกด UAC เอง) เรียงตามลำดับ:
+ลบ definition ทั้งหมด → `ResetPlatform` → ลบค่านโยบาย `Disable*` ที่เหลือ → `WdEnable` →
+อัปเดตลายเซ็น `-MMPC` → ลองเปิด `WinDefend` และรายงานสถานะจริง ถ้ายัง error 577 ให้หยุดตรงนั้น
+ไม่เดินไปติดตั้ง Windows ทับหรือเคลียร์พื้นที่ดิสก์ในรอบเดียวกัน
 
 ถ้าทั้งสามขั้นไม่แก้ → in-place repair install (Media Creation Tool, เลือก "Keep files and apps")
 ก่อนถึงขั้นนั้นให้ export หลักฐาน: `Get-WinEvent -LogName 'Microsoft-Windows-CodeIntegrity/Operational' -MaxEvents 50`
