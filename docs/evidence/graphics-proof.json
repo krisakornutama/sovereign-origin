@@ -2,22 +2,22 @@
   "version": 3,
   "origin": "app://localhost",
   "cdp": "http://127.0.0.1:9247",
-  "generatedAt": "2026-12-11T23:57:02.330Z",
+  "generatedAt": "2026-12-12T19:06:23.036Z",
   "mode": "forced-motion",
   "buildStamp": {
     "stamp": {
-      "commit": "624fa21e000560221f3692595200dd2ef09d3e78",
+      "commit": "6fd4a62c3b86c03b2cc100fdd01978d6cb46e752",
       "dirty": false,
-      "builtAt": "2026-12-11T23:39:15.718Z",
+      "builtAt": "2026-12-12T18:43:23.378Z",
       "source": "build-static"
     },
-    "headCommit": "624fa21e000560221f3692595200dd2ef09d3e78",
+    "headCommit": "6fd4a62c3b86c03b2cc100fdd01978d6cb46e752",
     "changedFiles": []
   },
   "ui": {
     "systemReducedMotion": true,
     "forcedReducedMotion": "no-preference",
-    "rafFrames": 8,
+    "rafFrames": 7,
     "windowVisible": true
   },
   "cells": [
@@ -38,11 +38,11 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(255, 255, 255, 0.07) 47%, rgba(231, 200, 126, 0.06) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "-22.9447% 0px",
-        "p1": "-22.9447% 0px",
-        "p2": "1.12794% 0px",
+        "headPosition": "-25.2869% 0px",
+        "p1": "-25.2869% 0px",
+        "p2": "-3.76133% 0px",
         "moved": true,
-        "rafFrames": 8,
+        "rafFrames": 7,
         "hasMain": true,
         "hasSidebar": true,
         "uReasons": "none"
@@ -72,11 +72,11 @@
         "headPlayState": "running",
         "headGradient": true,
         "headBackground": "linear-gradient(115deg, rgba(0, 0, 0, 0) 30%, rgba(5, 122, 85, 0.14) 47%, rgba(180, 83, 9, 0.1) 56%, rgba(0, 0, 0, 0) 70%)",
-        "headPosition": "56.6277% 0px",
-        "p1": "56.6277% 0px",
-        "p2": "19.8176% 0px",
+        "headPosition": "-17.9567% 0px",
+        "p1": "-17.9567% 0px",
+        "p2": "10.8075% 0px",
         "moved": true,
-        "rafFrames": 8,
+        "rafFrames": 7,
         "hasMain": true,
         "hasSidebar": true,
         "uReasons": "none"
@@ -110,7 +110,7 @@
         "p1": "45% 0px",
         "p2": "45% 0px",
         "moved": false,
-        "rafFrames": 13,
+        "rafFrames": 29,
         "hasMain": true,
         "hasSidebar": true,
         "uReasons": "none"
@@ -144,7 +144,7 @@
         "p1": "45% 0px",
         "p2": "45% 0px",
         "moved": false,
-        "rafFrames": 44,
+        "rafFrames": 33,
         "hasMain": true,
         "hasSidebar": true,
         "uReasons": "none"
@@ -178,7 +178,7 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 90,
+        "rafFrames": 95,
         "hasMain": true,
         "hasSidebar": true,
         "uReasons": "low-quality"
@@ -212,7 +212,7 @@
         "p1": "0% 0%",
         "p2": "0% 0%",
         "moved": false,
-        "rafFrames": 63,
+        "rafFrames": 18,
         "hasMain": true,
         "hasSidebar": true,
         "uReasons": "low-quality"
