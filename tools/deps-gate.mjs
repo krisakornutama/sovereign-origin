@@ -7,6 +7,12 @@
 // อยู่ที่ tools/ ไม่ใช่ tools/security/ เพราะโฟลเดอร์นั้นคือขอบเขต "สคริปต์ host"
 // (admin/scheduled task) ที่มี manifest hash เข้มงวด — สคริปต์นี้รันใน CI เท่านั้น
 //
+// DEPSEC-004 (13 ธ.ค. 69): ขอบเขต audit ขยายจากการตัดสินแบบมีหลักฐานสด —
+//   root             ไม่มี dependencies เลย (lock ว่างที่ commit ไว้) กัน ENOLOCK เงียบ
+//   agent-runner     ใช้ node stdlib ล้วน ไม่มี dependencies (lock ว่างเช่นกัน)
+//   .opencode        มี @opencode-ai/plugin จริง — เดิม gitignore manifest+lock และ
+//                    audit พัง 3 critical/3 high; ตอนนี้ pin 1.19.6 + overrides และ
+//                    ขึ้น git แล้ว (ตัดสินละเอียดใน tools/test/deps-expanded-scope.test.mjs)
 // เบสไลน์: tools/deps-audit-baseline.json — ใช้เฉพาะ advisory ที่ยอมรับไว้แล้ว
 // พร้อมเหตุผลและวันหมดอายุ (แบบเดียวกับ tools/boundary-baseline.json)
 // ⇒ ของที่ค้างอยู่ไม่ทำให้ CI แดงทั้งกระดาน แต่ของใหม่ถูกจับทันที
@@ -18,7 +24,13 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
 const BASELINE_FILE = path.join(here, 'deps-audit-baseline.json');
-const TARGETS = ['sovereign-frontend', 'sovereign-os/core-api'];
+const TARGETS = [
+  'sovereign-frontend',
+  'sovereign-os/core-api',
+  '.', // root: deps ว่างโดยตัดสิน (DEPSEC-004) — audit ต้องตอบได้ ไม่ใช่ ENOLOCK
+  'sovereign-os/agent-runner', // stdlib ล้วน ไม่มี deps (DEPSEC-004)
+  '.opencode', // @opencode-ai/plugin pin + overrides (DEPSEC-004)
+];
 const FAIL_SEVERITIES = new Set(['high', 'critical']);
 
 export function loadBaseline() {
@@ -94,7 +106,7 @@ function main() {
     console.error('\nแก้ด้วย overrides/อัปเกรด หรือเพิ่ม baseline พร้อมเหตุผล + วันหมดอายุ (ต้องรีวิวใน PR)');
     process.exit(1);
   }
-  console.log('\n✔ deps-gate ผ่าน (production dependencies)');
+  console.log('\n✔ deps-gate ผ่าน (production dependencies + DEPSEC-004 targets)');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

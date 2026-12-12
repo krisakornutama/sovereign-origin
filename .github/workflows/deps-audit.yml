@@ -27,6 +27,8 @@ jobs:
         run: |
           npm ci --omit=dev --no-fund --no-audit --prefix sovereign-frontend
           npm ci --omit=dev --no-fund --no-audit --prefix sovereign-os/core-api
+          # DEPSEC-004: .opencode/plugin ต้องตรวจได้ใน CI (manifest+lock ขึ้น git แล้ว)
+          npm ci --omit=dev --no-fund --no-audit --prefix .opencode
       - name: Dependency audit gate (high/critical)
         run: node tools/deps-gate.mjs
       - name: SBOM ตรงกับ lock (C1)
