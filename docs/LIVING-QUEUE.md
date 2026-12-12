@@ -1281,4 +1281,4 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   · รันจริง `node tools/order/pay-pages-browser-check.mjs` exit 0, **63 checks** failures ว่าง (log `.freebuff/logs/pay-browser-v2.json`): เพิ่มกดคัดลอกเลขบัญชี 4440626505 + คัดลอกยอดเปล่า 1990/6990/20990 ทุก tier × 2 หน้า, `?tier=invalidtier` และไม่มี tier → Home ทั้งคู่
   · พิสูจน์แดงเมื่อค่าเพี้ยน: สำเนาด่านแก้ยอดคาดหวัง → exit 1 ชี้ 6 จุดการ์ดยอดโอน (log `.freebuff/logs/pay-browser-drift.json`)
   · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/pay10-verify.log`, 7.2 นาที) · pricing:check/sale:guard ผ่านก่อนรอบนี้
-  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ยังไม่ merge/push · ไม่แตะ portfolio/package.json/กราฟิกในรอบนี้ (งานร้านหลัก commit `6f401f7` คงเดิม)
+  ปิดงาน: commit `ea6325f` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ไม่แตะ portfolio/package.json/กราฟิกในรอบนี้ (งานร้านหลัก commit `6f401f7` คงเดิม)
