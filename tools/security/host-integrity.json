@@ -22,6 +22,8 @@
     "tools/security/harden-host.ps1": "0446b056b1a0c7a7364eefcf2a64d3e10e0ffc864985b2fb4dc181642eab3ed8",
     "tools/security/host-audit.ps1": "7469a03981c8bb5cbf9d9edab150313036f111ff6c74dd81ca0e83bedfc25591",
     "tools/security/host-network-guard.mjs": "04b82cd00bf48ccabc6ecd76673cc06e05c54a0117f2f8bf6c92dd11a957f44c",
+    "tools/security/repair-defender-platform.cmd": "6294057cd481e08a8b76d0a9a84658c534099ae83c0b5dd5f9e3cafefcf9187a",
+    "tools/security/repair-defender-platform.ps1": "2e4dd7da77e9f2279e5b803dd1291232bfbf3981e16e9ef02f0f57b9f224cdb5",
     "tools/security/repair-defender.cmd": "746f69e981df69241c09c5450ce726d135ad5d0f060fede2e048386cd52ac06c",
     "tools/security/repair-defender.ps1": "96f1545e2eabb78460990c5f8782fc7601068f815ac6095e1428f739fa826dba",
     "tools/security/repair-host-network.cmd": "0e05d36487e21205ec8029ea10c0d50701eedf15224785e3bede4362f9f8e1c5",
