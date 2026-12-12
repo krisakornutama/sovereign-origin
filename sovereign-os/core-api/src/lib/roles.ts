@@ -26,6 +26,9 @@ export const WRITE_ROLES = [...ADMIN_ROLES, 'OPERATOR'] as const;
 /** เขียนข้อมูลระดับสาขา — SITE_ADMIN เห็น/แก้เฉพาะ assigned_site_id ของตัวเอง */
 export const SITE_WRITE_ROLES = [...ADMIN_ROLES, 'SITE_ADMIN', 'OPERATOR'] as const;
 
+/** Read-only gate (NEXT1-011): GET routes that pages call for every signed-in adult role (SUPERADMIN/NODE_ADMIN/OPERATOR). Writes and narrow reads (e.g. /vision/honeypot) stay SUPERADMIN_ONLY. */
+export const READ_ROLES = [...WRITE_ROLES] as const;
+
 /**
  * role ที่ "มอบให้ผู้ใช้คนอื่นได้" ผ่าน /api/users และคำเชิญ
  * ไม่รวม SYSTEM_AI/KID โดยเจตนา — เชิญ SYSTEM_AI เข้ามาคือให้ AI มี token

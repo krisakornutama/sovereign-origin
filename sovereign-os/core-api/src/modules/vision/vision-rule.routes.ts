@@ -9,12 +9,12 @@ import {
   updateVisionRule,
   runVisionCheck,
 } from '../../services/vision-rule.service';
-import { SUPERADMIN_ONLY } from '../../lib/roles';
+import { SUPERADMIN_ONLY, READ_ROLES } from '../../lib/roles';
 
 const router = Router();
 
 // ── ใบหน้าที่คุ้นเคย ──
-router.get('/known-faces', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
+router.get('/known-faces', authenticate, requireRole(...READ_ROLES), async (_req, res) => {
   try {
     const faces = await listKnownFaces();
     res.json({ success: true, faces });
@@ -45,7 +45,7 @@ router.delete('/known-faces/:id', authenticate, requireRole(...SUPERADMIN_ONLY),
 });
 
 // ── กฎการเฝ้าระวัง ──
-router.get('/rule', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
+router.get('/rule', authenticate, requireRole(...READ_ROLES), async (_req, res) => {
   try {
     const rule = await getVisionRule();
     res.json({ success: true, rule });
@@ -75,7 +75,7 @@ router.post('/check', authenticate, requireRole(...SUPERADMIN_ONLY), async (req,
 });
 
 // ── ประวัติแจ้งเตือน ──
-router.get('/alerts', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
+router.get('/alerts', authenticate, requireRole(...READ_ROLES), async (_req, res) => {
   try {
     const alerts = await prisma.visionAlert.findMany({ orderBy: { created_at: 'desc' }, take: 100 });
     res.json({ success: true, alerts });

@@ -10,7 +10,7 @@ import {
   suggestNext,
   applyFilesToProject,
 } from '../../services/coding-agent.service';
-import { SUPERADMIN_ONLY } from '../../lib/roles';
+import { SUPERADMIN_ONLY, READ_ROLES } from '../../lib/roles';
 
 const router = Router();
 
@@ -32,7 +32,7 @@ router.post('/jobs', authenticate, requireRole(...SUPERADMIN_ONLY), async (req, 
 });
 
 // GET /api/coding/jobs — รายการงานทั้งหมด (poll ได้)
-router.get('/jobs', authenticate, requireRole(...SUPERADMIN_ONLY), async (_req, res) => {
+router.get('/jobs', authenticate, requireRole(...READ_ROLES), async (_req, res) => {
   try {
     const jobs = await listCodingJobs();
     res.json({ jobs });
