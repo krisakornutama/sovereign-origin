@@ -40,6 +40,11 @@ describe('แกนตัดสินสลิป — ขอบเขตบร�
     assert.ok(fs.existsSync(path.join(ROOT, TEST)), `ไม่พบ ${TEST}`);
     assert.match(read(TEST), /evaluateSlip/, 'เทสต์ต้องเรียกใช้ตัวตัดสินจริง');
     const pkg = JSON.parse(read(PKG));
-    assert.match(pkg.scripts.test, /tests\/\*\.test\.ts/, 'สคริปต์ test ต้องเก็บ tests/*.test.ts');
+    if (/run-with-signals\.mjs/.test(pkg.scripts.test)) {
+      // ตัวรันเฉพาะเก็บไฟล์จาก glob tests/*.test.ts เอง (run-with-signals.mjs) — ยืนยัน glob ยังอยู่กับตัวรัน
+      assert.match(read('sovereign-os/core-api/tests/run-with-signals.mjs'), /globSync\('tests\/\*\.test\.ts'\)/, 'ตัวรันต้องเก็บ tests/*.test.ts');
+    } else {
+      assert.match(pkg.scripts.test, /tests\/\*\.test\.ts/, 'สคริปต์ test ต้องเก็บ tests/*.test.ts');
+    }
   });
 });

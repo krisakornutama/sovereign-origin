@@ -10,7 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "test": "tsx --test --test-concurrency=1 \"tests/*.test.ts\"",
+    "test": "tsx tests/run-with-signals.mjs",
     "test:integration": "tsx --test --test-concurrency=1 \"tests/integration/*.test.ts\""
   },
   "dependencies": {
