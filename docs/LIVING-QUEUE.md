@@ -235,6 +235,7 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 | GRAPHICS-HELPERS-001 | **ย้ายตัวช่วยสร้าง/ล้างบัญชีทดสอบและโชว์หน้าต่างเข้า git** — เดิม `tools/graphics/run-proof.mjs` เรียก `.freebuff/proof-account.mjs` + `.freebuff/v6-cleanup.mjs` (โฟลเดอร์ gitignore) และเขียนสคริปต์โชว์หน้าต่างลง `.freebuff/proof003-show.ps1` เอง ทำให้ clone ใหม่/เครื่องอื่นรันด่านคำสั่งเดียวไม่ได้ ⇒ ย้ายสร้างบัญชีเป็น `tools/graphics/proof-account.mjs`, ล้างบัญชีเป็น `tools/graphics/proof-cleanup.mjs`, โชว์หน้าต่างเป็น `tools/graphics/show-proof-window.ps1` (track ใน git, หา ROOT จาก `import.meta.dirname` ไม่ hardcode พาธเครื่อง, รับ `PROOF_API_URL`) และตัวรันเรียกไฟล์ใต้ `tools/graphics/` ตรง ๆ (Path ปิดแอปใช้ PowerShell -Command ไม่เขียนไฟล์อีก) · เหลือ `.freebuff/proof-session.json` เป็นไฟล์ลับตอนรันจริงเท่านั้น + เพิ่ม `.gitignore` กัน `proof-session.json`/`sovereign-os/core-api/proof-app-origin.json` · ไม่แก้พฤติกรรมวัด ไม่เพิ่ม dependency | คำสั่งเจ้าของ 2026-12-11 (แผนไอเดียข้อ 1 ต่อจาก GRAPHICS-PORTABLE-001) | in-progress 2026-12-11 | เทสต์ใหม่ `tools/test/graphics-helpers-tracked.test.mjs` แดง exit 1 (ไม่มีไฟล์ + `proof-app-origin.json` ไม่ถูก gitignore) → ชุดกราฟิก 5 ไฟล์ **90/90 exit 0** (.freebuff/logs/helpers-green1.log) · รันจริงโดยย้ายไฟล์เก่า `.freebuff/proof-account.mjs`/`v6-cleanup.mjs` ออกก่อน: `node tools/graphics/run-proof.mjs --keep-app` **exit 0** ไม่ข้ามตรา (.freebuff/logs/helpers-runproof.log, `proofapp left: 0`) | done 2026-12-11 | `.freebuff/logs/helpers-green1.log` 90/90 · `.freebuff/logs/helpers-runproof.log` RUN_EXIT=0 · header/log นี้เติมหลัง commit |
 | GRAPHICS-USTATE-001 | **เก็บ uState/uSpeed จริงครบ 6 เซลล์ (ต่อจาก GRAPHICS-HELPERS-001)** — เดิมรายงานทุกเซลล์เป็น null เพราะธาตุ `[data-shader-motion]` มีเฉพาะแผงในหน้า Settings แต่ด่านวัดหน้า dashboard ⇒ ตัวเก็บค่าเพิ่ม `readScenePanelCells` อ่านแผง Settings รายเซลล์ (ตั้งระดับ/ธีมตามเซลล์ เลื่อนแผงเข้าจอใต้เงื่อนไขบังคับ no-preference/หน้าต่างเห็นชัด) แล้วเติม `measured.uState/uSpeed/uReasons` พร้อมหลักฐาน `probes.sceneCells` · `ShaderGradientBackdrop` เปิดเผย `data-shader-motion-speed={String(animate ? speed : 0)}` และ `decideShaderMotion` คืน speed=0 เมื่อหยุด (ตรงกับ `uSpeed={animate ? speed : 0}` ที่ฉากใช้จริง ก่อนหน้านี้แผงรายงาน 0.28 ทั้งที่หยุด) · ตัวตัดสินบังคับรายเซลล์ high=moving/0.28, medium=moving/0.12, low=stopped/0 ใต้ V13 และแยกจุดแดง `uState`/`uSpeed` ทุกเซลล์ (null/หาย/ผิด = แดง) · ไม่เพิ่ม dependency ไม่แตะ package.json | คำสั่งเจ้าของ 2026-12-11 (แผนไอเดียข้อ 2 ต่อจาก GRAPHICS-HELPERS-001) | in-progress 2026-12-11 | เทสต์ใหม่ `tools/test/graphics-ustate-cells.test.mjs` แดง exit 1 (3/3 จุด) → ชุดกราฟิก **101/101 exit 0** (.freebuff/logs/ustate-green2.log) · รันสดรอบ_dirty บนตัวแพ็กจริงจับบั๊กแผงรายงาน 0.28 ตอนหยุดได้จริง (exit 1 เฉพาะ low/dark+low/light) แล้วแก้เป็น speed=0 · rebuild `electron:build` รอบเดียวเดี่ยว ๆ **exit 0** สองรอบ (ustate-eb1/eb2) ตรา `79ed4d7` · รันสดรอบสอง: 6 เซลล์ uState/uSpeed ไม่-null ครบ + 5 กฎ pass แดงจุดเดียว buildStamp.stampDirty (ถูกต้องตามกติกาเพราะหลักฐานยังไม่ commit) · header/log นี้เติมหลัง commit | done 2026-12-11 | `79ed4d7` · `.freebuff/logs/ustate-green2.log` 101/101 · `.freebuff/logs/ustate-runproof2.log` 6 เซลล์ scene ค่าจริง (high moving/0.28, medium moving/0.12, low stopped/0) `proofapp left: 0` · log rebuild ustate-eb2 EB_EXIT=0, sha asar `f79e5547`, portable `6843b4bb` |
 | GRAPHICS-VERIFY-001 | **ผูกด่านกราฟิกเป็นคำสั่งทางการแบบ opt-in `npm run verify:graphics`** — เพิ่มสคริปต์เดียวใน root `package.json` ชี้ตรง `node tools/graphics/run-proof.mjs` โดยไม่ยัดด่าน GUI/DB/บัญชีทดสอบเข้า `npm run verify` หลัก (ช้า/เปราะสำหรับงาน backend ล้วน) และไม่แตะ `tools/verify.mjs` · ข้อความใช้ของตัวรันบอกทางลัดทางการและวิธีส่งตัวเลือกต่อด้วย `--` (`npm run verify:graphics -- --keep-app`) โดยไม่เปลี่ยนพฤติกรรมวัดหรือ exit code 0/1/2 · ไม่เพิ่ม dependency (แตะ `package.json` ตามคำสั่งเจ้าของแผนข้อ 5 เท่านั้น) | คำสั่งเจ้าของ 2026-12-11 (แผนไอเดียข้อ 5 ต่อจาก GRAPHICS-USTATE-001) | in-progress 2026-12-11 | เทสต์ใหม่ `tools/test/graphics-verify-command.test.mjs` แดง exit 1 (2 จุด: ไม่มีสคริปต์ + ข้อความใช้ไม่มีทางลัด) → ชุดกราฟิก **105/105 exit 0** (.freebuff/logs/vgraphics-green1.log) · `npm run verify:graphics -- --help` exit 0 · รันสดรอบแรกแดงที่สภาพแวดล้อมเครื่อง (rAF ถูกพัก + reduced-motion probe ค้าง moving) exit 1 → รันสดรอบสองด้วยคำสั่งทางการใหม่ **exit 0** ไม่ข้ามตรา (.freebuff/logs/vgraphics-run2.log, `proofapp left: 0`, 6 เซลล์ uState/uSpeed ไม่-null, 5 กฎ pass) · header/log นี้เติมหลัง commit | done 2026-12-11 | `.freebuff/logs/vgraphics-green1.log` 105/105 · `.freebuff/logs/vgraphics-run2.log` RUN_EXIT=0 · `--check` exit 0 · log นี้เติมหลัง commit |
+| DEPSEC-001 | **ปิดช่องโหว่ dependency production เป็นรอบเดียวจบ แยกจากงานกราฟิก** — ใช้ `overrides` บังคับรุ่นแก้แล้วโดยไม่ขยับ major ของ socket.io/express/prisma/electron-builder: frontend บังคับ ws ^8.23.2, minimatch ^11.0.12, tar ^8.1.7, cross-spawn ^7.0.6; core-api บังคับ ws ^8.23.2, engine.io ^6.6.13, cross-spawn ^7.0.6, glob ^11.1.0 (คง uuid/qs เดิม) พร้อม lockfile ทั้งสองฝั่ง · ตัวเลข `npm audit --omit=dev`: frontend 3 high -> 0, core-api 3 high -> 0 · audit ทั้งชุด: frontend 16 รายการ (high 5, critical 1, moderate 10) -> 11 (high 0, critical 1, moderate 10), core-api 7 (high 3, critical 1, moderate 3) -> 5 (high 0, critical 1, moderate 4) — ที่เหลือเป็น dev/build tooling (cross-spawn ผ่าน electron-builder/c8, glob/minimatch ชุด c8, moderate ผ่าน electron-builder) ต้องอัป major เป็นรอบแยก จึงไม่ฝืนในรอบนี้ · รอบนี้ไม่ restart backend :3001 (ต้อง restart เพื่อโหลด node_modules ใหม่ เป็นการตัดสินใจของเจ้าของ) | คำสั่งเจ้าของ 2026-12-11 (แผนไอเดียข้อ 2 — แตะ 2 package.json + 2 lockfile ตามที่อนุมัติแล้ว) | in-progress 2026-12-11 | เทสต์ประตูใหม่ `tools/test/deps-audit-gate.test.mjs` แดง exit 1 (.freebuff/logs/depsec-red1.log) -> เขียว 2/2 exit 0 (.freebuff/logs/depsec-green2.log) · `npm run verify` ที่ MAIN ผ่าน 6/6 exit 0 (.freebuff/logs/verify-depsec.log) · `electron:build` รอบเดียวเดี่ยว ๆ exit 0 ตรา e5bf73d dirty=false (.freebuff/logs/depsec-eb1.log) · `npm run verify:graphics` บนตัวแพ็กใหม่ exit 0 ไม่ข้ามตรา (.freebuff/logs/depsec-run1.log, proofapp left: 0) และ `--check` exit 0 ค่า uState/uSpeed ไม่ null ครบ 6 เซลล์ · header/log นี้เติมหลัง commit | done 2026-12-11 | `e5bf73d` · audit prod frontend/core = 0/0 · sha asar `6f507404`, portable `7873da6a` · log rebuild depsec-eb1 EB_EXIT=0 · log run depsec-run1 RUN_EXIT=0 |
 
 
 
@@ -273,6 +274,7 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - 2026-12-11 — เปิด/ปิด `GRAPHICS-HELPERS-001`: ย้ายตัวช่วยบัญชี/โชว์หน้าต่างเข้า `tools/graphics/` (track ใน git) ตัวรันเลิกพึ่งซอร์สใน `.freebuff/` เหลือแค่ไฟล์เซสชันลับตอนรัน + gitignore กันไฟล์ลับ · เทสต์ 90/90 exit 0 · รันจริงย้ายไฟล์เก่าออกก่อนยัง exit 0
 - 2026-12-11 — เปิด/ปิด `GRAPHICS-USTATE-001`: อ่านค่าฉากจริงรายเซลล์จากแผง Settings ครบ 6 เซลล์ ไม่-null + ตัวตัดสินแดงถ้า uState/uSpeed หาย/ผิด · แก้ speed=0 เมื่อหยุดให้ตรงฉากจริง · เทสต์ 101/101 exit 0 · รันสดบนตัวแพ็กจริงยืนยัน high moving/0.28, medium moving/0.12, low stopped/0
 - 2026-12-11 — เปิด/ปิด `GRAPHICS-VERIFY-001`: เพิ่มคำสั่งทางการ `npm run verify:graphics` แบบ opt-in ชี้ตรงตัวรันด่านกราฟิก โดย `npm run verify` หลักและ `tools/verify.mjs` คงเดิมเป๊ะ · เทสต์แดง exit 1 → เขียว 105/105 · รันสดบนตัวแพ็กจริงด้วยคำสั่งใหม่ exit 0 ไม่ข้ามตรา
+- 2026-12-11 — ปิด `DEPSEC-001`: production audit เหลือ 0 ทั้ง frontend และ core-api ด้วย overrides ไม่ขยับ major · verify 6/6, build แพ็กใหม่ exit 0, verify:graphics บนแพ็กใหม่ exit 0 · ที่เหลือ critical/moderate เป็น dev tooling (electron-builder/c8) รอรอบอัป major แยก · ไม่ restart :3001 ในรอบนี้
 - 2026-12-10 — เปิด/ปิด `GRAPHICS-PROOF-003` (ตัวรันด่านคำสั่งเดียว + build-stamp): เทสต์ 19/19 (แดง → เขียว) · ตราสะอาดหลัง commit `48dd738` รันไม่ข้ามตรา exit 0 · verify 6/6 · arch-gate 0 · frontend-gate 0
 - 2026-12-10 — เปิด/ปิด `GRAPHICS-PROOF-002` (ด่านกราฟิก v2: 6 เซลล์ + verdict 5 กฎ + บังคับ reduced-motion/rAF เอง): เทสต์ 10/10 (แดง → เขียว) · รันบนตัวแพ็ก exit 0 · detector แดงชี้ V16 เมื่อแก้ค่า · verify 6/6 · arch-gate 0 · frontend-gate 0
 
@@ -1121,3 +1123,223 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
 - พิสูจน์บนตัวแพ็กชุดตัดแต่ง (.freebuff/v11-cleanup-check-out.log + ภาพ v11-cleanup-*.png): ปานกลางแสงนิ่งไม่มี animation ตำแหน่ง 45% คงที่ · ต่ำไม่มีแสงและแอปใช้ได้ปกติ · ธีมสว่าง+สูงแสงโทนสว่าง display=block · Settings ตัววัดเฟรมอ่านได้จริงรอบนี้ (39–41 เฟรม/วินาที เพราะบังคับหน้าต่างแสดงผล) และป้ายเครื่องช้า กดปุ่มสูงแล้วป้ายหาย+stored=null · hover canvas ครบ 2 ตัว · bad (api 400+) = 0 — ภาพ v11-cleanup-medium-static.png และ v11-cleanup-light-high.png เปิดดูด้วยตาแล้วถูกต้อง
 - เก็บกวาด: ลบบัญชีทดสอบ proofapp_2a234b เหลือ proofapp_* = 0 และลบไฟล์ token แล้ว · คืนค่าแอปเป็นระดับสูง+ธีมมืด ล้างโหมดทดสอบแล้ว · เว็บ :3000 = 200 ไม่ได้ restart/deploy · สแกนความลับก่อน push (git log -p origin/main..HEAD นับ sk_live = 0)
 - DONE — ชุด V11-V16 หลังตัดแต่งเป็นตัวหลักบน main แล้ว (main ปลาย c642af0 + entry นี้) รอ push ขึ้น GitHub
+- 2026-12-11 — `SEC-AUDIT-001`: ปิดโซ่ XSS→RCE + แข็งโครงสร้าง (เฟส A/B ของแผนที่เจ้าของอนุมัติ)
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 (ตรวจความปลอดภัยทั้งโปรเจ็กต์ + แผนพึ่งพาตัวเอง) · branch `ai/security-audit-001` จาก `main` (`9c92bd1`)
+  ขอบเขต: (1) CSP ตัด `'unsafe-eval'` + `report-uri /api/csp-report/` (endpoint ใหม่ log อย่างเดียว มี rate limit) (2) `/api/coding/terminal` เปลี่ยน blocklist → allowlist (เฉพาะ git/npm/node, ห้าม metacharacter, ห้าม `node -e`, เขียน audit ทุกครั้งทั้งสำเร็จ/ถูกปฏิเสธ) (3) Electron: `will-navigate` + `setWindowOpenHandler` guard 3 หน้าต่าง, `readDir` จำกัดใต้ home/โปรเจ็กต์/โฟลเดอร์ติดตั้ง (เดิม default `C:\`) (4) compose ไม่ default CORS `*`, `Dockerfile.prod` เพิ่ม `USER node` + `npm ci` เข้ม (ไม่ fallback install) (5) backup เข้ารหัส AES-256-GCM ที่พัก (`.sql.gz.enc`, กุญแจ 32 ไบต์แยกไฟล์, ไฟล์เก่ายังกู้ได้) (6) แก้ brace bug: `/api/util` หลุดเข้าไปในบล็อก `CLIENT_ERROR_ENABLED` (7) ด่าน CI `deps-audit.yml` + `tools/security/deps-gate.mjs` + baseline
+  สถานะ: in-progress — เทสต์ใหม่แดง exit 1 ก่อนแก้ (tools 16/16 เขียว exit 0 · core-api 18/18 เขียว exit 0 · deps-gate production 0 high/0 critical ทั้งสองฝั่ง)
+  หลักฐาน: `npm run verify` 6/6 ขั้น ผ่าน exit 0 (7.1 นาที, `.freebuff/logs/sec-audit-verify5.log`) · `npx tsc --noEmit` core-api exit 0 · `node tools/deps-gate.mjs` exit 0 (frontend 0/0, core-api 0/0) · เทสต์คุมพฤติกรรม 6 ไฟล์: `tools/test/{security-csp-headers,routes-mount-order,infra-hardening,electron-navigation-guard,deps-gate}.test.mjs` + `sovereign-os/core-api/tests/{terminalAllowlist,backupEncryption,cspReport}.test.ts`
+  commit: `9454867` (branch `ai/security-audit-001`, ยังไม่ merge/push) — 23 ไฟล์
+  ยังไม่ทำในรอบนี้ (แยกงาน): backup เข้ารหัสยังไม่ทดสอบ restore จริงกับ DB · `_document.tsx` nonce (ต้องขออนุญาตเจ้าของ) · แยก `dashboard.tsx` (798/800) · เฟส A6 (สิทธิ์ admin) · เฟส C ทั้งหมด
+- 2026-12-11 — `C1-SUPPLY-001`: offline install bundle + pin image digest + SBOM ที่สร้างซ้ำได้ (เฟส C1 ของแผน)
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("ทำเฟส C1 ให้จบในรอบเดียว") · ต่อจาก branch `ai/security-audit-001` (`dba1919`)
+  ขอบเขต: `tools/offline-bundle.mjs` (create/verify/install จาก `package-lock.json` + npm cache + `manifest.json` sha256), `tools/sbom.mjs` (CycloneDX จาก `--package-lock-only` + normalize ให้ซ้ำได้ + `--check`), pin image ทุกตัวใน `infra/docker-compose*.yml` และ base image ใน `Dockerfile.prod` (frontend + core-api) ด้วย `@sha256:`, เอกสาร `docs/OFFLINE-INSTALL.md`, CI `deps-audit.yml` เพิ่มขั้น SBOM check, เทสต์ใหม่ `tools/test/offline-bundle.test.mjs` + `tools/test/sbom.test.mjs` และขยาย `infra-hardening.test.mjs` (บังคับ digest)
+  หลักฐาน: เทสต์แดง exit 1 ก่อนมีสคริปต์ (`ERR_MODULE_NOT_FOUND`) → เขียว 10/10 exit 0 · `node tools/offline-bundle.mjs create` exit 0 (cache 1,235 ไฟล์ / 157.8 MB) · `verify` exit 0 · **ติดตั้ง offline จริงในโฟลเดอร์สะอาด** ด้วย `--offline --registry http://127.0.0.1:9/`: core-api 304 แพ็ก exit 0 (node_modules 125 MB), sovereign-frontend 396 แพ็ก exit 0 (547 MB) · SBOM สร้าง 2 รอบได้ sha256 เดิม (core `ac8c31dd…`, frontend `a4d0a7a3…`) และ `--check` exit 0 · `infra-hardening` 5/5 exit 0
+  ปรับเพิ่มระหว่างทำ: แยก guard/readDir scope/Docker helper/update helper ของ `sovereign-frontend/electron/main.js`
+  ไปไว้ `electron/shell-helpers.cjs` (main.js 895 → 779 บรรทัด) เพราะ arch-gate `file-budget` ห้ามไฟล์ที่แก้เกิน 800 บรรทัด
+  — ย้ายแบบกลไก ไม่เปลี่ยนพฤติกรรม (`node --check` ผ่านทั้งสองไฟล์, เทสต์ `electron-navigation-guard` 4/4)
+  ปรับตามผล verify: ย้ายรายการยกเว้น `spawn(exe,…)` ใน `tools/test/windows-hide-guard.test.mjs` จาก `electron/main.js`
+  ไป `electron/shell-helpers.cjs` ตามไฟล์จริง (เทสต์ฟ้อง “รายการยกเว้นค้าง”) — `windows-hide-guard` 29/29
+  หมายเหตุ: ไม่แตะ dependency ใน `package.json` · ข้อจำกัดถุง: ติดตั้งด้วย `--ignore-scripts` (ต้องรัน `npx prisma generate` ต่อ, electron binary ไม่อยู่ในถุง) · ไม่ได้ทำ A6/nonce
+  Smoke หลังแยก Electron (2026-12-11): เทสต์ใหม่ `tools/test/electron-shell-smoke.test.mjs` (11 เทสต์) พิสูจน์
+  · `shell-helpers.cjs` พฤติกรรมเดิม: guard บล็อกโดเมนนอก + เปิดเบราว์เซอร์, localhost/app:/file: ผ่าน, readDir scope ปฏิเสธนอก home/userData/โฟลเดอร์ติดตั้ง,
+    `docker info` อ่าน exit ถูก, `sovereign-hub.json` (BOM/ท้าย slash/ค่าเสีย) และ `fetchJsonAny` (User-Agent + HTTP 500) ทำงานเท่าเดิม
+  · `main.js` โหลดได้ในบริบทจำลองที่ไม่มี GUI (`electron` ถูก stub, `whenReady` ไม่ resolve) ไม่ throw, เรียก helper ครบ 4 ตัว ตัวละครั้งด้วย dependency ที่ถูกต้อง, IPC ยังลงทะเบียนครบ
+  · red-first ของเทสต์นี้: ลบ `createDockerHelpers` ออกจาก `main.js` ชั่วคราว → `fail 1` exit 1 · คืนไฟล์ → `electron-shell-smoke` 10/10 (1 skip), เทสต์ electron ที่มีอยู่รวม 110 เทสต์ pass 109 / fail 0 / skip 1 exit 0
+  · เปิด Electron จริงแบบ headless **ทำไม่ได้ในเครื่องนี้**: `sovereign-frontend/node_modules/electron` ไม่มี `dist` และไม่มี `path.txt` (binary ยังไม่ถูกดาวน์โหลด) → เทสต์ skip พร้อมเหตุผล
+  commit สุดท้ายของ C1: `63dc470` (smoke Electron) · branch `ai/security-audit-001` มี 5 commit: `9454867` → `dba1919` → `14d7b76` → `f04018f` → `63dc470`
+  ยืนยันซ้ำหลังเพิ่ม smoke: `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (6.5 นาที, log `.freebuff/logs/c1-verify4.log`)
+  ปิดงาน: commit `14d7b76` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c1-verify3.log`, 6.8 นาที) · ยังไม่ merge/push
+
+- 2026-12-11 — `C2-PAY-001`: ไลเซนส์ที่เซ็นเองเป็นทางหลัก + PromptPay QR + Stripe opt-in (เฟส C2 ของแผน)
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("ทำเฟส C2 ต่อ") · ต่อจาก branch `ai/security-audit-001` (`3308837`)
+  ขอบเขต: (1) `tools/order/sale-page-guard.mjs` กฎใหม่ — ลิงก์บัตร/Gumroad ทุกจุดต้องมี `data-optin` (ช่องทางหลัก = โอน/PromptPay) (2) `portfolio/buy.html` ให้โอน/PromptPay เป็นปุ่มหลัก · เพิ่ม `data-optin` ให้ลิงก์บัตร 8 ไฟล์ (10 จุด) (3) `tools/payments/promptpay-qr.mjs` + `.ts` สร้าง QR จาก `pricing.json` ด้วย `qrcode` ที่มีอยู่ (ไม่แตะ `package.json`) (4) เทสต์ใหม่ `tools/test/promptpay-qr.test.mjs` + `sovereign-os/core-api/tests/stripeOptIn.test.ts` (5) เอกสาร `docs/LICENSE-SELLING.md` §3.2 + `docs/modules/payments.md` §Stripe = opt-in
+  หลักฐาน:
+  · sale-page-guard: ก่อนแก้ = แดง exit 1 (10 จุดไม่มี marker) → หลังแก้ `10/10 จุดติด marker` exit 0 · `--self-test` 10 เคส ผ่าน (รวมเคส "ลิงก์บัตรไม่มี marker opt-in")
+  · promptpay-qr: ก่อนมีเครื่องมือ เทสต์ 0/6 exit 1 → 6/6 exit 0 · รันจริง `--tier home --target 0812345678` ได้ payload `54=1990`, `29` มี `A000000677010112` + `66812345678`, CRC `AFEE` (ตรงกับที่คำนวณในเทสต์อิสระ)
+  · stripeOptIn: 5/5 exit 0 · พิสูจน์ว่าแดงได้: เปลี่ยน default เป็น `'true'` → fail 1 exit 1 · คืนไฟล์แล้ว diff = 0
+  · ทำแทนแผนเล็กน้อย: ยอด QR บังคับมาจาก `pricing.json` ที่ตัวเครื่องมือ (`--tier`) แทนการไปเพิ่มด่านใน `pricing-check.mjs` — ได้ผลกันราคาเพี้ยนเหมือนกันและไม่มีโค้ดที่ไม่มีข้อมูลจริงรัน
+  · ยังไม่ทำ (รอเจ้าของ): **ไม่มีเลขพร้อมเพย์ (proxy)** ⇒ ไม่ commit QR จริง และไม่ใส่บล็อก QR ใน `portfolio/pay.html` (ไม่มีไฟล์ = กลายเป็นลิงก์เสีย) · ต้องใช้เบอร์ `0xxxxxxxxx` หรือเลขบัตร 13 หลัก (เลขบัญชี 4440626505 ใช้ไม่ได้)
+  ปิดช่องที่เหลือ (รอบเดียวกัน):
+  · `tools/order/pricing-check.mjs` เพิ่มด่านราคา QR — อ่าน `portfolio/qr/*.json` (หรือ `--qr-dir <dir>`) แล้ว decode tag 54 เทียบ `pricing.json` ตาม `tier` · ไม่มีไฟล์ = ไม่แดงแต่พิมพ์ "ยังไม่มี QR ที่ commit" ชัด ๆ · เทสต์ใหม่ `tools/test/pricing-qr-gate.test.mjs` (7 เคส) แดงก่อนแก้ 6/7 fail (`ยังไม่มี QR`, ยอดผิด, payload เสีย, ไม่มี tier) → 7/7 pass · เคสยอดผิดใช้ payload ที่ **CRC ถูกแต่ยอดผิด** ในโฟลเดอร์ชั่วคราว (ลบทิ้งเมื่อจบ)
+  · `tools/order/sale-page-browser-check.mjs` — ตรวจด้วย Playwright จริง (1.65.1 ที่มีอยู่, ไม่เพิ่ม dependency): เสิร์ฟ `portfolio/` เอง, ปิดคำขอออกนอก, ตรวจ 6 หน้า (buy/order/pay/support/launch/procurement) 390px · ตรวจ console error, ลิงก์/ไฟล์ภายในหาย, `#id` ไม่มีจริง, ล้นแนวนอน, ปุ่มหลัก `a.cta-primary` ต้องชี้ order/pay และไม่หลุดจอ, ลิงก์ Gumroad ทุกจุดต้องมี `data-optin`
+  · สคริปต์จับ defect จริง 1 จุด: `order.html` มีลิงก์ Gumroad ที่ `promo.js` สร้างจาก `pricing.json` (URL `/EARLY20`) ไม่มี `data-optin` (ด่าน static มองไม่เห็นเพราะสร้างด้วย JS) → แก้ `portfolio/promo.js` ให้ `setAttribute('data-optin')` · เปลี่ยน `launch.html` ปุ่มหลักเป็น `order.html` และการ์ดเป็นทางเลือก
+  · พิสูจน์ว่าแดงได้: ลบ `data-optin` ออกจาก `buy.html` ชั่วคราว → browser check `✗ buy.html: ลิงก์ Gumroad ไม่มี data-optin` exit 1 · คืนไฟล์แล้ว diff = 0
+  · ผลรันจริง: browser check 6/6 หน้า ผ่าน (HTTP 200, console error 0, buy.html ปุ่มหลัก `order.html`) · `sale:guard` 10/10 + self-test 10 เคส · `pricing:check` ผ่าน (รายงาน "ยังไม่มี QR ที่ commit")
+  · `tools/test/portfolio-promo.test.mjs` DOM ปลอมเพิ่ม `setAttribute` (promo.js ติด `data-optin` ให้ลิงก์ที่สร้างเอง) และยืนยัน marker นั้น — 17/17 ผ่าน
+  · ปิดงานรอบนี้: commit `c08cde9` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2b-verify2.log`, 8.0 นาที) · ยังไม่ merge/push
+  · ยังไม่มี QR จริง: รอเลขพร้อมเพย์ (proxy) จากเจ้าของตามเดิม · ยังไม่ merge/push
+  ปิดงาน: commit `2274c6c` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-verify.log`, 7.5 นาที) · ยังไม่ merge/push
+  หมายเหตุ: ไม่แตะ `package.json` dependency (qrcode/tsx มีอยู่แล้วใน core-api) · ไม่มี route payments ใน repo นี้ (แยกไป private repo 5/11/69) · ไม่ merge/push
+
+  อัปเดต QR จริง (เจ้าของให้เบอร์พร้อมเพย์แล้ว 12/12/69):
+  · สร้าง QR พร้อมเพย์ 3 ไฟล์จากราคาใน `pricing.json` — `portfolio/qr/home.svg` ฿1,990 · `business.svg` ฿6,990 · `pro.svg` ฿20,990 (คู่กับ `.json` sidecar ที่มี tier/ยอด/target/payload ให้ `pricing:check` ตรวจ)
+  · คำสั่งที่ใช้: `node tools/payments/promptpay-qr.mjs --tier <id> --target <เบอร์> --out portfolio/qr/<id>.svg` (target = เบอร์มือถือที่เจ้าของให้; ไม่ได้ใช้เลขบัตรประชาชน และไม่พิมพ์เลขลงในคิว/โค้ด)
+  · `npm run pricing:check` ผ่าน — ด่าน QR อ่าน tag 54 ของทั้ง 3 ไฟล์ ตรง `pricing.json` (1990/6990/20990) ⇒ ไม่ใช่ข้อความ "ยังไม่มี QR" แล้ว
+  · `portfolio/pay.html`: เพิ่มการ์ดพร้อมเพย์ Home ฿1,990 (ภาพ `qr/home.svg` + ลิงก์ไปหน้าคำสั่งซื้อ + เตือนตรวจเลขบัญชี) — QR เป็นภาพนิ่งที่ commit ไว้ ไม่มี JS สร้างตอนโหลด
+  · ยังไม่ใส่ QR ใน `order.html`: หน้านั้นติดโค้ด EARLY20 เป็นค่าเริ่มต้น ⇒ ยอดที่โชว์ ฿1,590 ไม่เท่ายอดใน QR (฿1,990) การใส่ QR ตรงนั้นตอนนี้ = ลูกค้าสแกนแล้วโอนยอดผิด
+  · ข้อที่เจ้าของต้องตัดสิน: `pricing.promo.expires` = 5 ธ.ค. 2026 แต่ `order.html` ยังลด 20% เป็นค่าเริ่มต้น (วันนี้ 11 ธ.ค. 2026) — ถ้าจะปิดโปร ต้องแก้หน้า order.html + pricing.json พร้อมกัน (ยังไม่แก้ในรอบนี้)
+  · ปิดงานรอบ QR จริง: commit `db4d9e4` (branch `ai/security-audit-001`) · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-qr-verify.log`, 6.7 นาที) · `pricing:check` / `sale:guard` 10/10 / `sale-page-browser-check` 6 หน้า / `pricing-qr-gate` 7/7 ผ่าน · ยังไม่ merge/push
+
+- 2026-12-11 — `C2-PAY-002`: ปิดโปร EARLY20 ที่หมดอายุ + ใส่ QR พร้อมเพย์ใน `order.html` ตามแพ็กเกจ
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("ปิดโปรที่หมดอายุให้ตรงกันทั้ง pricing.json และ order.html แล้วใส่ QR ตามแพ็กเกจ")
+  ขอบเขต: (1) `portfolio/pricing.json` — `promo.active=false`, `gumroadUrl=null`, `channel=bank-transfer` (เก็บ code/percent/expires ไว้เป็นประวัติ) (2) `portfolio/order.html` — เอาราคาขีดฆ่า/เช็คบ็อกซ์/โค้ดออก โชว์ราคาเต็ม 1,990/6,990/20,990 · เพิ่มการ์ด QR `qr/<tier>.svg` ที่เปลี่ยนตามแพ็กเกจ (3) `portfolio/procurement.html` — เอาราคาโปรออกจากตาราง/ใบเสนอราคา (รวมยอด Business 5,590→6,990) (4) `portfolio/reel.html` — เลิกโฆษณาโปร (5) `promo.js` เคารพ `promo.active=false` (6) `tools/order/fulfill.mjs` รับเฉพาะราคาเต็มเมื่อโปรปิด (7) ด่าน: `pricing-check.mjs` ตรวจสถานะโปร + QR ครบทุกแพ็กเกจ · `sale-page-guard.mjs` เอาราคาโปรออกจาก allowlist + self-test เคสใหม่
+  หลักฐาน:
+  · เทสต์ใหม่ `tools/test/promo-retired.test.mjs` (6 เทสต์) — ก่อนแก้: 5/6 แดง exit 1 · หลังแก้: 6/6 pass exit 0
+  · `npm run pricing:check` ผ่าน (รายงาน "order.html: มี QR พร้อมเพย์ของ Home/Business/Pro" + "ไม่มีโค้ด EARLY20") · `sale:guard` ผ่าน 10/10 marker · `--self-test` 11 เคส ผ่าน (รวม "ราคาโปรที่ปิดแล้ว ฿1,590 → จับได้")
+  · `portfolio-promo.test.mjs` 17/17 · `pricing-qr-gate.test.mjs` 7/7
+  · ตรวจด้วย Chromium จริง 390px: `#qr` โหลดได้ (naturalWidth > 0) และ `src` เปลี่ยน home→business→pro พร้อมยอด ฿1,990→฿6,990→฿20,990, console error 0
+  หมายเหตุ: ไม่แตะ dependency/`package.json` · ไม่ merge/push
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-promo-verify.log`, 7.0 นาที)
+  ปิดงาน: commit `6de12a1` (branch `ai/security-audit-001`) · ยังไม่ merge/push
+
+- 2026-12-11 — `C2-PAY-003`: เพิ่มการ์ด PromptPay เดียวกับ `pay.html` ใน `portfolio/pay-en.html`
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("เพิ่มการ์ดพร้อมเพย์เดียวกับ pay.html ลง pay-en.html")
+  ขอบเขต: การ์ด `qr/home.svg` (PromptPay · Home ฿1,990) ต่อจากตาราง "Amount to send" — ข้อความอังกฤษ, ลิงก์ไป `order.html?tier=home#tiers`, เตือนตรวจชื่อ/บัญชี 4440626505, ระบุ Business ฿6,990 / Pro ฿20,990 และ QR ล็อกยอดเต็มไม่มีโค้ดส่วนลด
+  หลักฐาน:
+  · `sale:guard` ผ่าน — `pay-en.html: THB {1990, 6990, 20990}` ตรง `pricing.json` · `pricing:check` ผ่าน
+  · Chromium 390px: `img[src="qr/home.svg"]` naturalWidth 320 แสดงกว้าง 240px, ไม่ล้นแนวนอน, console error 0
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-payen-verify.log`, 7.5 นาที)
+  ปิดงาน: commit `08428fd` (branch `ai/security-audit-001`) · ยังไม่ merge/push
+
+- 2026-12-11 — `C2-PAY-004`: หน้าจ่ายตรงเลือกแพ็กเกจได้ — QR พร้อมเพย์ + ยอดเปลี่ยนตาม `pricing.json` ทั้ง `pay.html` และ `pay-en.html`
+  ที่มา: คำสั่งเจ้าของ 2026-12-11 ("เพิ่ม QR พร้อมเพย์ของ Business และ Pro ลง pay.html และ pay-en.html โดยให้เลือกแพ็กเกจแล้วรูป QR กับยอดเปลี่ยนตาม pricing.json")
+  ขอบเขต: สคริปต์กลางใหม่ `portfolio/pay-tier-qr.js` (ไม่เพิ่ม dependency) — ปุ่ม Home/Business/Pro บนสองหน้า เปลี่ยน `img[data-qr-img]`, `[data-qr-amount]`, `[data-qr-tier]`, ลิงก์ `order.html?tier=…#tiers` · ยอดอ่าน `tiers[].thb` จาก `pricing.json` · ถ้าโหลดไม่ได้ใช้ราคาสำรอง `data-thb` ที่ด่านบังคับให้ตรง JSON · `pricing-check.mjs` เพิ่มด่านตรวจปุ่ม/ราคาสำรอง/ไฟล์ QR ของทั้งสองหน้า
+  หลักฐาน:
+  · เทสต์ใหม่ `tools/test/pay-tier-qr.test.mjs` (4 เทสต์, รันสคริปต์จริงใน DOM ปลอม) — ก่อนมีสคริปต์: แดง (ENOENT) exit 1 → หลังแก้: 4/4 pass exit 0
+  · `pricing:check` ผ่าน (รายงานปุ่ม 3 แพ็กเกจ × 2 หน้า + QR ครบ 3 ไฟล์) · `sale:guard` ผ่าน
+  · Chromium จริง 390px ทั้งสองหน้า: คลิก Business/Pro แล้ว `src` เปลี่ยนเป็น `qr/business.svg`/`qr/pro.svg`, ยอด ฿6,990/฿20,990 ตรงกัน 2 จุด, ลิงก์เปลี่ยนตาม tier, ไม่ล้นแนวนอน, console error 0
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-paytier-verify.log`)
+  ปิดงาน: commit `2e02986` (branch `ai/security-audit-001`) · ยังไม่ merge/push
+
+- 2026-12-12 — `C2-PAY-005`: การ์ด "ยอดที่ต้องโอน" / "Amount to send" เปลี่ยนตามแพ็กเกจเดียวกับ QR
+  ที่มา: คำสั่งเจ้าของ 2026-12-12 (แจ้งบั๊ก: เลือก Business/Pro แล้วการ์ดยังโชว์ $59 · Home ขณะที่ QR ขึ้น ฿6,990/฿20,990)
+  ขอบเขต: `portfolio/pay-tier-qr.js` เขียน `[data-pay-usd]`, `[data-pay-thb]`, `[data-pay-tier]`, `[data-pay-detail]` จาก `pricing.json` (tiers[].usd/thb/machines/updates/perpetual/days) · สองหน้าเพิ่มจุดเขียนบนการ์ด + ราคาสำรอง `data-usd`/`data-machines`/`data-perpetual` บนปุ่ม (ใช้เมื่อ fetch JSON ไม่ได้) · `pricing-check.mjs` บังคับค่าสำรองและค่าเริ่มต้นของการ์ดให้ตรง JSON
+  หลักฐาน:
+  · เทสต์ `tools/test/pay-tier-qr.test.mjs` เพิ่มเคสการ์ดทั้ง th/en (Home/Business/Pro + โหมดออฟไลน์, รันสคริปต์จริงใน DOM ปลอม) — 5/5 pass exit 0
+  · `npm run pricing:check` ผ่าน (ปุ่ม 3 แพ็กเกจ × 2 หน้า + ค่าเริ่มต้นการ์ด $59/฿1,990 + QR 3 ไฟล์) · `npm run sale:guard` ผ่าน · `sale:guard --self-test` 11 เคส ผ่าน
+  · `npm run test:tools` 1927 เทสต์ fail 0 · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (6.6 นาที)
+  · หมายเหตุ: `npm run check:copy` ยังแดง 2 บรรทัดเดิมของ `SEC-AUDIT-001` (คำที่ตก ต์) — มีมาก่อนงานนี้และไม่ได้แก้เพราะคิวเป็น append-only
+  ปิดงาน: commit `e2ffc60` (branch `ai/pay-amount-card` ต่อจาก `17e1f17`) · ยังไม่ merge/push
+
+- 2026-12-12 — `C2-PAY-006`: หน้าจ่ายตรงบอกชัดว่าต้องส่งอะไรหลังโอน (7 อย่าง) เพื่อจับคู่สลิปและออกไลเซนส์เร็ว
+  ที่มา: คำสั่งเจ้าของ 2026-12-12 (บอกที่หน้าจ่ายเงินให้ชัดว่าลูกค้าต้องส่งอะไรหลังโอน เพื่อให้เจ้าของจับคู่การชำระและออกไลเซนส์เร็ว)
+  ขอบเขต: `portfolio/pay.html` + `portfolio/pay-en.html` ขั้น "ส่งสลิป" บอกครบ 7 อย่างตรงกับ `tools/order/fulfill.mjs` — (1) เลขที่คำสั่งซื้อจาก `order.html` + ใส่ในหมายเหตุการโอน (ใช้จับคู่สลิป-ออเดอร์) (2) แนบสลิป (3) แพ็กเกจ (4) ยอดที่โอน (5) ชื่อบนไลเซนส์ (6) อีเมลรับไฟล์ (7) เวลาโอน · `machine id` ระบุชัดว่าไม่บังคับ (ใส่เมื่อผูกเครื่องเดียว) · ลิงก์ชี้ไป `order.html#tiers` ซึ่งเป็นหน้าเดียวที่สร้างเลข `SO-YYMMDD-XXXX` และอีเมลสรุปให้อัตโนมัติ · `pricing-check.mjs` เพิ่มด่านตรวจคำครบทั้งสองหน้า + อีเมล + ลิงก์ `order.html`
+  หลักฐาน:
+  · เทสต์ใหม่ใน `tools/test/pay-tier-qr.test.mjs` (เคสที่ 6) — แดงก่อนแก้ (ขาด "เลขที่คำสั่งซื้อ") exit 1 → หลังแก้ 6/6 pass exit 0
+  · `node --test tools/test/pay-tier-qr.test.mjs` 6/6 · `npm run pricing:check` ผ่าน · `npm run sale:guard` ผ่าน (Gumroad 10/10 จุดมี `data-optin`)
+  · `npm run verify` ผ่านครบ 6/6 ขั้น exit 0 (log `.freebuff/logs/c2-pay-after-transfer-verify.log`, 6.7 นาที)
+  ปิดงาน: commit `24db568` บน branch `ai/security-audit-001` · ยังไม่ merge/push
+
+- 2026-12-12 — `C2-PAY-007`: หน้าจ่ายตรงเปิดตามลิงก์ `?tier=` — Business/Pro ไม่กลับ Home, ค่าแปลกกลับ Home
+  ที่มา: แผนที่เจ้าของอนุมัติ 2026-12-12 ข้อ 1 ("Open the pay pages on the correct tier from a link")
+  ขอบเขต: `portfolio/pay-tier-qr.js` อ่าน `?tier=` จาก URL ตอนโหลด ติ๊กปุ่มนั้นและ render ให้ตรง (QR/ยอด/การ์ด/ลิงก์คำสั่งซื้อ) ก่อน fetch `pricing.json` เสร็จ · ค่าไม่รู้จัก/ไม่มี = Home เดิม ไม่เดายอดแปลก · `tools/order/pricing-check.mjs` เพิ่มด่าน `tierFromUrl`
+  หลักฐาน:
+  · เทสต์ `tools/test/pay-tier-qr.test.mjs` เคส `?tier=` — แดงก่อนแก้ (qr/home.svg) exit 1 → หลังแก้ 10/10 pass exit 0
+  · ด่านเบราว์เซอร์จริง `tools/order/pay-pages-browser-check.mjs` (C2-PAY-009) ผ่าน 49 checks รวมถึง `?tier=business|pro` ทั้งสองหน้า, console error 0, ไม่ล้น 390px
+  ปิดงาน: commit `6f401f7` บน branch `ai/security-audit-001` · ยังไม่ merge/push
+
+- 2026-12-12 — `C2-PAY-008`: อีเมลส่งสลิปเขียนให้ครบ 7 อย่าง + ปุ่มคัดลอกเลขบัญชี/ยอดโอน + โน้ตมือถือเครื่องเดียว
+  ที่มา: แผนที่เจ้าของอนุมัติ 2026-12-12 ข้อ 2–3 ("Make the email write itself" + copy buttons/phone note)
+  ขอบเขต: `pay-tier-qr.js` สร้าง `mailto:` ครบ (SO- placeholder/แนบสลิป/แพ็กเกจ/ยอด/ชื่อบนไลเซนส์/อีเมลรับไฟล์/เวลาโอน + machine id ไม่บังคับ) ลงทุก `[data-slip-mail]` ตามแพ็กเกจที่เลือก ทั้ง th/en · ปุ่ม `data-copy` (เลขบัญชีคงที่) และ `data-copy-amount` (ยอดเปล่าตามแพ็กเกจ) แบบเดียวกับ `order.html` · ทั้งสองหน้าเพิ่มปุ่ม + โน้ต "มือถือเครื่องเดียวสแกน QR ไม่ได้ ให้คัดลอกวาง" · mailto แบบเก่าที่ต้องพิมพ์เองถูกถอดออก · `pricing-check` บังคับ hooks + ห้าม `subject=` ค้าง
+  หลักฐาน:
+  · เทสต์ใหม่ 2 เคส (อีเมล 7 อย่าง th/en ทุก tier + คัดลอกยอด/บัญชี) — แดงก่อนแก้ exit 1 → เขียวหลังแก้
+  · `npm run pricing:check` ผ่าน · `npm run sale:guard` ผ่าน
+  ปิดงาน: commit `6f401f7` บน branch `ai/security-audit-001` · ยังไม่ merge/push
+
+- 2026-12-12 — `C2-PAY-009`: ด่านพิสูจน์เบราว์เซอร์จริงของหน้าจ่ายตรง commit ไว้ รันซ้ำได้ คืน JSON
+  ที่มา: แผนที่เจ้าของอนุมัติ 2026-12-12 ข้อ 4 ("Keep one reusable browser proof") + บทเรียน C2-PAY-005 (DOM ปลอมจับการ์ดค้างไม่ได้)
+  ขอบเขต: ไฟล์ใหม่ `tools/order/pay-pages-browser-check.mjs` (ไม่เพิ่ม dependency — ใช้ `playwright-core` ที่มีอยู่ + Chrome ในเครื่อง) เสิร์ฟ `portfolio/` บนพอร์ตว่าง เปิด `pay.html`/`pay-en.html?​tier=` ครบ 3 แพ็กเกจ เช็ก QR src/ยอด QR 2 จุด/การ์ดยอดโอน/ปุ่มเริ่มต้น/ลิงก์คำสั่งซื้อ/อีเมล/`?tier=`/คลิกสลับ/ไม่ล้น 390px/console error + พิมพ์ JSON รายงาน · exit 0=ผ่าน 1=มีเคสแดง
+  หลักฐาน:
+  · รันจริงครั้งแรก: `node tools/order/pay-pages-browser-check.mjs` exit 0, 49 checks, failures ว่าง (log `.freebuff/logs/pay-browser.json`)
+  · เทสต์การ์ดใน `pay-tier-qr.test.mjs` บังคับว่าไฟล์ด่านและจุดเช็กหลักต้องอยู่ครบ
+  ปิดงาน: commit `6f401f7` บน branch `ai/security-audit-001` · ยังไม่ merge/push · หมายเหตุ: ข้อ 5 ของแผน (dependency 13 รายการ) ไม่ทำในรอบนี้ — ต้องขออนุมัติเจ้าของแยกเพราะ AGENTS ห้ามแตะ `package.json` เอง
+
+- 2026-12-12 — `GRAPHICS-REPROVE-001`: พิสูจน์ซ้ำด่านกราฟิก + แผง "ทำไมแสงไม่ขยับ" บนโค้ดปัจจุบัน (ตัวแพ็กตรา `624fa21`)
+  ที่มา: แผนข้อ 1+3 ที่เจ้าของอนุมัติ — หลังงานจ่ายตรง C2-PAY-007/008/009 ให้ปิดสองชิ้นค้างโดยไม่แตะงานจ่ายตรงและไม่แตะข้อ 2 (dependency 13 รายการ รออนุมัติแยก)
+  ขอบเขต: ตัวแพ็กเดิมตรา `e5bf73d` เก่ากว่า HEAD (เปลี่ยนเฉพาะ `electron/main.js`+`shell-helpers.cjs` ฝั่ง shell การนำทาง ไม่แตะโค้ดกราฟิก/แผง) ⇒ rebuild `npm run electron:build` exit 0 (ตราใหม่ commit `624fa21` dirty=false) สลับชุดไป `dist-bundle` แล้วรัน `node tools/graphics/run-proof.mjs` ไม่ข้ามตรา — ไม่แก้โค้ดเพิ่มทั้งสองชิ้นเพราะพิสูจน์แล้วผ่านตรง ๆ
+  หลักฐาน:
+  · ด่านกลาง exit 0: 6 เซลล์ (high/medium/low × dark/light) ค่า uState/uSpeed จริงครบ (high moving/0.28, medium moving/0.12, low stopped/0) + กฎ V8/V9/V11/V13/V16 = pass ทุกเซลล์ · แผง baseline `moving` (gates off ครบ) → บังคับ reduce `stopped`/`reduced-motion` → low-quality `stopped` — ค่าอ่านสดจาก `MotionStatusPanel` ผ่าน `decideShaderMotion` ตัวเดียวกับฉากจริง (log `.freebuff/logs/gfx-run-proof.log`)
+  · เช็กแดงเมื่อค่าลอย: สำเนารายงานแก้ `uSpeed`+`headBackground` → `proof.mjs --check` exit 1 ชี้ 7 จุด (V13/V16 + verdict โกหก) · รายงานจริง `--check` exit 0
+  · เทสต์เกี่ยว 97/97 exit 0 (`graphics-proof`+`runner`+`ustate-cells`+`v3`+`verify-command`+`helpers-tracked`+`settings-motion-panel`) ไม่เพิ่ม dependency ใช้ Playwright/CDP ที่มีเดิม
+  · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/gfx-reprove-verify.log`, 6.0 นาที) · บัญชีทดสอบ `proofapp_*` ลบแล้ว (เหลือ 0)
+  ปิดงาน: commit `f4f1f53` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อ 2 เรื่อง dependency คงเดิมไว้ รออนุมัติเจ้าของแยก ไม่แตะ `package.json` ในรอบนี้
+
+- 2026-12-12 — `SEC-DEPSEC-002`: ปิด advisory ที่เหลือใน dev tooling ทั้งชุดเป็น 0 (แยกจากงานกราฟิก/ร้าน)
+  ที่มา: คำสั่งเจ้าของ 2026-12-12 อนุมัติแก้ `package.json` + verify + rebuild แพ็ก — ต่อจาก `DEPSEC-001` (production 0/0 แล้ว)
+  ขอบเขต: frontend `electron-builder ^26.18.1` + overrides `cross-spawn ^8.0.0`, `glob ^15.0.3` · core-api `c8 ^12.0.0` + overrides `cross-spawn ^8.0.0`, `glob ^15.0.3`, `minimatch ^11.0.12` · lockfile ทั้งสองฝั่ง + SBOM สร้างใหม่ — override เฉพาะ dev tooling ไม่แตะ dependency production
+  หลักฐาน:
+  · `npm audit` ทั้งสองฝั่ง **0 total** (frontend 11 → 0, core-api 5 → 0) · `node tools/deps-gate.mjs` exit 0 · `node tools/sbom.mjs --check` exit 0
+  · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/dep2-verify.log`, 6.2 นาที) — รวมขั้น coverage ที่ใช้ `c8` ใหม่
+  · rebuild แพ็ก: `electron:build` exit 0 สองรอบ (รอบแต้มตรา dirty สำหรับพิสูจน์เครื่องมือใหม่ + รอบหลัง commit ตรา `b5b0796` dirty=false, portable sha256 นำหน้า `c712abe7`) · ตัวรันเดิม `electron-builder --version` = 26.18.1, `c8 --version` = 12.0.0
+  ปิดงาน: commit `b5b0796` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ข้อควรรู้: `glob ^15` เป็น override ข้าม major ของเครื่องมือเก่า — ถ้ารอบหน้า electron-builder/c8 งอแง ให้ดู overrides สองบรรทัดนี้ก่อน
+
+- 2026-12-12 — `C2-PAY-010`: ด่านเบราว์เซอร์หน้าจ่ายตรงต้องกดปุ่มคัดลอกจริงและเช็ก tier ผิดค่า → Home
+  ที่มา: ทบทวนเกณฑ์ปิดงาน C2-PAY-007/008/009 — ด่านเดิม 49 checks ไม่ได้กดคัดลอกในเบราว์เซอร์จริง
+  ขอบเขต: เพิ่มใน `tools/order/pay-pages-browser-check.mjs` — stub clipboard แล้วกด `data-copy` (บัญชี 4440626505) + `data-copy-amount` (ยอดเปล่าตาม tier) ทุก tier × 2 หน้า และเคส `?tier=invalidtier` ต้องตก Home · ไม่แตะ `portfolio/` ไม่แตะ dependency/กราฟิก
+  หลักฐาน:
+  · เทสต์คุมด่านแดงก่อนแก้ (exit 1: browser-check ไม่มี data-copy-amount) → เขียว 10/10
+  · รันจริง `node tools/order/pay-pages-browser-check.mjs` exit 0, **63 checks** failures ว่าง (log `.freebuff/logs/pay-browser-v2.json`): เพิ่มกดคัดลอกเลขบัญชี 4440626505 + คัดลอกยอดเปล่า 1990/6990/20990 ทุก tier × 2 หน้า, `?tier=invalidtier` และไม่มี tier → Home ทั้งคู่
+  · พิสูจน์แดงเมื่อค่าเพี้ยน: สำเนาด่านแก้ยอดคาดหวัง → exit 1 ชี้ 6 จุดการ์ดยอดโอน (log `.freebuff/logs/pay-browser-drift.json`)
+  · `npm run verify` ผ่าน 6/6 exit 0 (log `.freebuff/logs/pay10-verify.log`, 7.2 นาที) · pricing:check/sale:guard ผ่านก่อนรอบนี้
+  ปิดงาน: commit `ea6325f` บน branch `ai/security-audit-001` · ยังไม่ merge/push · ไม่แตะ portfolio/package.json/กราฟิกในรอบนี้ (งานร้านหลัก commit `6f401f7` คงเดิม)
+
+- 2026-12-12 — `NEXT1-001`: ทำตามแผนปิดงาน — สแกนความลับสะอาด, pack ตรง HEAD, restore พิสูจน์ได้, ASSET แนะนำ: ตัวแพ็ก stamp `4bcc469` dirty=false · health :3001=200 · web :3000=200
+  ที่มา: แผนที่อนุมัติในเธรด (ข้อ 1–6) — ไม่ push/merge ในรอบนี้เพราะเจ้าของยังไม่สั่งคำว่า push
+  หลักฐาน:
+  · สแกนความลับช่วง origin/main..HEAD (นับอย่างเดียว ไม่พิมพ์ค่า): sk_live/sk_test/ghp_/github_pat_/AKIA/PRIVATE KEY/JWT แบบ eyJ = **0 ทุกแบบ** ·
+  · rebuild `electron:build` exit 0 ตราใหม่ `4bcc469` dirty=false · sync ชุดไป `dist-bundle` แล้ว (win-unpacked + portable 189,321,721 B) · ยัง**ไม่ restart :3001** (container mount src แล้วรัน build ตอนบูต — restart เป็นการตัดสินใจของเจ้าของตาม DEPSEC-001)
+  · **Restore พิสูจน์สำเร็จแบบแยกฐาน**: backup `20261209_064600.sql.gz` (7,748,263 B → SQL 51,108,003 ตัว) กู้ลง DB ชั่วคราว `sovereign_restore_proof` ได้ exit 0, 153 ตาราง, users=7, ERROR 2 บรรทัดเฉพาะ Timescale hypertable — แล้ว DROP DB ทิ้ง, live users=7 เท่าเดิม (log `.freebuff/logs/restore-proof2.log`)
+  · ⚠️ **เหตุการณ์ระหว่างพิสูจน์ (ต้องรู้)**: รอบแรกใช้วิธี schema ซึ่งใช้ไม่ได้กับ dump นี้ เพราะ dump มี `search_path=''` + ชื่อตารางระบุ `public.` ตรง ๆ ทำให้ COPY บางส่วนลง public จริง — ตารางที่มี PK ถูกกันไว้, `asset_prices` (2,541 แถว) ไม่ซ้ำ, แต่ `sensor_telemetry` (ไม่มี PK) มีแถวซ้ำตามกลุ่ม (time,node_id,device_id,metric,value) 422,377 กลุ่ม ในแถว time<2026-12-10 (849,225 แถว vs distinct 426,848) — **ยังไม่ลบอะไร** รอเจ้าของอนุมัติวิธีเก็บกวาด (ลบแถวซ้ำคงแถวแรก) · log `.freebuff/logs/restore-proof.log`
+  · Host audit อ่านอย่างเดียวรอบนี้: RunAsPPL=1 · WinDefend=Stopped (0x800106ba) — ยังซ่อมไม่ได้เพราะต้อง UAC จากเจ้าของ (`tools/security/repair-defender.cmd`) · SEC-037/042/043 คง in-progress
+  ปิดงาน: commit `21debd6` บน branch `ai/security-audit-001` · ยังไม่ push/merge · ข้อ 5 Gumroad รอข้อมูลเจ้าของ · ข้อ 6 drift/size คงเดิมไว้แตะเฉพาะตอนแก้ไฟล์เกี่ยวข้อง
+
+- 2026-12-12 — `NEXT1-002`: ปิดข้อ 3 จริง (backend รันโค้ดปัจจุบัน) + ซ้อม dedup telemetry บนสำเนา — ของจริงไม่ถูกลบ
+  ที่มา: แผนข้อ 3+4 ที่อนุมัติ — restart :3001 ให้โค้ดปัจจุบันทำงานจริง และ de-risk ข้อผิดพลาด telemetry จาก NEXT1-001 โดยไม่ลบแถวจริง
+  หลักฐาน:
+  · Restart จริง: `docker restart sovereign-core-api` ×2 (ครั้งแรกเขียน stamp, ครั้งสองใช้) — process เริ่ม `2026-12-12T01:59:01Z` หลัง rebuild แพ็ก · `/api/health` ตอบ build commit `afd8fd283355` (เดิม `b2566ccb` วันที่ 2026-12-09), fingerprint `53214a03` → `c282f8af`, files 289→290, loadedDir=dist · แฮช `dist/services/backup.service.js` ตรงกันทั้ง host และในคอนเทนเนอร์ (`dde59378…`) · web :3000 = 200 (log `.freebuff/logs/item3-verify.log` verify **6/6 exit 0**, 3.7 นาที)
+  · ซ้อม dedup บน DB ชั่วคราวเท่านั้นด้วย `tools/telemetry-dedup-rehearsal.mjs` (commit ไว้ รันซ้ำได้): อ่านสดของจริง total=861,892 distinct=439,515 dupGroups=422,377 excess=422,377 → สำเนา DB `sovereign_telemetry_rehearsal` โหลดครบ 861,892 → DELETE ตามคำสั่งที่จะใช้จริง ลบ **422,377** (= excess เป๊ะ) → เหลือ 439,515 = distinct, กลุ่มซ้ำเหลือ 0 → DROP DB ทิ้ง (log `.freebuff/logs/dedup-rehearsal2.json` exit 0, 6/6 checks) · รอบแรก fail ข้อเดียวเพราะเซ็นเซอร์เขียนเพิ่ม +4 แถวระหว่างซ้อม จึงแก้เงื่อนไขเป็น "ยอดจริงไม่ลดลง" แล้วผ่าน (ของจริงแตะด้วย SELECT เท่านั้น)
+  · ของจริงหลังซ้อม: total เพิ่มตาม ingest จริง (861,905 ณ เวลาตรวจ) dupGroups ยัง 422,377 — **ไม่มีแถวถูกลบ**
+  ปิดงาน: commit `21debd6` บน branch `ai/security-audit-001` · ยังไม่ push/merge · รอคำเจ้าของสามเรื่อง: (1) push+merge (2) รัน `tools/security/repair-defender.cmd` แบบแอดมิน (3) อนุมัติลบซ้ำจริงด้วยคำสั่งในสคริปต์ซ้อม — หน่วยที่ลบ: แถวซ้ำทุกแถวที่ ctid ใหญ่กว่าแถวแรกของกลุ่ม (time,node_id,device_id,metric,value) คาด ~422,377 แถวจากยอดปัจจุบัน (ยอดเปลี่ยนตาม ingest จริง ต้องนับใหม่ตอนอนุมัติ) — ไม่แตะ `asset_prices`/`livestock_climate_logs` ที่ตรวจแล้วไม่ซ้ำ
+
+- 2026-12-12 — `NEXT1-003`: ลบแถวซ้ำ telemetry จริงตามอนุมัติเจ้าของ + เตรียม push/merge (ปิดส่วนที่รอ NEXT1-002)
+  ที่มา: คำสั่งเจ้าของในเธรดนี้ (อนุมัติลบซ้ำจริง + push/merge + Defender เป็นขั้นเจ้าของเอง) · แผน Build ที่อนุมัติ
+  หลักฐาน:
+  · จุดเริ่ม MAIN branch `ai/security-audit-001` HEAD `9f5cfbf` tree สะอาด ตรงแผน · สแกนความลับช่วง origin/main..HEAD นับอย่างเดียว = **0 ทุกแบบ** (sk_live/sk_test/ghp_/github_pat_/AKIA/PRIVATE KEY/JWT)
+  · Backup สดก่อนลบ: `sovereign-os/core-api/backups/sovereign_backup_20261212_104518_pre-dedup.sql.gz` (10,759,391 B, gzip test ผ่าน, SQL 65,486,819 ตัว มี COPY sensor_telemetry)
+  · นับสดก่อนลบ: total=862,324 distinct=439,947 dupGroups=422,377 excess=422,377 · ตารางเป็น Timescale hypertable — DELETE ก้อนเดียวชนขีดจำกัด decompress (100,000) จึงลบแยก chunk ละ transaction (13 chunk ก่อน 2026-12-10) ด้วยคำสั่งเดียวกับที่ซ้อมใน `tools/telemetry-dedup-rehearsal.mjs` เก็บแถวแรกของกลุ่ม (ctid น้อยสุด) · log `.freebuff/logs/dedup-resume.log` + `dedup-exec2.log`
+  · ผลหลังลบ (นับสด): total=440,319 distinct=440,319 **dupGroups=0** · ลบรวม 422,377 = excess วัดสดเป๊ะ (390,216 ในรอบ resume + 32,161 chunk แรกที่ commit ไปก่อน timeout ของรอบแรก) · users=7 asset_prices=2,541 livestock=2 ไม่เปลี่ยน · ANALYZE สำเร็จ ไม่ทำ VACUUM FULL
+  · Verify: `npm run verify` **6/6 exit 0** (3.1 นาที, log `.freebuff/logs/dedup-push-verify.log`) · health :3001=200 web :3000=200 หลังลบ (เซ็นเซอร์ ingest ต่อได้ปกติ ยอดโตจาก distinct ตอนลบ)
+  ปิดงาน: pending commit บน branch `ai/security-audit-001` · ข้อ Defender: เจ้าของรัน `tools/security/repair-defender.cmd` แบบ administrator เอง (agent กด UAC แทนไม่ได้) แล้ว agent อ่าน log + host-audit ต่อในรอบหน้า · ข้อ push/merge: ดำเนินการในรอบนี้ต่อจาก commit นี้ — เติมเลข PR/CI ใน entry ถัดไป
+
+- 2026-12-12 — `NEXT1-004`: Push + เปิด PR #220 แล้ว แต่ CI แดง 2 ตัว — ยังไม่ merge (หยุดตามเงื่อนไขแผน)
+  ที่มา: แผน Build ข้อ 5 ที่เจ้าของอนุมัติ (push → PR → CI เขียวจึง merge)
+  หลักฐาน:
+  · Push branch `ai/security-audit-001` ไป GitHub แล้ว เปิด PR #220 ไป main · CI รอบแรก: audit แดง (copy gate ตกตัวท้ายคำ 2 จุดใน LIVING-QUEUE บรรทัดเดิมของ SEC-AUDIT-001) + boundary แดง (CE import โมดูล Pro business-tax ใน routes.ts) ที่เหลือเขียวเกือบหมด (arch/deps/smoke/settings-e2e/test-db/test-integration/ubuntu test)
+  · แก้ copy แล้ว push `9ffe1f2` → audit เขียว (run 48936150595) · เหลือ boundary แดงตามเดิม + windows test ยัง pending
+  · boundary ไม่ได้เกิดจากงานชุดนี้: import `business-tax.routes` มีอยู่บน origin/main แล้ว (TAXREPO-001, comment "ภาษีธุรกิจในโปรเจ็กต์หลัก") — ด่านนี้จะแดงกับโค้ด main ปัจจุบันเอง การแก้ต้องย้าย route ออกจาก business หรือถอนออกจากทะเบียน Pro ซึ่งเป็นการตัดสินใจเชิงสถาปัตยกรรม ไม่ทำในรอบ push นี้โดยไม่ถามเจ้าของ
+  ปิดงาน: ยังไม่ merge · PR #220 เปิดอยู่บน GitHub · รอเจ้าของตัดสินเรื่อง boundary (และผล windows test) แล้วจึง merge ได้
+
+- 2026-12-12 — `NEXT1-005`: แก้ด่าน boundary ให้ PR #220 — ย้าย route ภาษีธุรกิจจากกลุ่ม Pro มา CE ตามทาง A ที่เจ้าของอนุมัติ
+  ที่มา: แผน Build รอบนี้ (ขั้นที่ 0 ทาง A) — ต่อจาก NEXT1-004 ที่หยุดไว้เพราะ CI `boundary` แดงตัวเดียว
+  ขอบเขต: ย้าย `sovereign-os/core-api/src/modules/business/business-tax.routes.ts` → `modules/tax/business-tax.routes.ts` ด้วย git mv (ประวัติตามไปด้วย) · แก้ import ใน `src/routes.ts:67` และ path โหลด route ใน `tests/businessTax.test.ts` ให้ตรงที่ใหม่ · คง path เดิม `/api/business/:id/tax` และ `/api/business/mine` พร้อมสิทธิ์เดิมทุกอย่าง (mount จุดเดิมใน routes.ts) · ไม่แตะ `business-tax.service.ts` (อยู่ `services/` ไม่ใช่ไฟล์ Pro ในด่านนี้) · ไม่ถอน `business` ออกจากทะเบียน Pro ใน `tools/verify/open-core-boundary.mjs` (ทาง B ที่ไม่เลือก) · ไม่แตะ `docs/OPEN-CORE.md` เพราะตารางเส้นแบ่งเดิมยังถูกต้องสำหรับ business platform ทั้งก้อน (ภาษีอ่านอย่างเดียวเป็นข้อยกเว้นตาม TAXREPO-001 ที่บันทึกไว้ในหัวไฟล์ route)
+  หลักฐาน:
+  · ก่อนแก้: `node tools/verify/open-core-boundary.mjs --check` exit 1 ชี้ 1 จุด `routes.ts import ./modules/business/business-tax.routes (โมดูล Pro: business)` และนับ business=1 ไฟล์ · หลังแก้: exit 0, CE อ้าง Pro = 0 จุด, business=0 ไฟล์ (ทะเบียน Pro ยังอยู่ครบ ด่านไม่ถูกทำให้อ่อน)
+  · เทสต์ภาษีเดี่ยว: `npx tsx --test tests/businessTax.test.ts` (ไม่มี --test-force-exit) ผ่าน 7/7 exit 0 — พฤติกรรมเดิมคงครบ (401 ไม่มี token, เจ้าของเห็นยอดจาก payment ที่จ่ายแล้ว/ปฏิเสธไม่นับ, month ผิดรูป=400, ไม่ใช่เจ้าของ=403, ไม่มีธุรกิจ=404, id ไม่ใช่ UUID=400, /mine ไม่คืน taxId)
+  · `npm run verify` ที่ MAIN **ผ่าน 6/6 ขั้น exit 0** (5.3 นาที, log `.freebuff/logs/next1-005-verify.log`) — Architecture Gate ผ่าน (รวม module-boundary 88/107 เส้นข้ามเดิมรับไว้ ไม่เพิ่มเส้นใหม่), Frontend Gate ผ่าน, backend build+test ผ่าน, frontend typecheck+build ผ่าน, tools tests ผ่าน · verify ไม่แตะ :3000/.next ของ production (build ลง .next-verify) และไฟล์ `next-env.d.ts` ที่ build ชั่วคราวแตะถูกคืนค่าเดิมแล้ว tree เหลือเฉพาะ 3 ไฟล์งานนี้ + entry นี้
+  ปิดงาน: commit บน branch `ai/security-audit-001` แล้ว push เข้า PR #220 · ขั้นต่อไป: รอ CI รอบใหม่เขียวครบทุกตัว (รวม boundary) จึง merge ตามเงื่อนไขหยุดของแผน — ถ้าแดงตัวใดให้หยุดรายงาน ไม่ merge ข้าม
+
+- 2026-12-12 — `NEXT1-006`: PR #220 merge ขึ้น main แล้ว — ปิดวงจร push/merge ของ NEXT1-005
+  ที่มา: แผน Build รอบนี้ ขั้นที่ 2–3 — ต่อจาก NEXT1-005 (แก้ boundary ด้วยทาง A)
+  หลักฐาน:
+  · Push commit `65928a4` (squash ปลายทางของงานย้าย route ภาษี) เข้า branch `ai/security-audit-001` แล้ว · CI รอบใหม่ของ PR #220 เขียวครบ **13/13** — `boundary` pass 27s (run 48951059273), `audit` pass (run 48936150595 เดิม + รอบใหม่ 48951059199), `test (windows-latest)` pass 7m42s (run 48951059255) ที่เหลือ pass ครบ (arch-gate/deps-audit/smoke/settings-e2e/test ubuntu/test-db/test-integration/size/publish/dry-run provenance) · `mergeable=MERGEABLE` ตรวจก่อน merge
+  · Squash merge PR #220 ขึ้น `main` แล้ว — merge commit `4d30c2fdc30ee90919576b629ae680519ec4cc46` เวลา 2026-12-12T08:21:50Z · branch ต้นทาง `ai/security-audit-001` ลบจาก remote แล้ว (404) ตามแบบ repo
+  · sync เครื่อง MAIN: `main` ในเครื่องแยกจาก GitHub (ahead 2 = `e5bf73d`/`9c92bd1` เวอร์ชัน dependency เก่า electron-builder 26.15.3/c8 9.1.0, behind 1 = squash `4d30c2f`) — ต้นไม้ squash ตรงกับปลาย branch `65928a4` เป๊ะ (diff ว่าง) จึงย้าย `main` ในเครื่องไป `origin/main` (`4d30c2f`) โดยเก็บ 2 commit เดิมไว้ที่ branch `backup/main-pre-squash-sync-20261212` ไม่ลบ ไม่ force push · ตอนนี้เครื่องอยู่ `main` ตรง GitHub
+  ปิดงาน: entry นี้ commit แล้ว push ตรง `main` (ไฟล์นี้เป็น append-only ของคิว — ถ้า push ตรงไม่ได้จะเปิด PR เล็กแทน) · ขั้น Defender ยังรอเจ้าของรัน `tools/security/repair-defender.cmd` แบบ administrator เอง (ขั้นที่ 4 ของแผน) — agent ทำให้แทนไม่ได้
+
+- 2026-12-12 — `NEXT1-007`: เจ้าของรันตัวซ่อม Defender แล้ว แต่ยัง error 577 — หยุดตามเงื่อนไขแผน ไม่วนซ่อมเอง
+  ที่มา: แผน Build รอบนี้ ขั้นที่ 4 ข้อ 9–10 — ต่อจาก NEXT1-006
+  หลักฐาน:
+  · เจ้าของรัน `tools/security/repair-defender.cmd` แบบ administrator แล้วส่งผลกลับ: DISM `The restore operation completed successfully.` ทั้งสองรอบ แต่ขั้น start WinDefend ยัง `[SC] StartService FAILED 577: Windows cannot verify the digital signature for this file.` · event 7000 เวลา 2026-12-12 16:49:04 ความหมายเดียวกัน · ผลขั้น 5: `AMRunningMode=Not running AntivirusEnabled=False RealTimeProtectionEnabled=False AMServiceEnabled=False AMEngineVersion=0.0.0.0 Sig=`
+  · Agent คัดลอก log ต้นฉบับ `%TEMP%\defender-repair.log` (25,644 B) มาเก็บที่ `.freebuff/logs/defender-repair-20261212-1649.log` แล้วรัน `tools/security/host-audit.ps1` แบบอ่านอย่างเดียวต่อ (log `.freebuff/logs/host-audit-20261212-postrepair.log`) — ผลตรงกับข้อความเจ้าของเป๊ะ: `WinDefend=Stopped`, `AntivirusEnabled=False RealTimeProtectionEnabled=False AMRunningMode=Not running`, `Get-MpPreference` error `0x800106ba`
+  · สรุปตามเกณฑ์ปิด SEC-038: ยังไม่ผ่าน (`AntivirusEnabled`/`RealTimeProtectionEnabled` ยัง False, `AMRunningMode` ยัง Not running) — ขั้น `sfc`+`DISM /RestoreHealth` ไม่แก้ error 577 นี้
+  ปิดงาน: หยุดตามเงื่อนไขหยุดของแผน (Defender ยังคืน error 577 หลังเจ้าของรันตัวซ่อมแล้ว) — ไม่วนรันตัวซ่อมซ้ำเอง · SEC-037/038/042/043 คง in-progress · ทางถัดไปที่บันทึกไว้เดิมตาม runbook คืออัปเดต Defender platform ผ่าน Windows Update หรือ in-place repair install — ต้องเป็นคำตัดสินและขั้นลงมือรอบแยกใหม่ ไม่ทำในรอบนี้โดยไม่ถามเจ้าของ

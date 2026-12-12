@@ -60,6 +60,7 @@
 
   function apply(pricing) {
     var promo = pricing.promo || {};
+    if (promo.active === false) return; // โปรปิดแล้ว (หมดอายุ) → ไม่โฆษณาส่วนลดบนหน้าเว็บ
     var url = typeof promo.gumroadUrl === 'string' ? promo.gumroadUrl.trim() : '';
     if (!url) return; // ยังไม่มีโค้ดในหลังร้าน → เก็บข้อความ static (การโอนอย่างเดียว)
 
@@ -99,6 +100,7 @@
         var a = document.createElement('a');
         a.href = url;
         a.textContent = 'หน้าร้าน Gumroad' + (cheapest ? ' — ' + cheapest : '');
+        a.setAttribute('data-optin', ''); // C2-PAY-001: ลิงก์บัตรที่สร้างด้วย JS ก็ต้องเป็น "ทางเลือก"
         el.appendChild(a);
       }
       el.hidden = false;

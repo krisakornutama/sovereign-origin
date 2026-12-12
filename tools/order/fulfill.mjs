@@ -103,15 +103,18 @@ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('ต้องระบุ --
 const amount = Number(flags.amount);
 if (!Number.isFinite(amount) || amount <= 0) fail('ต้องระบุ --amount <บาท> เป็นตัวเลขมากกว่า 0');
 
+/* โปรที่ปิดแล้ว (pricing.promo.active=false) ต้องไม่รับยอดหลังลด — ไม่งั้นคนโอน 1,590 จะได้ไลเซนส์ทั้งที่ราคาเต็ม 1,990 */
+const promoActive = pricing.promo?.active !== false;
 const promoPrice = priceFormat.promoThb(tierSpec.thb, pricing.promo.percent);
-const allowed = [tierSpec.thb, promoPrice];
+const allowed = promoActive ? [tierSpec.thb, promoPrice] : [tierSpec.thb];
 if (!allowed.includes(amount) && flags['allow-custom-amount'] !== 'true') {
   fail(
-    `ยอด ${amount} ไม่ตรงกับราคา ${tierSpec.name}: เต็ม ${tierSpec.thb} หรือโปร ${promoPrice} บาท` +
+    `ยอด ${amount} ไม่ตรงกับราคา ${tierSpec.name}: ${allowed.join(' หรือ ')} บาท` +
+      (promoActive ? '' : ' (โปรที่เคยลดราคาปิดแล้ว — รับเฉพาะราคาเต็ม)') +
       ' (ถ้าเป็นราคาที่ตกลงเป็นกรณีพิเศษ ให้ใส่ --allow-custom-amount)'
   );
 }
-const usedPromo = amount === promoPrice && amount !== tierSpec.thb;
+const usedPromo = promoActive && amount === promoPrice && amount !== tierSpec.thb;
 
 const slipPath = flags.slip ? path.resolve(flags.slip.replace(/^~/, process.env.HOME ?? '')) : '';
 let slipInfo = null;

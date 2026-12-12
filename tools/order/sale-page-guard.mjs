@@ -61,16 +61,18 @@ function discoverMoneyPages(rawByFile) {
 
 const promoPct = Number(pricing.promo?.percent) || 0;
 const promo = (n) => priceFormat.promoThb(n, promoPct);
+/* โปรที่ปิดแล้ว (pricing.promo.active=false) — ราคาหลังลดต้องไม่ปรากฏบนหน้าจ่ายเงินอีก */
+const promoActive = pricing.promo?.active !== false;
 const allowedUsd = new Set([
   ...pricing.tiers.map((t) => t.usd),
   pricing.renewal.usd,
-  ...pricing.tiers.map((t) => promo(t.usd)),
+  ...(promoActive ? pricing.tiers.map((t) => promo(t.usd)) : []),
   GUMROAD_PAYOUT_FLOOR,
 ]);
 const allowedThb = new Set([
   ...pricing.tiers.map((t) => t.thb),
   pricing.renewal.thb,
-  ...pricing.tiers.map((t) => promo(t.thb)),
+  ...(promoActive ? pricing.tiers.map((t) => promo(t.thb)) : []),
 ]);
 
 /* อ่าน "ข้อความที่ลูกค้าเห็น" — ตัด script/style/svg ออก ตัวเลขในโค้ดไม่ใช่ราคา/บัญชี */
@@ -164,6 +166,28 @@ function scan(rawByFile) {
     checked.push(`${f}: USD {${[...usd].sort((a, b) => a - b).join(', ')}} · THB {${[...thb].sort((a, b) => a - b).join(', ')}}`);
   }
 
+  /* 5) ช่องทางบัตร/Gumroad = ทางเลือก (opt-in) — ช่องทางหลักคือโอน/PromptPay + ไลเซนส์ที่เซ็นเอง */
+  // ที่มา: C2-PAY-001 — ลิงก์บัตรต้องติด marker data-optin เสมอ เพื่อไม่ให้หน้าเว็บผลักลูกค้าไปจ่ายผ่านตัวกลาง
+  // เป็นทางหลักโดยไม่ตั้งใจ (ด่านนี้ไม่สนใจว่า Gumroad ยังอยู่ไหม — สนว่า "ถูกทำเครื่องหมายว่าเป็นทางเลือก" ไหม)
+  let checkoutLinks = 0;
+  let optinLinks = 0;
+  for (const f of files) {
+    const raw = rawByFile.get(f);
+    let i = raw.indexOf('<a ');
+    while (i !== -1) {
+      const close = raw.indexOf('</a>', i);
+      const tag = close === -1 ? raw.slice(i) : raw.slice(i, close + 4);
+      if (CHECKOUT_URL.test(tag)) {
+        checkoutLinks += 1;
+        if (tag.includes('data-optin')) { optinLinks += 1; }
+        else fail(f, 'ลิงก์จ่ายด้วยบัตร/Gumroad ต้องมี marker data-optin (ช่องทางหลักของร้านคือโอน/PromptPay → ไลเซนส์)');
+      }
+      i = close === -1 ? -1 : raw.indexOf('<a ', close);
+    }
+  }
+  if (checkoutLinks === 0) checked.push('ไม่พบลิงก์บัตร/Gumroad เลย (ทั้งร้านขายผ่านโอน/PromptPay)');
+  else checked.push(`ลิงก์บัตร/Gumroad ${optinLinks}/${checkoutLinks} จุดติด marker data-optin (เป็นทางเลือก)`);
+
   /* หน้าขายหลักต้องมีราคาครบทุกแพ็กเกจ (หน้าอื่นอาจแสดงแค่บางแพ็กเกจ) */
   const buy = text.get('buy.html');
   if (buy === undefined) fail('buy.html', 'ไม่พบหน้าขายหลัก buy.html (ถูกเปลี่ยนชื่อ/ลบ?)');
@@ -207,6 +231,7 @@ function selfTest() {
     { label: 'ราคาเก่า', pages: () => mutate('buy.html', `$${pricing.tiers[0].usd}`, '$49'), expect: 'buy.html' },
     { label: 'ลบเลขบัญชี', pages: () => mutate('order.html', ACCOUNT, ''), expect: 'order.html' },
     { label: 'เลขบัญชีที่สอง', pages: () => mutate('order.html', '</main>', '<p>โอนได้ที่ 9876543210</p></main>'), expect: 'order.html' },
+    { label: 'ลิงก์บัตรไม่มี marker opt-in', pages: () => mutate('buy.html', 'data-optin', ''), expect: 'buy.html' },
     /* ── หน้าจ่ายเงินใหม่ที่ยังไม่ลงทะเบียน: ต้องถูกตรวจเพราะด่านหาเองจากสัญญาณในหน้า ── */
     {
       label: 'หน้าใหม่ (มีช่องราคา data-price) ราคาเก่า',
@@ -229,6 +254,14 @@ function selfTest() {
       expect: 'checkout-no-bank.html',
     },
   ];
+  /* ราคาโปรที่ปิดแล้วต้องไม่หลุดมาบนหน้าจ่ายเงิน (ยอดเก่า 1,590 ไม่ใช่ราคาที่รับแล้ว) */
+  if (!promoActive) {
+    cases.push({
+      label: 'ราคาโปรที่ปิดแล้ว',
+      pages: () => mutate('order.html', '</main>', '<p>ยอดโอน ฿1,590</p></main>'),
+      expect: 'order.html',
+    });
+  }
   let bad = 0;
   const clean = scan(base);
   if (clean.failures.length !== 0) {

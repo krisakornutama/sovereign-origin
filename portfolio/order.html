@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://sovereignoriginshop.dpdns.org/order.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="สั่งซื้อ Sovereign OS แบบโอนเงิน — มีเลขที่คำสั่งซื้อและใบเสร็จ">
-<meta property="og:description" content="Home ฿1,990 · Business ฿6,990 · Pro ฿20,990 (EARLY20 ลด 20% ถึง 5 ธ.ค.) โอนเข้าบัญชีกรุงไทย 4440626505 ชื่อ กฤษกรณ์ อุตมะ">
+<meta property="og:description" content="Home ฿1,990 · Business ฿6,990 · Pro ฿20,990 (ราคาเต็ม ไม่มีส่วนลด) โอนเข้าบัญชีกรุงไทย 4440626505 ชื่อ กฤษกรณ์ อุตมะ">
 <meta property="og:url" content="https://sovereignoriginshop.dpdns.org/order.html">
 <meta name="theme-color" content="#030712">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23030712'/%3E%3Ccircle cx='8' cy='6.4' r='3' fill='none' stroke='%2334d399' stroke-width='1.4'/%3E%3Cpath d='M5.2 10.2h5.6l1.2 4.2H4z' fill='%2322d3ee'/%3E%3C/svg%3E">
@@ -54,6 +54,8 @@ p{margin:0 0 12px}
 .tier-sub{font-size:.8rem;color:rgba(216,211,202,.6)}
 .promo{display:flex;gap:8px;align-items:center;font-size:.86rem;color:rgba(216,211,202,.8);margin:6px 0 2px}
 .promo input{accent-color:#34d399}
+.qr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.qr img{width:200px;height:200px;background:#fff;border-radius:6px;padding:6px;display:block}
 .amount{font-family:var(--mono);font-size:clamp(1.5rem,6vw,2rem);font-weight:700;color:#c9f7e7;margin:6px 0 2px}
 .account{font-family:var(--mono);font-size:clamp(.98rem,3.6vw,1.15rem);font-weight:700;color:#f1ece2;background:rgba(0,0,0,.35);border:1px solid rgba(243,234,219,.18);border-radius:4px;padding:10px 12px;margin:0 0 8px;word-break:break-all}
 .ref{font-family:var(--mono);font-size:clamp(1.1rem,4.6vw,1.4rem);font-weight:700;color:#22d3ee;letter-spacing:.06em}
@@ -101,35 +103,39 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
     <label class="tier">
       <input type="radio" name="tier" value="home" data-thb="1990" data-usd="59" data-machines="1" data-perpetual="false" checked>
       <span class="tier-body">
-        <span class="tier-top"><span class="tier-name">Home</span><span class="tier-price" data-price="home"><s>฿1,990</s> ฿1,590</span></span>
+        <span class="tier-top"><span class="tier-name">Home</span><span class="tier-price" data-price="home">฿1,990</span></span>
         <span class="tier-sub">1 เครื่อง · อัปเดต 1 ปี · แดชบอร์ด เซนเซอร์ แจ้งเตือน</span>
       </span>
     </label>
     <label class="tier">
       <input type="radio" name="tier" value="business" data-thb="6990" data-usd="199" data-machines="3" data-perpetual="false">
       <span class="tier-body">
-        <span class="tier-top"><span class="tier-name">Business (แนะนำ) </span><span class="tier-price" data-price="business"><s>฿6,990</s> ฿5,590</span></span>
+        <span class="tier-top"><span class="tier-name">Business (แนะนำ) </span><span class="tier-price" data-price="business">฿6,990</span></span>
         <span class="tier-sub">3 เครื่อง · หน้าร้าน สต็อก บัญชี ภาษี · อัปเดต 1 ปี</span>
       </span>
     </label>
     <label class="tier">
       <input type="radio" name="tier" value="pro" data-thb="20990" data-usd="599" data-machines="0" data-perpetual="true">
       <span class="tier-body">
-        <span class="tier-top"><span class="tier-name">Pro</span><span class="tier-price" data-price="pro"><s>฿20,990</s> ฿16,790</span></span>
+        <span class="tier-top"><span class="tier-name">Pro</span><span class="tier-price" data-price="pro">฿20,990</span></span>
         <span class="tier-sub">ไม่จำกัดสาขา · ซื้อขาด ไม่มีวันหมดอายุ · ประชุมติดตั้ง 2 ชั่วโมง</span>
       </span>
     </label>
-    <p class="promo"><input type="checkbox" id="promo" checked>
-      <label for="promo" data-promo-label>ใช้โค้ด <strong class="mono">EARLY20</strong> (ลด 20% สำหรับการโอนในประเทศ ถึง 5 ธ.ค. 2026)</label></p>
+    <p class="note">ราคาที่แสดงคือราคาเต็ม — โปร EARLY20 สิ้นสุด 5 ธ.ค. 2026 แล้ว ไม่มีส่วนลดสำหรับการโอนในประเทศ</p>
     <p class="note" data-promo-note="order">ราคาบาทถูกกว่าราคาบัตรที่ Gumroad เล็กน้อยเพราะไม่มีค่าธรรมเนียมร้าน ·
-      ต้องการจ่ายด้วยบัตรและดาวน์โหลดทันที: <a href="https://oweenhoper.gumroad.com/l/sovereign-os" data-gumroad>หน้าร้าน Gumroad</a></p>
+      ต้องการจ่ายด้วยบัตรและดาวน์โหลดทันที: <a href="https://oweenhoper.gumroad.com/l/sovereign-os" data-gumroad data-optin>หน้าร้าน Gumroad</a></p>
   </div>
 
   <h2>2) โอนตามยอดนี้</h2>
   <div class="card">
     <p class="label">ยอดที่ต้องโอน</p>
-    <p class="amount" id="amount">฿1,590</p>
-    <p class="note" id="amount-note">Home · 1 เครื่อง · ใช้โค้ด EARLY20</p>
+    <p class="amount" id="amount">฿1,990</p>
+    <p class="note" id="amount-note">Home · 1 เครื่อง · ราคาเต็ม</p>
+    <p class="label" style="margin-top:14px">หรือสแกนพร้อมเพย์ (ยอดเดียวกัน)</p>
+    <div class="qr">
+      <img id="qr" src="qr/home.svg" alt="QR พร้อมเพย์ Sovereign OS Home ฿1,990" width="220" height="220" loading="lazy" decoding="async">
+      <p class="note" id="qr-note">พร้อมเพย์ · Home ฿1,990 · เลือกแพ็กเกจด้านบนแล้วรูปนี้เปลี่ยนตามยอด</p>
+    </div>
     <p class="label" style="margin-top:14px">บัญชีรับเงิน (บัญชีเดียว)</p>
     <p class="account">ธนาคารกรุงไทย · 4440626505 · กฤษกรณ์ อุตมะ</p>
     <button class="copy" type="button" data-copy="4440626505">คัดลอกเลขบัญชี</button>
@@ -179,7 +185,7 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
 
   <p>
     <a class="cta" href="buy.html">ดูราคาและเงื่อนไขทั้งหมด</a>
-    <a class="cta" href="https://oweenhoper.gumroad.com/l/sovereign-os" data-gumroad>จ่ายด้วยบัตร (ได้ไฟล์ทันที)</a>
+    <a class="cta" href="https://oweenhoper.gumroad.com/l/sovereign-os" data-gumroad data-optin>จ่ายด้วยบัตร (ได้ไฟล์ทันที)</a>
   </p>
 
   <p class="small">บัญชี 4440626505 ชื่อ กฤษกรณ์ อุตมะ เป็นบัญชีเดียวที่รับเงินค้าสินค้านี้ —
@@ -200,23 +206,26 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
     business: { list: 6990, name: 'Business', machines: 3, updates: 'อัปเดต 1 ปี' },
     pro: { list: 20990, name: 'Pro', machines: 0, updates: 'ซื้อขาด ไม่มีวันหมดอายุ' }
   };
-  var PROMO_PERCENT = 20;
+  /* ไฟล์ QR ที่ commit ไว้ — ยอดใน QR = ราคาเต็มของแต่ละแพ็กเกจ (pricing:check ตรวจซ้ำ) */
+  var QR_FILES = { home: 'qr/home.svg', business: 'qr/business.svg', pro: 'qr/pro.svg' };
   var fmt = function (n) { return '฿' + n.toLocaleString('th-TH'); };
   var refEl = document.getElementById('ref');
   var amountEl = document.getElementById('amount');
   var noteEl = document.getElementById('amount-note');
   var summaryEl = document.getElementById('summary');
-  var promoEl = document.getElementById('promo');
+  var qrEl = document.getElementById('qr');
+  var qrNoteEl = document.getElementById('qr-note');
 
   function currentTier() {
     var input = document.querySelector('input[name="tier"]:checked');
     return input ? input.value : 'home';
   }
 
+  /* EARLY20 สิ้นสุด 5 ธ.ค. 2026 — pricing.json ตั้ง promo.active=false ⇒ หน้านี้โชว์ราคาเต็มเท่านั้น
+     (ยอดบนหน้าเว็บต้องเท่ากับยอดใน QR พร้อมเพย์ที่ commit ไว้) */
   function priceFor(tier) {
     var list = PRICES[tier].list;
-    if (!promoEl.checked) return { pay: list, list: list, promo: false };
-    return { pay: Math.floor((list * (100 - PROMO_PERCENT)) / 100 / 10) * 10, list: list, promo: true };
+    return { pay: list, list: list };
   }
 
   function makeRef() {
@@ -236,7 +245,7 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
     var lines = [
       'เลขที่คำสั่งซื้อ: ' + refEl.textContent,
       'แพ็กเกจ: ' + PRICES[tier].name + ' (' + PRICES[tier].machines + ' เครื่อง, ' + PRICES[tier].updates + ')',
-      'ยอดโอน: ' + fmt(p.pay) + (p.promo ? ' (ใช้โค้ด EARLY20 จากราคา ' + fmt(p.list) + ')' : ''),
+      'ยอดโอน: ' + fmt(p.pay) + ' (ราคาเต็ม)',
       'โอนเข้า: ธนาคารกรุงไทย 4440626505 กฤษกรณ์ อุตมะ',
       'ชื่อบนไลเซนส์: ' + (buyer || '-'),
       'อีเมลรับไฟล์: ' + (email || '-'),
@@ -251,7 +260,10 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
     var p = priceFor(tier);
     amountEl.textContent = fmt(p.pay);
     noteEl.textContent = PRICES[tier].name + ' · ' + (PRICES[tier].machines ? PRICES[tier].machines + ' เครื่อง' : 'ไม่จำกัดสาขา') +
-      ' · ' + PRICES[tier].updates + (p.promo ? ' · ใช้โค้ด EARLY20 (จาก ' + fmt(p.list) + ')' : ' · ไม่ใช้โค้ด');
+      ' · ' + PRICES[tier].updates + ' · ราคาเต็ม';
+    qrEl.src = QR_FILES[tier];
+    qrEl.alt = 'QR พร้อมเพย์ Sovereign OS ' + PRICES[tier].name + ' ' + fmt(p.list);
+    qrNoteEl.textContent = 'พร้อมเพย์ · ' + PRICES[tier].name + ' ' + fmt(p.list) + ' · สแกนแล้วยอดขึ้นเอง';
     summaryEl.textContent = summaryText();
   }
 
@@ -269,7 +281,6 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 60px;font-size:.78rem;color:
     if (!input) return;
     input.checked = true;
   })();
-  promoEl.addEventListener('change', refresh);
   ['buyer', 'email', 'machine', 'extra'].forEach(function (id) {
     document.getElementById(id).addEventListener('input', refresh);
   });

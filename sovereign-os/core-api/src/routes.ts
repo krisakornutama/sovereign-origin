@@ -64,7 +64,7 @@ import agentMachinesRoutes from './modules/agent-machines/agent-machines.routes'
 import machineControlRoutes from './modules/machine-control/machine-control.routes'; // ช่องควบคุมเครื่องระยะไกล — จอ/เมาส์/คีย์บอร์ด/ไฟล์
 import timescaleRoutes from './modules/timescale/timescale.routes';
 import reportRoutes from './modules/reports/reports.routes';
-import businessTaxRoutes from './modules/business/business-tax.routes'; // TAXREPO-001: ภาษีธุรกิจในโปรเจ็กต์หลัก (อ่านอย่างเดียว)
+import businessTaxRoutes from './modules/tax/business-tax.routes'; // TAXREPO-001: ภาษีธุรกิจในโปรเจ็กต์หลัก (อ่านอย่างเดียว) — NEXT1-005 ย้ายจาก modules/business (Pro) มา tax (CE) ให้ตรงคำสั่งเจ้าของ
 import backupRoutes from './modules/backup/backup.routes';
 import meshRoutes from './modules/mesh/mesh.routes';
 import energyRoutes from './modules/energy/energy.routes';
@@ -115,6 +115,7 @@ import consentRoutes from './modules/consent/consent.routes'; // PDPA: ควา
 import auditRoutes from './modules/audit/audit.routes';
 import systemRoutes, { livenessRouter } from './modules/system/system.routes';
 import clientMonitorRoutes from './modules/system/client-monitor.routes';
+import cspReportRoutes from './modules/system/csp-report.routes';
 import qrRoutes from './modules/system/qr.routes';
 import automationAlertsRoutes from './modules/automation/alerts.routes';
 import traceRoutes from './modules/trace/trace.routes';
@@ -321,9 +322,13 @@ export function mountRoutes(app: Express): void {
   // Client Error Monitoring — รับ error จาก browser ผู้ใช้ (สาธารณะ+rate limit — error ก่อน login ก็ต้องเห็น)
   if (process.env.CLIENT_ERROR_ENABLED !== 'false') {
     app.use('/api/client-monitor', clientMonitorRoutes);
+  }
+  // SEC-AUDIT-001 (11/12/69): เดิมบรรทัด QR อยู่ "ใน" บล็อก CLIENT_ERROR_ENABLED
+  // ⇒ ตั้ง CLIENT_ERROR_ENABLED=false แล้ว /api/util/qr หายไปเงียบ ๆ ทั้งที่ไม่เกี่ยวกัน
   // 14/10/69: QR generator สำหรับป้ายสติกเกอร์ Soverien — ไม่แตะ DB · ไม่ต้อง auth
   //   (ไม่มีข้อมูลลูกค้าใน QR — เก็บแค่รหัสอุปกรณ์ + ลิงก์หน้าตรวจประกัน)
   app.use('/api/util', qrRoutes);
-  }
+  // SEC-AUDIT-001: CSP violation report จากเบราว์เซอร์ (สาธารณะ + rate limit + log อย่างเดียว)
+  app.use('/api', cspReportRoutes);
   app.use('/api/automation', automationAlertsRoutes); // GET /alerts — หลัง automation.routes เสมอ
 }

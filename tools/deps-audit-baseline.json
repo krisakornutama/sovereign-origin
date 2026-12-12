@@ -1,0 +1,4 @@
+{
+  "_comment": "SEC-AUDIT-001 — advisory ที่ยอมรับไว้แล้วใน dependency production. เพิ่มได้เฉพาะพร้อมเหตุผล+expires (ต้องรีวิวใน PR) · ของที่ไม่อยู่ในนี้และเป็น high/critical = CI แดง",
+  "allowed": []
+}

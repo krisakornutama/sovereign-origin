@@ -3,6 +3,7 @@ import path from 'path';
 import { execFile, spawn } from 'child_process';
 import { promisify } from 'util';
 import { gzipSync, gunzipSync } from 'zlib';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import cron from 'node-cron';
 
 const execFileAsync = promisify(execFile);
@@ -17,6 +18,70 @@ const DB_CONTAINER = process.env.DB_CONTAINER || 'sovereign-db';
 
 // จำนวน backup ต่อชนิดที่เก็บไว้ (ลบไฟล์เก่าอัตโนมัติ) — ตั้งได้ผ่าน env BACKUP_RETAIN
 const BACKUP_RETAIN = parseInt(process.env.BACKUP_RETAIN || '30', 10);
+
+// ── SEC-AUDIT-001 (11/12/69): backup เข้ารหัสที่พัก (AES-256-GCM) ──
+// ไฟล์ .sql.gz เปล่า = ข้อมูลทั้งระบบ (ผู้ใช้/ความยินยอม/สุขภาพ) อยู่ในโฟลเดอร์แบบอ่านได้
+// ใครเข้าถึงโฟลเดอร์ backups ได้ (หรือสำเนา offsite หลุด) ก็อ่านได้ทั้งหมด
+// กุญแจแยกจาก DB: ไฟล์ 32 ไบต์ mode 600 ที่ BACKUP_KEY_FILE (default: ข้าง backup)
+// เจ้าของต้องคัดลอกกุญแจนี้ไปเก็บแยก — ไม่มีกุญแจ = กู้คืนไม่ได้ (เหมือน MESH_KEY_FILE)
+export const BACKUP_ENC_SUFFIX = '.enc';
+const ENC_MAGIC = Buffer.from('SOBACK1', 'ascii');
+const ENC_IV_BYTES = 12;
+const ENC_TAG_BYTES = 16;
+
+/** BACKUP_ENCRYPT=off = คงพฤติกรรมเดิม (ใช้เฉพาะตอนกู้ระบบที่ยังไม่มีกุญแจ) */
+export function isBackupEncryptionEnabled(): boolean {
+  return String(process.env.BACKUP_ENCRYPT || 'on').toLowerCase() !== 'off';
+}
+
+export function backupKeyPath(): string {
+  return process.env.BACKUP_KEY_FILE || path.join(BACKUP_DIR, 'backup-key');
+}
+
+/** อ่านกุญแจเดิม หรือสร้างใหม่ (hex 64 ตัว = 32 ไบต์) — ไฟล์เสียรูปต้อง throw ไม่ใช่สร้างทับ */
+export function loadOrCreateBackupKey(file: string = backupKeyPath()): Buffer {
+  if (fs.existsSync(file)) {
+    const hex = fs.readFileSync(file, 'utf8').trim();
+    if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+      throw new Error(`backup key ผิดรูป (ต้องเป็น hex 64 ตัว): ${file}`);
+    }
+    return Buffer.from(hex, 'hex');
+  }
+  const key = randomBytes(32);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, key.toString('hex') + '\n', { mode: 0o600 });
+  console.log(`🔐 สร้าง backup key ใหม่: ${file} (fingerprint ${backupKeyFingerprint(key)}) — คัดลอกไปเก็บแยกด้วย`);
+  return key;
+}
+
+/** fingerprint สั้น ๆ ไว้ยืนยันว่ากุญแจตัวเดียวกัน (โชว์ใน log ได้ ไม่ใช่ความลับ) */
+export function backupKeyFingerprint(key: Buffer): string {
+  return createHash('sha256').update(key).digest('hex').slice(0, 16);
+}
+
+/** ครอบ payload: MAGIC(7) | IV(12) | TAG(16) | CIPHERTEXT */
+export function encryptBackupBuffer(payload: Buffer, key: Buffer): Buffer {
+  if (key.length !== 32) throw new Error('backup key ต้องยาว 32 ไบต์');
+  const iv = randomBytes(ENC_IV_BYTES);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(payload), cipher.final()]);
+  return Buffer.concat([ENC_MAGIC, iv, cipher.getAuthTag(), ciphertext]);
+}
+
+/** ถอดกลับ — ตรวจ MAGIC + auth tag (ไฟล์ถูกแก้แม้ 1 ไบต์ = throw) */
+export function decryptBackupBuffer(buf: Buffer, key: Buffer): Buffer {
+  const head = ENC_MAGIC.length + ENC_IV_BYTES + ENC_TAG_BYTES;
+  if (buf.length <= head) throw new Error('ไฟล์ backup เข้ารหัสสั้นเกินไป');
+  if (!buf.subarray(0, ENC_MAGIC.length).equals(ENC_MAGIC)) {
+    throw new Error('ไม่ใช่ไฟล์ backup ที่เข้ารหัสด้วยระบบ này');
+  }
+  const iv = buf.subarray(ENC_MAGIC.length, ENC_MAGIC.length + ENC_IV_BYTES);
+  const tag = buf.subarray(ENC_MAGIC.length + ENC_IV_BYTES, head);
+  const data = buf.subarray(head);
+  const decipher = createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(data), decipher.final()]);
+}
 
 // ไฟล์ state (.json.gz) ที่เก็บคู่กับ DB dump — กันการตั้งค่าหายเมื่อ container recreate
 // ครอบคลุม: data/*.json (state ทั้งหมด) เท่านั้น — ห้ามแนบ .env (F1 27/9/69):
@@ -155,7 +220,9 @@ function dbCredentials(): { user: string; db: string } {
 }
 
 function isSafeBackupName(file: string): boolean {
-  return !!file && path.basename(file) === file && file.endsWith('.sql.gz') && !file.includes('..');
+  if (!file || path.basename(file) !== file || file.includes('..')) return false;
+  // รองรับทั้งรูปแบบใหม่ (.sql.gz.enc) และไฟล์เก่าที่ไม่ได้เข้ารหัส (.sql.gz)
+  return file.endsWith('.sql.gz') || file.endsWith('.sql.gz' + BACKUP_ENC_SUFFIX);
 }
 
 /**
@@ -277,7 +344,7 @@ class BackupService {
     if (!fs.existsSync(BACKUP_DIR)) return [];
     return fs
       .readdirSync(BACKUP_DIR)
-      .filter((f) => f.endsWith('.sql.gz'))
+      .filter((f) => f.endsWith('.sql.gz') || f.endsWith('.sql.gz' + BACKUP_ENC_SUFFIX))
       .map((f) => {
         const st = fs.statSync(path.join(BACKUP_DIR, f));
         return { file: f, size: st.size, date: st.mtime.toISOString() };
@@ -292,10 +359,21 @@ class BackupService {
       now.getHours()
     )}${pad(now.getMinutes())}${pad(now.getSeconds())}.sql.gz`;
     const gz = await dumpDatabase();
-    fs.writeFileSync(path.join(BACKUP_DIR, file), gz);
-    console.log(`💾 Backup created: ${file} (${(gz.length / 1024 / 1024).toFixed(2)} MB)`);
+    // เข้ารหัสก่อนแตะดิสก์เสมอ (ค่าเริ่มต้นเปิด) — ไฟล์ที่ตกลงดิสก์แล้วคือข้อมูลที่อาจถูกลอกไป
+    let payload = gz;
+    let name = file;
+    if (isBackupEncryptionEnabled()) {
+      const key = loadOrCreateBackupKey();
+      payload = encryptBackupBuffer(gz, key);
+      name = file + BACKUP_ENC_SUFFIX;
+      console.log(`🔐 Backup key fingerprint: ${backupKeyFingerprint(key)}`);
+    } else {
+      console.warn('⚠️ BACKUP_ENCRYPT=off — backup เก็บเป็นไฟล์อ่านได้ (ไม่แนะนำ)');
+    }
+    fs.writeFileSync(path.join(BACKUP_DIR, name), payload);
+    console.log(`💾 Backup created: ${name} (${(payload.length / 1024 / 1024).toFixed(2)} MB)`);
     await this.createStateBundle();
-    return { file, size: gz.length };
+    return { file: name, size: payload.length };
   }
 
   /** bundle ไฟล์ state (data/*.json + .env) เก็บคู่กับ DB dump — กัน state หายเวลา container recreate */
@@ -315,7 +393,8 @@ class BackupService {
     );
     fs.writeFileSync(path.join(BACKUP_DIR, file), gz);
     console.log(`🗃️ State bundle: ${file} (${files.length} ไฟล์, ${(gz.length / 1024).toFixed(1)} KB)`);
-    const removedSql = applyRetention(BACKUP_DIR, '.sql.gz', BACKUP_RETAIN);
+    const removedSql = applyRetention(BACKUP_DIR, '.sql.gz', BACKUP_RETAIN)
+      .concat(applyRetention(BACKUP_DIR, '.sql.gz' + BACKUP_ENC_SUFFIX, BACKUP_RETAIN));
     const removedState = applyRetention(BACKUP_DIR, '.json.gz', BACKUP_RETAIN);
     if (removedSql.length || removedState.length) {
       console.log(`🧹 Retention: ลบไฟล์เก่า ${removedSql.length} sql.gz + ${removedState.length} state (เก็บ ${BACKUP_RETAIN} ล่าสุด)`);
@@ -327,7 +406,14 @@ class BackupService {
     if (!isSafeBackupName(file)) throw new BackupRequestError('Invalid backup file name', 400);
     const filePath = path.join(BACKUP_DIR, file);
     if (!fs.existsSync(filePath)) throw new BackupRequestError('Backup file not found', 404);
-    const sql = gunzipSync(fs.readFileSync(filePath)).toString('utf-8');
+    // ไฟล์เก่า (.sql.gz) ยังกู้ได้ — ไฟล์ใหม่ (.sql.gz.enc) ต้องมีกุญแจตัวเดียวกับตอนสร้าง
+    // ระบุชนิดเป็น Buffer เอง — readFileSync คืน NonSharedBuffer ซึ่งแคบกว่า
+    // ผลลัพธ์ของ decryptBackupBuffer (Buffer) ⇒ ปล่อยให้ infers เองจะได้ TS2322
+    let raw: Buffer = fs.readFileSync(filePath);
+    if (file.endsWith(BACKUP_ENC_SUFFIX)) {
+      raw = decryptBackupBuffer(raw, loadOrCreateBackupKey());
+    }
+    const sql = gunzipSync(raw).toString('utf-8');
     await restoreDatabase(sql);
     console.log(`♻️ Restored from backup: ${file}`);
   }

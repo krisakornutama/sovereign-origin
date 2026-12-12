@@ -9,7 +9,7 @@
 // exit: 0 = ตรงกัน · 1 = มีจุดที่หลุด
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 // สูตรจัดรูปแบบราคาตัวเดียวกับที่หน้าเว็บใช้ (portfolio/price-format.js) — ห้ามเขียนซ้ำในไฟล์นี้
@@ -23,6 +23,8 @@ const pricing = JSON.parse(readFileSync(path.join(ROOT, 'portfolio', 'pricing.js
 const { usdPrice, baht, approxThb, roundTo, priceTexts, promoThb } = priceFormat;
 const thb = baht;
 const promoPrice = (list) => promoThb(list, pricing.promo.percent);
+/* โปรที่ปิดแล้ว (active=false) = หน้าเว็บต้องโชว์ราคาเต็มอย่างเดียว ไม่มีราคาโปร/โค้ดค้าง */
+const promoActive = pricing.promo?.active !== false;
 
 const pages = {
   'portfolio/order.html': readFileSync(path.join(ROOT, 'portfolio', 'order.html'), 'utf8'),
@@ -46,23 +48,50 @@ for (const tier of pricing.tiers) {
   const promo = promoPrice(tier.thb);
   const orderHtml = pages['portfolio/order.html'];
   check(orderHtml.includes(`data-thb="${tier.thb}"`), `order.html: data-thb ของ ${tier.name} = ${tier.thb}`);
-  check(
-    orderHtml.includes(`฿${thb(tier.thb)}`) && orderHtml.includes(`฿${thb(promo)}`),
-    `order.html: แสดง ${tier.name} ฿${thb(tier.thb)}→฿${thb(promo)}`
-  );
-  check(
-    pages['portfolio/procurement.html'].includes(thb(tier.thb)) &&
-      pages['portfolio/procurement.html'].includes(thb(promo)),
-    `procurement.html: แสดง ${tier.name} ${thb(tier.thb)} / ${thb(promo)}`
-  );
+  if (promoActive) {
+    check(
+      orderHtml.includes(`฿${thb(tier.thb)}`) && orderHtml.includes(`฿${thb(promo)}`),
+      `order.html: แสดง ${tier.name} ฿${thb(tier.thb)}→฿${thb(promo)}`
+    );
+    check(
+      pages['portfolio/procurement.html'].includes(thb(tier.thb)) &&
+        pages['portfolio/procurement.html'].includes(thb(promo)),
+      `procurement.html: แสดง ${tier.name} ${thb(tier.thb)} / ${thb(promo)}`
+    );
+  } else {
+    check(
+      orderHtml.includes(`฿${thb(tier.thb)}`) && !orderHtml.includes(`฿${thb(promo)}`),
+      `order.html: แสดง ${tier.name} ราคาเต็ม ฿${thb(tier.thb)} ไม่มีราคาโปร ฿${thb(promo)} (โปรปิดแล้ว)`
+    );
+    check(
+      pages['portfolio/procurement.html'].includes(thb(tier.thb)) &&
+        !pages['portfolio/procurement.html'].includes(thb(promo)),
+      `procurement.html: แสดง ${tier.name} ราคาเต็ม ${thb(tier.thb)} ไม่มีราคาโปร (โปรปิดแล้ว)`
+    );
+  }
 }
 
-check(pages['portfolio/order.html'].includes(pricing.promo.code), `order.html: มีโค้ด ${pricing.promo.code}`);
+check(
+  promoActive
+    ? pages['portfolio/order.html'].includes(pricing.promo.code)
+    : !pages['portfolio/order.html'].includes('ใช้โค้ด'),
+  promoActive
+    ? `order.html: มีโค้ด ${pricing.promo.code}`
+    : `order.html: ไม่มีโค้ด ${pricing.promo.code} (โปรปิดแล้ว)`
+);
 check(
   pages['portfolio/procurement.html'].includes(String(pricing.renewal.thb).replace(/\B(?=(\d{3})+(?!\d))/g, ',')),
   `procurement.html: ราคาต่ออายุ ฿${thb(pricing.renewal.thb)}`
 );
 check(pages['portfolio/order.html'].includes('4440626505'), 'order.html: มีเลขบัญชี 4440626505');
+
+/* order.html ต้องมี QR ตรงแพ็กเกจที่เลือก (ยอดใน QR = ราคาเต็ม) — สแกนแล้วโอนยอดเดียวกับหน้าเว็บ */
+for (const tier of pricing.tiers) {
+  check(
+    pages['portfolio/order.html'].includes(`qr/${tier.id}.svg`),
+    `order.html: มี QR พร้อมเพย์ของ ${tier.name} (qr/${tier.id}.svg)`
+  );
+}
 check(pages['portfolio/procurement.html'].includes('4440626505'), 'procurement.html: มีเลขบัญชี 4440626505');
 check(pages['portfolio/buy.html'].includes('4440626505'), 'buy.html: มีเลขบัญชี 4440626505');
 
@@ -185,6 +214,105 @@ check(!pricePattern(pricing.renewal.usd).test(bodyNoSlots),
   `buy.html: ไม่มีราคาต่ออายุ ${usdPrice(pricing.renewal.usd)} ฝังนอกช่อง data-price`);
 check(!/≈\s*[\d,]+\s*บาท/.test(bodyNoSlots),
   'buy.html: ราคาบาทโดยประมาณทุกจุดอยู่ในช่อง data-price="thb:…" (ไม่พิมพ์มือ)');
+
+
+/* ── หน้าจ่ายตรง (pay.html / pay-en.html): ตัวเลือกแพ็กเกจ + QR ต้องตรง pricing.json ──
+   หน้าคู่นี้ใช้สคริปต์กลาง pay-tier-qr.js เปลี่ยนรูป/ยอดตามแพ็กเกจ — ราคาสำรองบนปุ่ม (data-thb)
+   ต้องตรง JSON เพราะเป็นค่าที่ผู้ใช้เห็นเมื่อโหลด pricing.json ไม่ได้ */
+const payQrScript = readFileSync(path.join(ROOT, 'portfolio', 'pay-tier-qr.js'), 'utf8');
+for (const name of ['portfolio/pay.html', 'portfolio/pay-en.html']) {
+  const page = readFileSync(path.join(ROOT, name), 'utf8');
+  check(page.includes('src="pay-tier-qr.js"'), `${name}: โหลด pay-tier-qr.js`);
+  for (const hook of ['data-pay-usd', 'data-pay-thb', 'data-pay-tier', 'data-pay-detail']) {
+    check(page.includes(hook), `${name}: การ์ดยอดโอนมีจุดเขียน ${hook}`);
+  }
+  for (const tier of pricing.tiers) {
+    check(
+      page.includes(`value="${tier.id}" data-tier data-thb="${tier.thb}"`),
+      `${name}: ปุ่ม ${tier.name} ราคาสำรอง ${tier.thb} บาท ตรง pricing.json`
+    );
+    check(
+      page.includes(`value="${tier.id}" data-tier data-thb="${tier.thb}" data-usd="${tier.usd}" data-machines="${tier.machines}" data-perpetual="${tier.perpetual}"`),
+      `${name}: ปุ่ม ${tier.name} ราคาสำรอง usd/machines/perpetual ตรง pricing.json`
+    );
+    check(payQrScript.includes(`qr/${tier.id}.svg`), `pay-tier-qr.js: มี QR ของ ${tier.name} (qr/${tier.id}.svg)`);
+  }
+  /* ค่าเริ่มต้นบนการ์ดยอดโอน (ก่อน fetch pricing.json เสร็จ) ต้องเป็นแพ็กเกจแรก = Home */
+  const first = pricing.tiers[0];
+  check(page.includes(`data-pay-usd>${usdPrice(first.usd)}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้น = ${usdPrice(first.usd)}`);
+  check(page.includes(`data-pay-thb>฿${thb(first.thb)}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้น = ฿${thb(first.thb)}`);
+  check(page.includes(`data-pay-tier>${first.name}<`), `${name}: การ์ดยอดโอนค่าเริ่มต้นระบุแพ็กเกจ ${first.name}`);
+  /* รายการที่ลูกค้าต้องส่งหลังโอน — เครื่องมือ (order/fulfill.mjs) ใช้: ref/tier/amount/name/email/slip (+เวลาโอน)
+     ขาดอย่างใดอย่างหนึ่ง = จับคู่สลิป/ออกใบช้าหรือผิดคน (::C2-PAY-006) */
+  const needAfterTransfer = name.endsWith('pay-en.html')
+    ? ['order reference', 'in the transfer note', 'Attach the slip', 'tier', 'amount sent', 'name to print on the license', 'email for the files', 'transfer time', 'machine id']
+    : ['เลขที่คำสั่งซื้อ', 'ใส่ในหมายเหตุ', 'แนบสลิป', 'แพ็กเกจ', 'ยอดที่โอน', 'ชื่อที่จะพิมพ์บนไลเซนส์', 'อีเมลรับไฟล์', 'เวลาโอน', 'machine id'];
+  for (const w of needAfterTransfer) {
+    check(page.includes(w), `${name}: บอกของที่ต้องส่งหลังโอน "${w}"` );
+  }
+  check(page.includes('oweenhoper@gmail.com'), `${name}: บอกอีเมลรับสลิป`);
+  check(page.includes('order.html'), `${name}: ชี้ไปหน้า order.html เพื่อรับเลขที่คำสั่งซื้อ`);
+  /* C2-PAY-007/008: ลิงก์ ?tier=, อีเมลส่งสลิปเขียนเอง, ปุ่มคัดลอก — ต้องครบและตามแพ็กเกจ */
+  check(payQrScript.includes('tierFromUrl'), 'pay-tier-qr.js: อ่าน ?tier= จากลิงก์');
+  check(payQrScript.includes('data-slip-mail'), 'pay-tier-qr.js: เขียนอีเมลส่งสลิปให้ลูกค้า');
+  check(page.includes('data-copy="4440626505"'), `${name}: ปุ่มคัดลอกเลขบัญชี`);
+  check(page.includes('data-copy-amount'), `${name}: ปุ่มคัดลอกยอดโอน`);
+  check(page.includes('data-slip-mail'), `${name}: ลิงก์ส่งสลิปแบบเขียนให้`);
+  check(!page.includes('subject='), `${name}: ไม่มี mailto แบบเก่าที่ต้องพิมพ์เอง`);
+}
+
+/* ── QR ที่ commit ไว้ (ถ้ามี): ยอดใน payload ต้องตรง pricing.json ──
+   ที่มา: C2-PAY-001 — QR ที่ยอดไม่ตรงราคา = ลูกค้าโอนผิดยอด แล้ว order:fulfill ตรวจไม่ผ่าน
+   ไม่มีไฟล์ = ไม่แดง แต่ต้องรายงานชัด (ห้ามด่านเงียบหาย) · ทดสอบด้วย --qr-dir <dir> ได้ */
+const qrDirArg = process.argv.indexOf('--qr-dir');
+const qrDir = qrDirArg !== -1 && process.argv[qrDirArg + 1] && !process.argv[qrDirArg + 1].startsWith('--')
+  ? path.resolve(ROOT, process.argv[qrDirArg + 1])
+  : path.join(ROOT, 'portfolio', 'qr');
+
+/** อ่าน tag ของ EMVCo: id(2) + len(2) + value — คืน null เมื่อโครงสร้างเพี้ยน */
+function readTag(payload, id) {
+  let i = 0;
+  while (i + 4 <= payload.length) {
+    const tagId = payload.slice(i, i + 2);
+    const len = Number(payload.slice(i + 2, i + 4));
+    if (!Number.isFinite(len) || len < 0) return null;
+    if (tagId === id) return payload.slice(i + 4, i + 4 + len);
+    i += 4 + len;
+  }
+  return null;
+}
+
+let qrFiles = [];
+try {
+  qrFiles = readdirSync(qrDir).filter((f) => f.endsWith('.json')).sort();
+} catch { qrFiles = []; }
+
+if (qrFiles.length === 0) {
+  // ไม่มีไฟล์ = ไม่แดง แต่ต้องรายงานชัด (ห้ามด่านเงียบหาย)
+  console.log('ℹ ยังไม่มี QR ที่ commit (' + path.relative(ROOT, qrDir).split(path.sep).join('/') + '/*.json) — ข้ามด่านราคา QR (ให้เบอร์พร้อมเพย์กับเจ้าของก่อน)');
+} else {
+  for (const file of qrFiles) {
+    const label = 'QR ' + file;
+    let data;
+    try {
+      data = JSON.parse(readFileSync(path.join(qrDir, file), 'utf8'));
+    } catch (e) {
+      check(false, label + ': อ่าน JSON ไม่ได้ (' + e.message + ')');
+      continue;
+    }
+    const tier = pricing.tiers.find((t) => t.id === data.tier);
+    if (!tier) {
+      check(false, label + ': ไม่ระบุ tier ที่มีใน pricing.json (tier=' + JSON.stringify(data.tier) + ') — เทียบราคาไม่ได้');
+      continue;
+    }
+    const amount = readTag(String(data.payload || ''), '54');
+    if (amount === null || !Number.isFinite(Number(amount))) {
+      check(false, label + ': decode ยอด (tag 54) ไม่ได้ — สร้างใหม่ด้วย tools/payments/promptpay-qr.mjs');
+      continue;
+    }
+    check(Number(amount) === Number(tier.thb), label + ': ยอดใน QR ' + amount + ' บาท ต้องเท่าราคา ' + tier.name + ' ' + tier.thb + ' บาท (เจอ ' + amount + ' / ควรเป็น ' + tier.thb + ')');
+  }
+}
 
 if (failures.length > 0) {
   process.stderr.write(`\n✗ pricing:check ไม่ผ่าน ${failures.length} ข้อ\n`);

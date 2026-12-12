@@ -23,7 +23,10 @@ const securityHeaders = [
   //   frame: YouTube/Vimeo embed ที่มีในหน้าต่าง ๆ
   { key: 'Content-Security-Policy', value: [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    // SEC-AUDIT-001 (11/12/69): ตัด 'unsafe-eval' ออก — ไม่มีโค้ดใน src ใช้ eval/new Function
+    // และ production build ไม่ต้องใช้ · คง 'unsafe-inline' ไว้เพราะ Next ฝัง bootstrap inline
+    // (การเปลี่ยนเป็น nonce ต้องแก้ _document.tsx = ไฟล์ critical ต้องให้เจ้าของสั่งก่อน)
+    "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     // I0c (1/10/69): Leaflet ใช้ bare host `tile.openstreetmap.org` (ไม่มีซับโดเมน) — wildcard `*.` ไม่ครอบ = CSP บล็อกแผนที่ /partners (จับได้จาก nightly 30/9) → เติม bare host ตรง ๆ
@@ -32,6 +35,9 @@ const securityHeaders = [
     "connect-src 'self' http://localhost:3001 http://127.0.0.1:3001 http://192.168.1.102:3001 ws://localhost:3001 ws://127.0.0.1:3001 ws://192.168.1.102:3001 http://localhost:3101 http://127.0.0.1:3101 ws://localhost:3101 ws://127.0.0.1:3101"
       + (extraApiOrigins.length ? ` ${extraApiOrigins.join(' ')}` : ''),
     "frame-src 'self' https://www.youtube.com https://player.vimeo.com",
+    // SEC-AUDIT-001: ส่งรายงานการถูกละเมิด CSP ไป core-api (log อย่างเดียว ไม่ลง DB)
+    // ไม่ตั้ง = เหตุการณ์ XSS ที่ถูกบล็อกจะเงียบสนิท ไม่มีร่องรอยให้ตรวจย้อน
+    "report-uri /api/csp-report/",
     "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",

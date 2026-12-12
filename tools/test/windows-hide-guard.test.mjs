@@ -274,7 +274,7 @@ function scanDetachedHide() {
  */
 const ALLOWED_DETACHED_HIDE = [
   {
-    file: 'sovereign-frontend/electron/main.js',
+    file: 'sovereign-frontend/electron/shell-helpers.cjs',
     match: 'spawn(exe, [], { detached: true, windowsHide: true',
     why: 'Docker Desktop เป็นโปรแกรม GUI — ไม่มี console ให้เด้งตั้งแต่แรก และต้อง detached เพื่อให้รอดหลังปิดแอป',
   },

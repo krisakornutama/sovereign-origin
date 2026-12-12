@@ -15,15 +15,15 @@
   },
   "dependencies": {
     "@prisma/client": "^5.14.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.22.3",
-    "helmet": "^8.3.0",
+    "helmet": "^8.3.1",
     "imapflow": "^1.7.8",
     "jsonwebtoken": "^9.0.3",
-    "mqtt": "^5.16.1",
+    "mqtt": "^5.17.0",
     "multer": "^2.2.0",
     "node-cron": "^3.0.3",
     "pdf-parse": "^1.1.4",
@@ -43,13 +43,18 @@
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/speakeasy": "^2.0.10",
-    "c8": "^9.1.0",
+    "c8": "^12.0.0",
     "prisma": "^5.14.0",
     "tsx": "^4.23.15",
     "typescript": "^5.4.5"
   },
   "overrides": {
     "uuid": "^11.1.1",
-    "qs": "^6.16.0"
+    "qs": "^6.16.0",
+    "ws": "^8.23.2",
+    "cross-spawn": "^8.0.0",
+    "glob": "^15.0.3",
+    "engine.io": "^6.6.13",
+    "minimatch": "^11.0.12"
   }
 }
