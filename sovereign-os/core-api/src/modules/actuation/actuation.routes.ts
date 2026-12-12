@@ -11,15 +11,15 @@ import { asyncRoute } from '../../lib/async-handler';
 import { authenticate, requireRole } from '../../middleware/auth.middleware';
 import { actuationService } from '../../services/actuation.service';
 import { parseOccupancyInput } from '../../services/actuation-occupancy';
-import { SUPERADMIN_ONLY, WRITE_ROLES } from '../../lib/roles';
+import { READ_ROLES, SUPERADMIN_ONLY, WRITE_ROLES } from '../../lib/roles';
 
 const router = Router();
 
-router.get('/status', authenticate, (_req, res) => {
+router.get('/status', authenticate, requireRole(...READ_ROLES), (_req, res) => {
   res.json(actuationService.status());
 });
 
-router.get('/rules', authenticate, (_req, res) => {
+router.get('/rules', authenticate, requireRole(...READ_ROLES), (_req, res) => {
   res.json(actuationService.envelopeRules());
 });
 
