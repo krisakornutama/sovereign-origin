@@ -74,13 +74,13 @@ try {
   $st = Get-MpComputerStatus -ErrorAction Stop
   W ("AMRunningMode={0} AntivirusEnabled={1} RealTimeProtectionEnabled={2} AMServiceEnabled={3} AMEngineVersion={4} Sig={5}" -f $st.AMRunningMode, $st.AntivirusEnabled, $st.RealTimeProtectionEnabled, $st.AMServiceEnabled, $st.AMEngineVersion, $st.AntivirusSignatureVersion)
   if ($st.AntivirusEnabled -and $st.RealTimeProtectionEnabled) { W 'RESULT: Defender_AE_RT_ON' }
-  } else { W 'RESULT: still not running - stop here; do not proceed to repair install in this round.' }
+  else { W 'RESULT: still not running - stop here; do not proceed to repair install in this round.' }
 } catch { W ('Get-MpComputerStatus: ' + $_.Exception.Message); W 'RESULT: still failing - stop here.' }
 
 W '=== 8) recent 7000/7024 ==='
 try {
   (Get-WinEvent -FilterHashtable @{LogName='System'; Id=7000,7024; StartTime=(Get-Date).AddHours(-1)} -MaxEvents 3 -ErrorAction Stop |
-    ForEach-Object { "[$($_.TimeCreated)] $($_.Message -replace \"`r`n\",' ')" }) | ForEach-Object { W $_ }
+    ForEach-Object { "[$($_.TimeCreated)] $($_.Message -replace "`r`n",' ')" }) | ForEach-Object { W $_ }
 } catch { W ('no events: ' + $_.Exception.Message) }
 W '--- defender platform repair end ---'
 Write-Output ('log: ' + $log)
