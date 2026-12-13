@@ -36,6 +36,14 @@ const INITIAL: MotionEnvironment = {
 export function useMotionEnvironment(): MotionEnvironment {
   const [env, setEnv] = useState<MotionEnvironment>(INITIAL);
 
+  // อ่านค่าจริงทุก render เมื่อมี window (เหตุผลเดียวกับ useReducedMotion):
+  // ใน app:// ของ Electron state เริ่มต้น (mediaReduced=false) อาจค้างถ้า effect
+  // รันก่อน media มีผลและไม่มี 'change' event ตามมา — แผงต้องโชว์ค่าที่อ่านได้ตอนนั้นจริง
+  const liveMediaReduced =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : env.mediaReduced;
+
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return;
     const mq = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -72,7 +80,7 @@ export function useMotionEnvironment(): MotionEnvironment {
     };
   }, []);
 
-  return env;
+  return liveMediaReduced === env.mediaReduced ? env : { ...env, mediaReduced: liveMediaReduced };
 }
 
 export default useMotionEnvironment;
