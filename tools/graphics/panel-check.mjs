@@ -8,7 +8,12 @@
 //
 // ใช้ Playwright ที่โปรเจกต์มีอยู่แล้ว (playwright-core ใน sovereign-frontend) ไม่เพิ่ม dependency
 // ใช้: node tools/graphics/panel-check.mjs --base=http://127.0.0.1:3111 [--out=docs/evidence/motion-panel.json]
+//      [--force-reduced=1]  ← ทางพิสูจน์ว่า "ด่านแดงจริง": บังคับรอบปกติให้เป็น reduce
+//                             แล้วค่าที่วัดได้จะขัดกับกติกา (normal media ต้อง false) → exit 1
 // exit: 0=แผงอ่านค่าสดตรงทั้งสองรอบ · 1=ค่าไม่ตรง/หน้าไม่ขึ้น/แผงหาย · 2=เปิดเบราว์เซอร์ไม่ได้
+//
+// กติกาตัดสินอยู่ใน panel-rules.mjs (ไฟล์เดียวกับที่เทสต์ใช้) — ไม่มีทางผ่านเงียบ:
+// ทุกข้อที่ผิดจะพิมพ์ `FAIL row=<ชื่อ> observed=<ค่าจริง> expected=<ค่าที่ควรเป็น>`
 //
 // หมายเหตุ: หน้า Settings มีด่านล็อกอินฝั่ง client (อ่าน JWT ใน localStorage)
 // ตัวนี้จึงใส่ session ปลอมที่เซ็นเองได้ (alg none, ไม่มีความลับ) เพื่อให้หน้าถูกเรนเดอร์
@@ -17,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { evaluateRuns } from './panel-rules.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const requireFromFrontend = createRequire(path.join(ROOT, 'sovereign-frontend', 'package.json'));
@@ -30,6 +36,8 @@ const pick = (name, fallback) => {
 const base = pick('base', 'http://127.0.0.1:3111').replace(/\/+$/, '');
 const outFile = path.resolve(ROOT, pick('out', 'docs/evidence/motion-panel.json'));
 const waitMs = Number(pick('wait', '60000'));
+// ใช้เฉพาะตอนพิสูจน์ red path: บังคับรอบ "ปกติ" ให้ใช้ reduce (ไม่ใช้ในงานปกติ)
+const forceReduced = ['1', 'true', 'yes'].includes(String(pick('force-reduced', '0')).toLowerCase());
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const TOKEN = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
@@ -103,25 +111,18 @@ if (!browser) {
 }
 
 const report = { base, checkedAt: new Date().toISOString(), runs: {} };
+report.forceReduced = forceReduced;
 try {
-  report.runs.normal = await capture(browser, 'no-preference');
+  report.runs.normal = await capture(browser, forceReduced ? 'reduce' : 'no-preference');
   report.runs.reduced = await capture(browser, 'reduce');
 } finally {
   await browser.close();
 }
 
-const n = report.runs.normal;
-const r = report.runs.reduced;
-report.checks = {
-  normalReadsLive: n.mediaMatches === false,
-  reducedReadsLive: r.mediaMatches === true,
-  reducedReasonPresent: String(r.reasons).split(',').includes('reduced-motion'),
-  summaryDiffers: Boolean(n.summary) && n.summary !== r.summary,
-  everyRowHasSource: [n, r].every((run) => run.rows.length >= 5 && run.rows.every((row) => row.source)),
-  everyRowHasThreshold: [n, r].every((run) => run.rows.every((row) => row.threshold)),
-  verdictFollowsReasons: n.verdict === (n.reasons === 'none' ? 'clear' : 'blocked') && r.verdict === 'blocked',
-};
-report.ok = Object.values(report.checks).every((v) => v === true);
+const verdict = evaluateRuns(report.runs);
+report.checks = verdict.checks;
+report.failures = verdict.failures;
+report.ok = verdict.ok;
 
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, JSON.stringify(report, null, 2) + '\n');
@@ -131,6 +132,8 @@ for (const [name, run] of Object.entries(report.runs)) {
   for (const row of run.rows) console.log(`  ${row.id}: ${row.value} source=${row.source} | ${row.text}`);
   if (run.error) console.log(`  error: ${run.error}`);
 }
-console.log(`\nchecks=${JSON.stringify(report.checks)}`);
+for (const f of report.failures) console.log(f.message);
+console.log(`\nchecks=${verdict.checks.filter((c) => c.pass).length}/${verdict.checks.length} passed`);
 console.log(`report=${path.relative(ROOT, outFile)}`);
+if (!report.ok) console.log(`FAILED ${report.failures.length} check(s) — แผงกับค่าจริงไม่ตรง`);
 process.exit(report.ok ? 0 : 1);

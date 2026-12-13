@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3111",
-  "checkedAt": "2026-12-13T18:30:11.197Z",
+  "checkedAt": "2026-12-13T18:37:13.140Z",
   "runs": {
     "normal": {
       "status": 200,
@@ -99,14 +99,67 @@
       ]
     }
   },
-  "checks": {
-    "normalReadsLive": true,
-    "reducedReadsLive": true,
-    "reducedReasonPresent": true,
-    "summaryDiffers": true,
-    "everyRowHasSource": true,
-    "everyRowHasThreshold": true,
-    "verdictFollowsReasons": true
-  },
+  "forceReduced": false,
+  "checks": [
+    {
+      "id": "normal-media",
+      "pass": true,
+      "observed": false,
+      "expected": false
+    },
+    {
+      "id": "reduced-media",
+      "pass": true,
+      "observed": true,
+      "expected": true
+    },
+    {
+      "id": "reduced-reason",
+      "pass": true,
+      "observed": [
+        "reduced-motion"
+      ],
+      "expected": [
+        "reduced-motion"
+      ]
+    },
+    {
+      "id": "summary-differs",
+      "pass": true,
+      "observed": "different",
+      "expected": "different"
+    },
+    {
+      "id": "rows-source",
+      "pass": true,
+      "observed": [],
+      "expected": "source on reduced,battery,offscreen,quality,hidden"
+    },
+    {
+      "id": "rows-threshold",
+      "pass": true,
+      "observed": [],
+      "expected": "threshold on reduced,battery,offscreen,quality,hidden"
+    },
+    {
+      "id": "verdict-normal",
+      "pass": true,
+      "observed": "clear",
+      "expected": "clear"
+    },
+    {
+      "id": "verdict-reduced",
+      "pass": true,
+      "observed": "blocked",
+      "expected": "blocked"
+    },
+    {
+      "id": "rows-stable",
+      "pass": true,
+      "observed": [],
+      "expected": "same value in both runs for battery,offscreen,quality,hidden"
+    }
+  ],
+  "failures": [],
   "ok": true
 }

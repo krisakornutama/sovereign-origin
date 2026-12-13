@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { evaluateRuns } from '../graphics/panel-rules.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -73,8 +74,66 @@ test('ด่านพิสูจน์สดอยู่ใน repo และ�
   assert.ok(src.includes('reducedMotion'), 'live check must force reduced motion through Playwright');
   assert.ok(src.includes('matchMedia'), 'live check must compare against the browser media query');
   assert.ok(/playwright-core/.test(src), 'live check must use the existing playwright-core');
+  assert.ok(src.includes("from './panel-rules.mjs'"), 'live check must judge with the shared rules module');
+  assert.ok(src.includes('--force-reduced'), 'live check must expose the red-path perturbation flag');
+  assert.ok(src.includes('FAIL row=') && src.includes('observed=') && src.includes('expected='), 'failures must name row, observed and expected');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts?.['verify:panel'], 'node tools/graphics/panel-check.mjs', 'root script verify:panel must run the live check');
   assert.ok(!/\bchrome\.launch\(\{[^}]*headless:\s*false/.test(src), 'live check must stay headless');
   assert.ok(src.includes('process.exit(report.ok ? 0 : 1)'), 'live check must fail with a non-zero exit');
+});
+
+// fixture ที่ "ถูก" ตามค่าจริงของเบราว์เซอร์: รอบปกติไม่Reduce รอบ reduce หยุดเพราะ reduced-motion
+function fixture(overrides = {}) {
+  const row = (id, value) => ({ id, value, source: `source-${id}`, threshold: `threshold-${id}`, text: `${id} ${value}` });
+  return {
+    normal: {
+      mediaMatches: false,
+      verdict: 'clear',
+      reasons: 'none',
+      summary: 'ไม่มีเงื่อนไขใดหยุดแสง — ควรเคลื่อน (uSpeed=0.28)',
+      rows: [row('reduced', 'off'), row('battery', 'off'), row('offscreen', 'off'), row('quality', 'off'), row('hidden', 'off')],
+    },
+    reduced: {
+      mediaMatches: true,
+      verdict: 'blocked',
+      reasons: 'reduced-motion',
+      summary: 'หยุดเพราะ: ระบบตั้ง "ลดการเคลื่อนไหว"',
+      rows: [row('reduced', 'on'), row('battery', 'off'), row('offscreen', 'off'), row('quality', 'off'), row('hidden', 'off')],
+    },
+    ...overrides,
+  };
+}
+
+test('กติกาสด: fixture ที่ตรงค่าจริงต้องผ่านครบ', () => {
+  const result = evaluateRuns(fixture());
+  assert.equal(result.ok, true, `valid fixture must pass, got ${JSON.stringify(result.failures)}`);
+  assert.equal(result.checks.length, 9, 'every rule must run (no rule may be skipped)');
+});
+
+test('กติกาสด: ค่าที่ไม่ตรงต้องแดงและบอก row/observed/expected', () => {
+  // จงใจใส่ค่าผิดสองจุด: media ต้อง false แต่ตั้ง true · reasons บอกว่าหยุดแต่ verdict บอก clear
+  const bad = fixture({ normal: { ...fixture().normal, mediaMatches: true, verdict: 'clear', reasons: 'reduced-motion' } });
+  const result = evaluateRuns(bad);
+  assert.equal(result.ok, false, 'mismatched fixture must fail');
+  const rows = result.failures.map((f) => f.row);
+  for (const expectedRow of ['normal-media', 'verdict-normal']) {
+    assert.ok(rows.includes(expectedRow), `failure must name ${expectedRow}, got ${rows.join(',')}`);
+  }
+  const mediaFail = result.failures.find((f) => f.row === 'normal-media');
+  assert.equal(mediaFail.observed, true);
+  assert.equal(mediaFail.expected, false);
+  assert.ok(mediaFail.message.includes('FAIL row=normal-media'), 'message must name the row');
+  assert.ok(mediaFail.message.includes('observed=true') && mediaFail.message.includes('expected=false'), 'message must show observed vs expected');
+});
+
+test('กติกาสด: แถวที่ไม่ใช่ reduced เปลี่ยนตาม media = แดง (จับการอ่านค่าผิดที่)', () => {
+  const shifted = fixture();
+  shifted.reduced.rows = shifted.reduced.rows.map((r) => (r.id === 'battery' ? { ...r, value: 'on' } : r));
+  const result = evaluateRuns(shifted);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.failures.map((f) => f.row), ['rows-stable']);
+  assert.deepEqual(result.failures[0].observed, ['battery']);
 });
 
 test('มีคำตัดสินชัดเจนเมื่อไม่มีเงื่อนไขใดทำงาน', () => {
