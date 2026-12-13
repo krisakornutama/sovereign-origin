@@ -5,7 +5,7 @@
   "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/generate-sw-precache.mjs",
+    "build": "node scripts/build-with-csp.mjs && node scripts/generate-sw-precache.mjs",
     "build:static": "node scripts/build-static.mjs && node scripts/generate-sw-precache.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
