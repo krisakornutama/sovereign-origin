@@ -1,0 +1,112 @@
+{
+  "base": "http://127.0.0.1:3111",
+  "checkedAt": "2026-12-13T18:30:11.197Z",
+  "runs": {
+    "normal": {
+      "status": 200,
+      "pageErrors": [],
+      "verdict": "clear",
+      "summary": "ไม่มีเงื่อนไขใดหยุดแสง — ควรเคลื่อน (uSpeed=0.28)",
+      "reasons": "none",
+      "speed": "0.28",
+      "mediaMatches": false,
+      "visibilityState": "visible",
+      "hasFocus": true,
+      "rows": [
+        {
+          "id": "reduced",
+          "value": "off",
+          "source": "os-media-query",
+          "threshold": "matches === true",
+          "text": "○ ลดการเคลื่อนไหวของระบบmatchMedia(\"(prefers-reduced-motion: reduce)\") = false · gate = off · source = OS media query · in-app override = off"
+        },
+        {
+          "id": "battery",
+          "value": "off",
+          "source": "unavailable",
+          "threshold": "charging === false",
+          "text": "○ ประหยัดแบต (ถอดปลั๊ก)navigator.getBattery = ไม่มีในเบราว์เซอร์นี้ · gate batterySaver = off (API แบต ไม่พร้อม)"
+        },
+        {
+          "id": "offscreen",
+          "value": "off",
+          "source": "IntersectionObserver",
+          "threshold": "isIntersecting === false",
+          "text": "○ อยู่นอกจอIntersectionObserver isIntersecting = true · rootMargin = 200px"
+        },
+        {
+          "id": "quality",
+          "value": "off",
+          "source": "user",
+          "threshold": "level === \"low\"",
+          "text": "○ ระดับกราฟิกต่ำsovereign-graphics-quality = high · threshold: หยุดเมื่อ === \"low\" · source = ผู้ใช้เลือกเอง"
+        },
+        {
+          "id": "hidden",
+          "value": "off",
+          "source": "document.visibilityState+hasFocus",
+          "threshold": "document.hidden === true",
+          "text": "○ หน้าต่างถูกซ่อน (V8)document.hidden = false · visibilityState = visible · document.hasFocus() = true — โฟกัสหลุดอย่างเดียวทำให้ rAF ชะลอ/หยุดชั่วคราว ไม่ใช่เงื่อนไขหยุดของฉาก"
+        }
+      ]
+    },
+    "reduced": {
+      "status": 200,
+      "pageErrors": [],
+      "verdict": "blocked",
+      "summary": "หยุดเพราะ: ระบบตั้ง \"ลดการเคลื่อนไหว\"",
+      "reasons": "reduced-motion",
+      "speed": "0",
+      "mediaMatches": true,
+      "visibilityState": "visible",
+      "hasFocus": true,
+      "rows": [
+        {
+          "id": "reduced",
+          "value": "on",
+          "source": "os-media-query",
+          "threshold": "matches === true",
+          "text": "● ลดการเคลื่อนไหวของระบบmatchMedia(\"(prefers-reduced-motion: reduce)\") = true · gate = on · source = OS media query · in-app override = off"
+        },
+        {
+          "id": "battery",
+          "value": "off",
+          "source": "unavailable",
+          "threshold": "charging === false",
+          "text": "○ ประหยัดแบต (ถอดปลั๊ก)navigator.getBattery = ไม่มีในเบราว์เซอร์นี้ · gate batterySaver = off (API แบต ไม่พร้อม)"
+        },
+        {
+          "id": "offscreen",
+          "value": "off",
+          "source": "IntersectionObserver",
+          "threshold": "isIntersecting === false",
+          "text": "○ อยู่นอกจอIntersectionObserver isIntersecting = true · rootMargin = 200px"
+        },
+        {
+          "id": "quality",
+          "value": "off",
+          "source": "user",
+          "threshold": "level === \"low\"",
+          "text": "○ ระดับกราฟิกต่ำsovereign-graphics-quality = high · threshold: หยุดเมื่อ === \"low\" · source = ผู้ใช้เลือกเอง"
+        },
+        {
+          "id": "hidden",
+          "value": "off",
+          "source": "document.visibilityState+hasFocus",
+          "threshold": "document.hidden === true",
+          "text": "○ หน้าต่างถูกซ่อน (V8)document.hidden = false · visibilityState = visible · document.hasFocus() = true — โฟกัสหลุดอย่างเดียวทำให้ rAF ชะลอ/หยุดชั่วคราว ไม่ใช่เงื่อนไขหยุดของฉาก"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "normalReadsLive": true,
+    "reducedReadsLive": true,
+    "reducedReasonPresent": true,
+    "summaryDiffers": true,
+    "everyRowHasSource": true,
+    "everyRowHasThreshold": true,
+    "verdictFollowsReasons": true
+  },
+  "ok": true
+}
