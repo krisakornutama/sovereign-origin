@@ -1,18 +1,28 @@
-// SEC-AUDIT-001 — ด่านกัน CSP ถอยกลับ
-// เหตุผล: token ผู้ใช้อยู่ใน localStorage ⇒ ถ้า script-src เปิด 'unsafe-eval' หรือ
-// ไม่มี report-uri การยิง XSS จะทั้งง่ายขึ้นและเงียบ (ไม่มีร่องรอย)
-// เทสต์นี้อ่าน next.config.js ตรง ๆ ไม่ต้อง build
+// SEC-AUDIT-001 + SEC-055 — ด่านกัน CSP ถอยกลับ
+// เหตุผล: token ผู้ใช้อยู่ใน localStorage ⇒ ถ้า script-src เปิด 'unsafe-inline'/'unsafe-eval'
+// หรือไม่มี report-uri การยิง XSS จะทั้งง่ายขึ้นและเงียบ (ไม่มีร่องรอย)
+//
+// SEC-055 (13/12/69): เปลี่ยนโหมดเว็บจาก 'unsafe-inline' มาเป็น sha256 ของ inline script
+// ที่คำนวณจาก HTML จริงตอน build (sovereign-frontend/scripts/csp-hashes.mjs)
+// — nonce ใช้ไม่ได้เพราะหน้าเป็น static (Next ฉีด nonce ได้เฉพาะหน้าที่ render ต่อ request)
+// — โหมด desktop (`SOVEREIGN_STATIC_EXPORT=1`) ไม่มี HTTP header จึงคงค่าเดิมไว้
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const CONFIG_PATH = fileURLToPath(new URL('../../sovereign-frontend/next.config.js', import.meta.url));
+const HASH_SCRIPT = fileURLToPath(new URL('../../sovereign-frontend/scripts/csp-hashes.mjs', import.meta.url));
+const FRONTEND_PKG = fileURLToPath(new URL('../../sovereign-frontend/package.json', import.meta.url));
 const nextConfig = require(CONFIG_PATH);
 
 // โหลด config ใหม่ตาม env (ล้าง cache แบบเดียวกับ next-dist-dir.test.mjs)
 // ค่า CSP ใน securityHeaders ถูกจับตอน require ⇒ ต้องโหลดใหม่ต่อโหมดถึงจะเห็นค่าจริง
-const ENV_KEYS = ['SOVEREIGN_STATIC_EXPORT', 'NEXT_PUBLIC_API_URL', 'NEXT_DIST_DIR'];
+const ENV_KEYS = ['SOVEREIGN_STATIC_EXPORT', 'NEXT_PUBLIC_API_URL', 'NEXT_DIST_DIR', 'CSP_HASH_FILE', 'NODE_ENV'];
 function loadConfig(env = {}) {
   const saved = {};
   for (const k of ENV_KEYS) { saved[k] = process.env[k]; delete process.env[k]; }
@@ -25,7 +35,16 @@ function loadConfig(env = {}) {
       if (saved[k] === undefined) delete process.env[k];
       else process.env[k] = saved[k];
     }
+    delete require.cache[require.resolve(CONFIG_PATH)];
   }
+}
+
+// ไฟล์ hash ปลอมสำหรับโหมดเว็บ — ค่าจริงถูกเขียนโดยสคริปต์หลัง `next build`
+function withHashFile(hashes) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-hashes-'));
+  const file = path.join(dir, '.csp-inline-hashes.json');
+  fs.writeFileSync(file, JSON.stringify({ generatedAt: new Date().toISOString(), hashes }));
+  return file;
 }
 
 async function cspFor(env) {
@@ -71,16 +90,117 @@ test('security header พื้นฐานยังอยู่ครบ', asyn
   }
 });
 
-// SEC-055: เดิมเทสต์นี้อ่านไฟล์ดิบแล้วเช็คว่ามีคำว่า SOVEREIGN_STATIC_EXPORT อยู่ไหม
-// ⇒ ผ่านได้แม้ค่า CSP จะเปลี่ยนไปเลย (คำนั้นมีอยู่เพราะ distDir/public-site ไม่ใช่เพราะ CSP)
-// ตอนนี้เทียบค่าจริงจาก headers() แบบตรงตัวทั้งสองโหมด:
-// ปัจจุบัน CSP ยังเป็นชุดเดียว (ยังไม่แยกตามโหมด, nonce ยังไม่ทำ) ค่า script-src คือ
-// "script-src 'self' 'unsafe-inline'" ทั้งโหมดเว็บและ export — ถ้าเปลี่ยนค่า/แยกชุดเมื่อไร
-// เทสต์นี้ต้องแดงและถูกแก้พร้อมกันอย่างตั้งใจใน commit เดียวกัน
-test('script-src ค่าจริงโหมดเว็บ (ไม่ตั้ง SOVEREIGN_STATIC_EXPORT)', async () => {
-  assert.equal(directiveValue(await cspFor({}), 'script-src'), "script-src 'self' 'unsafe-inline'");
+// SEC-055: โหมด desktop (static export) ไม่มี HTTP header เลย — คงค่าเดิมไว้โดยตั้งใจ
+test('script-src โหมด export (SOVEREIGN_STATIC_EXPORT=1) คงค่าเดิม', async () => {
+  const hashFile = withHashFile(['sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=']);
+  try {
+    assert.equal(
+      directiveValue(await cspFor({ SOVEREIGN_STATIC_EXPORT: '1', CSP_HASH_FILE: hashFile }), 'script-src'),
+      "script-src 'self' 'unsafe-inline'",
+    );
+  } finally { fs.rmSync(path.dirname(hashFile), { recursive: true, force: true }); }
 });
 
-test('script-src ค่าจริงโหมด export (SOVEREIGN_STATIC_EXPORT=1)', async () => {
-  assert.equal(directiveValue(await cspFor({ SOVEREIGN_STATIC_EXPORT: '1' }), 'script-src'), "script-src 'self' 'unsafe-inline'");
+// โหมดเว็บ production: ต้องไม่มี 'unsafe-inline' อีก — ใช้ hash ของ inline script ที่ build ไว้แทน
+test('script-src โหมดเว็บ production ใช้ sha256 ไม่ใช่ unsafe-inline', async () => {
+  const hashes = ['sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', 'sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB='];
+  const hashFile = withHashFile(hashes);
+  try {
+    const scriptSrc = directiveValue(await cspFor({ NODE_ENV: 'production', CSP_HASH_FILE: hashFile }), 'script-src');
+    assert.ok(!scriptSrc.includes("'unsafe-inline'"), `โหมดเว็บยังมี unsafe-inline: ${scriptSrc}`);
+    assert.match(scriptSrc, /'self'/);
+    for (const h of hashes) assert.ok(scriptSrc.includes(`'${h}'`), `ขาด hash ${h} ใน: ${scriptSrc}`);
+  } finally { fs.rmSync(path.dirname(hashFile), { recursive: true, force: true }); }
+});
+
+// ไม่มีไฟล์ hash (เช่น dev หรือ build เก่าที่ยังไม่รันสคริปต์) = ต้องถอยไป unsafe-inline
+// ไม่ใช่ปล่อยหน้าเว็บพังเงียบ ๆ · กรณีนี้สคริปต์ build ต้องถูกเรียกก่อนเสมอ (เทสต์ถัดไป)
+test('ไม่มีไฟล์ hash = ถอยไป unsafe-inline (ไม่ปล่อยหน้าเว็บพัง)', async () => {
+  const missing = path.join(os.tmpdir(), 'csp-hash-does-not-exist.json');
+  assert.equal(
+    directiveValue(await cspFor({ NODE_ENV: 'production', CSP_HASH_FILE: missing }), 'script-src'),
+    "script-src 'self' 'unsafe-inline'",
+  );
+});
+
+// Next ฝัง headers() ลง routes-manifest ตอน build ⇒ ต้อง build แล้วคำนวณ hash แล้วตรวจว่า CSP ที่ฝังตรงกัน
+// (scripts/build-with-csp.mjs ทำสองรอบเมื่อจำเป็น) — ถ้าถอด out ของขั้นนี้ออก CSP จะกลับไปหลวมเงียบ ๆ
+test('npm run build ต้องใช้ build-with-csp (hash ตรงกับ HTML จริง)', () => {
+  const pkg = JSON.parse(fs.readFileSync(FRONTEND_PKG, 'utf8'));
+  assert.match(pkg.scripts.build, /build-with-csp\.mjs/, 'npm run build ต้องเรียก scripts/build-with-csp.mjs');
+  assert.ok(!/next build/.test(pkg.scripts.build), 'ห้ามเรียก next build ตรง ๆ ใน npm run build (จะไม่ตรวจ hash)');
+  const src = fs.readFileSync(fileURLToPath(new URL('../../sovereign-frontend/scripts/build-with-csp.mjs', import.meta.url)), 'utf8');
+  assert.match(src, /csp-hashes\.mjs/, 'build-with-csp ต้องเรียก csp-hashes');
+  assert.match(src, /routes-manifest\.json/, 'build-with-csp ต้องอ่าน CSP ที่ฝังใน routes-manifest');
+  assert.ok(!/csp-hashes/.test(pkg.scripts['build:static'] || ''), 'build:static (export) ไม่ต้องใช้ hash');
+});
+
+test('ไฟล์ hash แยกตาม distDir (กัน .next ทับ .next-verify)', async () => {
+  const mod = await import(pathToFileURL(HASH_SCRIPT).href);
+  assert.equal(typeof mod.hashFileFor, 'function', 'ต้อง export hashFileFor()');
+  assert.equal(mod.hashFileFor('.next'), '.csp-inline-hashes..next.json');
+  assert.equal(mod.hashFileFor('.next-verify'), '.csp-inline-hashes..next-verify.json');
+});
+
+// สคริปต์จริงต้อง: อ่าน HTML ของ build → เขียน .csp-inline-hashes.json และทำซ้ำได้ค่าเดิม (idempotent)
+test('csp-hashes รันซ้ำได้ค่าเดิม และเขียน .csp-inline-hashes.json', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-run-'));
+  const dist = path.join(dir, '.next');
+  fs.mkdirSync(path.join(dist, 'server', 'pages'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'server', 'pages', 'index.html'), '<html><body><script>window.__X=1</script><script src="/a.js"></script></body></html>');
+  const run = () => spawnSync(process.execPath, [HASH_SCRIPT, '--dist=.next'], { cwd: dir, encoding: 'utf8' });
+  try {
+    const first = run();
+    assert.equal(first.status, 0, first.stderr);
+    const canonical = path.join(dir, '.csp-inline-hashes.json');
+    assert.ok(fs.existsSync(canonical), 'ต้องเขียน .csp-inline-hashes.json');
+    const a = JSON.parse(fs.readFileSync(canonical, 'utf8'));
+    assert.equal(a.hashes.length, 1, `ต้องได้ 1 hash: ${JSON.stringify(a.hashes)}`);
+    assert.match(a.hashes[0], /^sha256-[A-Za-z0-9+/]{43}=$/);
+    assert.equal(a.inlineScripts, 1);
+    const second = run();
+    assert.equal(second.status, 0, second.stderr);
+    const b = JSON.parse(fs.readFileSync(canonical, 'utf8'));
+    assert.deepEqual(b.hashes, a.hashes, 'build เดิมต้องได้ hash ชุดเดิม (idempotent)');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('compareBaked จับ hash ที่ขาด/เกินได้จริง', async () => {
+  const mod = await import(pathToFileURL(fileURLToPath(new URL('../../sovereign-frontend/scripts/build-with-csp.mjs', import.meta.url))).href);
+  assert.equal(typeof mod.compareBaked, 'function');
+  const same = mod.compareBaked(['sha256-A', 'sha256-B'], ['sha256-B', 'sha256-A']);
+  assert.equal(same.ok, true);
+  const missing = mod.compareBaked(['sha256-A'], ['sha256-A', 'sha256-B']);
+  assert.equal(missing.ok, false);
+  assert.deepEqual(missing.missing, ['sha256-B']);
+  const extra = mod.compareBaked(['sha256-A', 'sha256-B'], ['sha256-A']);
+  assert.equal(extra.ok, false);
+  assert.deepEqual(extra.extra, ['sha256-B']);
+});
+
+test('ตัวคำนวณ hash: นับเฉพาะ inline script ที่รันได้ และค่าเป็น sha256 base64', async () => {
+  const mod = await import(pathToFileURL(HASH_SCRIPT).href);
+  const html = [
+    '<html><head>',
+    '<script>window.__A=1</script>',
+    '<script src="/_next/static/chunk.js"></script>',
+    '<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>',
+    '<script type="application/ld+json">{"@type":"X"}</script>',
+    '<script type="module">import "./x.js"</script>',
+    '</head><body></body></html>',
+  ].join('\n');
+  assert.equal(typeof mod.extractInlineScripts, 'function', 'ต้อง export extractInlineScripts()');
+  assert.equal(typeof mod.hashScript, 'function', 'ต้อง export hashScript()');
+  const scripts = mod.extractInlineScripts(html);
+  assert.deepEqual(scripts, ['window.__A=1', 'import "./x.js"'], `ได้: ${JSON.stringify(scripts)}`);
+  assert.match(mod.hashScript('window.__A=1'), /^sha256-[A-Za-z0-9+/]{43}=$/);
+});
+
+// verify.mjs build ลง .next-verify เมื่อ prod กำลัง serve .next ⇒ ตัวคำนวณต้องตาม distDir จริง
+// ไม่งั้น hash จะมาจาก build เก่า (หรือหาไฟล์ไม่เจอ แล้ว build ล้ม)
+test('ค่า dist เริ่มต้นต้องตาม NEXT_DIST_DIR', async () => {
+  const mod = await import(pathToFileURL(HASH_SCRIPT).href);
+  assert.equal(typeof mod.defaultDist, 'function', 'ต้อง export defaultDist()');
+  assert.equal(mod.defaultDist({}), '.next');
+  assert.equal(mod.defaultDist({ NEXT_DIST_DIR: '.next-verify' }), '.next-verify');
 });

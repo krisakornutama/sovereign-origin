@@ -1,0 +1,51 @@
+{
+  "base": "http://127.0.0.1:3111",
+  "checkedAt": "2026-12-13T18:29:48.938Z",
+  "homepageStatus": 200,
+  "scriptSrc": "script-src 'self' 'sha256-09CqDJbyIjuCso93TRqWgFX8ojgTHMi+pq6h+4SS+N4=' 'sha256-1JDcRM4Pj3wYK1BarAP94fTq5Q0J4R3NwZ/pDJb9XF8=' 'sha256-2F9UZszy50GBSikxiwZ5sYrcvwa0BSI9GK8gcCbRPl8=' 'sha256-5k1KxkqeITVYS9VcYwuftQDYUgnwHtjJdPKS/gO+hOo=' 'sha256-6COL4gJdfyUrUy1AHdv/J0R5zHG9ZFIsDfEHlBLgHCY=' 'sha256-7Bk0ZfStY5+0NiHiKtL9k2hsx2S9qCPUH1vAjA28tsQ=' 'sha256-7bgrF3jwErJGshdLA7afrmQ12iRENstsXnCyDmZMxWE=' 'sha256-7f9rqHUCM800rTadi7EtzdqpVw8xwONzCGbcy8S88nI=' 'sha256-DlAqtCi3PWuTeqQlzi0+llTksMrhssziw/uKIVI555A=' 'sha256-Dpjvl9KXLyfJQ5YweFOrNc2sUx5re7hGtTjc4PA4tz0=' 'sha256-EmloiFP9Kal6lx7OOitHqsJ55a1ySoE7H3ATEhbKxAw=' 'sha256-FIf4vvK/Z0wmn3T5NAN91u9IF/+apfthFqX+OThu2G8=' 'sha256-FPi3/gAgTsizVP+of9yFcDbMC4h4iIpC7vhdMYOFvzk=' 'sha256-GQeThJfcaSjaAs3QZ/NDA0ASGY9LcWzLcauZqrr0AoY=' 'sha256-GXKloBtSnpTPFUrSGi0u9U8SdwYUUfpqI94ao+Jv+pk=' 'sha256-HJCVFnCxOp4JnS1TpxrSHGHyNFQtpv+dnEvgZWJudhI=' 'sha256-Jp6aoylR+HsWaw/0nRRM6Cy28lYp9+oE5Nnwhq9doP8=' 'sha256-Kj4OFTlSMfJkBUPyparIv6ZWX1E+MDDGKOeo+4D4ruA=' 'sha256-OdU1jE9ea8RQGPLMelaIg1vna+zQeSQIoddAaA2YxcY=' 'sha256-PRvR77Vg1y/9FQZ9KdPNE7JOoe+x6VgTXwe5Eydbx7Q=' 'sha256-QiYSfahIAUJRuMqgsjGaPGAGRWu0u0fNT9hPZnfjYLo=' 'sha256-Qn2iYkRoxPYSn6pf9ZBmLU0R6TjdrSeK0KyGLxYUBZo=' 'sha256-S+vgkeD7VF9kEQU7d2yzsgmSkL7zyj/YGn79XVRsYkE=' 'sha256-SHwS5vNeN7tRTSFL9rbTHCXwbvY/7BFod5ikSCp29Kc=' 'sha256-SK7ClRQbOH1OH2s8ZxXl5wZyWIMO/R10w5YnW5wCpH0=' 'sha256-SgROsgwTLl0TrjbP0eA636WMqnF98K95igJCTJgcwGk=' 'sha256-W5kRpctAXsvkQun26cu0LkwS/FZreTfiFxyPYD6+J1c=' 'sha256-YuvMdUhbHinMFEuS7x/fsHCRNJXRc0VkZtGQvLMuecI=' 'sha256-ZvVNQlIFkT4yn7ZfajFZyYqLc/jjiU3QLxAAIRR/074=' 'sha256-a1gq5Ntw43ZMkW66FoLcs0OSL/rInMSIo5+ZT9yeF8k=' 'sha256-asca/8QR3cAsUvD0NybFKDlHwoZuEuUwddG1pzeSC68=' 'sha256-b4mAC+d2tEiWK1YLHhV7j+yLxw4dMlGhreVs7HohZCE=' 'sha256-eAgHZxH88hUsCX96OC+u7nqMPpgOI9hPaq/BXN16tDA=' 'sha256-gH1LaKWvcp0P+DHRJaCdjpjh+s6ZNgv5F1B6N3CeHrc=' 'sha256-i4EeCmRp/ZiMT7pHFNxPVNbJ03idpuWxJ+aYMD72MzE=' 'sha256-j+VxZf5MuCjDwsG4q62JUQ0GcjWqrVdd6n7AH/1MYNw=' 'sha256-l5FYO/tlfEUTFjnbKyFmh5eQhQPWDe0ZhYB0TF/MhjY=' 'sha256-l7F53Pnhp2moUwrtZG4vSKhkKR9qHKSbkVCAYC6Bk6c=' 'sha256-lj0zngxFDgXosQ+Szo0dpKZVC6NL/Mb8sexIiqcJRIw=' 'sha256-m3gZWxXpcm7yzFCCSlgHJ9rAI37RsUDJ6pD8DEyGPHQ=' 'sha256-m6dXSxCx8CJml8h5+G+JHwenMzxzTDb/KLDk8WEj19s=' 'sha256-mWxX8RzTcmKqfCbHZ+iYgD/OnnfnvH7NmUCCKVlMODk=' 'sha256-maHlzJxeC6sOMyvMx1D4KA1G//WmMtuFsCFYsx6O4Dg=' 'sha256-oMR1+hwHuG/TIZMIdNW73tA3ox0J/uMrIfvmdmTXxM4=' 'sha256-oeQ8JArh445yaGdZE0N8gkiiVBJdh4W76lIT7LPztHw=' 'sha256-pG8RRfgA3OC1/ne9Oo7IZqqlg8ztiAWB0YJX87tD8ek=' 'sha256-pjXkONxsXx8APcNF5qLKFzBWNRvlnE3edggKmMvsMjk=' 'sha256-puxge72NyjMD+Qlsdik4M5Wu5cAn56q2sj5XBaJ5gI8=' 'sha256-qmO5d/737MzDxo0ShuVyyr9ovsr7GoFU0/VxogRBwVA=' 'sha256-u3aFW86haJOq4YKu6qta2QNQrWvr5KFhX5gu9eiNkH4=' 'sha256-ubh9cyG5ZnNMVW8FVfdr09l3zkXQcHSckLtKYaWfxcQ=' 'sha256-uhD+s9VZguNFSf/JeKmQYISTDTTl87bVXm4ly30jyJk=' 'sha256-v84otnmDgHz0aJEU+gGJnHIzT2GxyQRV+dOqmdtFjOU=' 'sha256-xTMF/3qxqYMHNgDd05++pjlSbg38MbBGxPVH/t1ajLI=' 'sha256-yy5sAMKXUhkaQUykFfcMDMCMP5e46nuhw33gzKAoDJU=' 'sha256-zPKoInVEzAUqwYfVBFSkc1ZNXRAQ1LWUB0VpZBkhomY='",
+  "headerHasHash": true,
+  "headerHasUnsafeInline": false,
+  "pages": [
+    {
+      "page": "/",
+      "status": 200,
+      "title": "",
+      "scripts": 14,
+      "hasRoot": true,
+      "violations": []
+    },
+    {
+      "page": "/dashboard/",
+      "status": 200,
+      "title": "",
+      "scripts": 14,
+      "hasRoot": true,
+      "violations": []
+    },
+    {
+      "page": "/settings/",
+      "status": 200,
+      "title": "",
+      "scripts": 15,
+      "hasRoot": true,
+      "violations": []
+    },
+    {
+      "page": "/history/",
+      "status": 200,
+      "title": "",
+      "scripts": 14,
+      "hasRoot": true,
+      "violations": []
+    },
+    {
+      "page": "/hover-cards/",
+      "status": 200,
+      "title": "",
+      "scripts": 19,
+      "hasRoot": true,
+      "violations": []
+    }
+  ],
+  "ok": true
+}
