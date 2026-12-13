@@ -204,3 +204,82 @@ test('ค่า dist เริ่มต้นต้องตาม NEXT_DIST_DIR
   assert.equal(mod.defaultDist({}), '.next');
   assert.equal(mod.defaultDist({ NEXT_DIST_DIR: '.next-verify' }), '.next-verify');
 });
+
+// ── C1 (CSP style hash): ตัด 'unsafe-inline' ออกจาก style-src โหมดเว็บ ──
+// สไตล์ inline มีสองชนิด: <style> (hash ตรงตัวเนื้อ) และ style="..." attribute
+// (ต้องมี 'unsafe-hashes' + sha256 ของค่า attribute) · dynamic style={{}} ผ่าน CSSOM ไม่โดน CSP
+// โหมด export คงค่าเดิม (ไม่มี HTTP header) · ไม่มีไฟล์ hash = ถอย unsafe-inline (งาน C2 ทำ fail-closed)
+const HASH_SCRIPT_STYLE = fileURLToPath(new URL('../../sovereign-frontend/scripts/csp-hashes.mjs', import.meta.url));
+
+function withStyleHashFile(hashes, styleHashes) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-style-hashes-'));
+  const file = path.join(dir, '.csp-inline-hashes.json');
+  fs.writeFileSync(file, JSON.stringify({ generatedAt: new Date().toISOString(), hashes, styleHashes }));
+  return file;
+}
+
+test('C1: style-src โหมดเว็บ ใช้ unsafe-hashes + sha256 ไม่ใช่ unsafe-inline', async () => {
+  const hashes = ['sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='];
+  const styleHashes = ['sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=', 'sha256-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC='];
+  const hashFile = withStyleHashFile(hashes, styleHashes);
+  try {
+    const styleSrc = directiveValue(await cspFor({ NODE_ENV: 'production', CSP_HASH_FILE: hashFile }), 'style-src');
+    assert.ok(!styleSrc.includes("'unsafe-inline'"), `โหมดเว็บยังมี unsafe-inline ใน style-src: ${styleSrc}`);
+    assert.ok(styleSrc.includes("'unsafe-hashes'"), `ขาด 'unsafe-hashes': ${styleSrc}`);
+    for (const h of styleHashes) assert.ok(styleSrc.includes(`'${h}'`), `ขาด style hash ${h} ใน: ${styleSrc}`);
+    assert.match(styleSrc, /https:\/\/fonts\.googleapis\.com/, 'ต้องเก็บ fonts.googleapis ไว้');
+  } finally { fs.rmSync(path.dirname(hashFile), { recursive: true, force: true }); }
+});
+
+test('C1: ไม่มีไฟล์ hash = style-src ถอย unsafe-inline (ไม่ปล่อยหน้าพัง, C2 ค่อย fail-closed)', async () => {
+  const missing = path.join(os.tmpdir(), 'csp-hash-does-not-exist.json');
+  assert.equal(
+    directiveValue(await cspFor({ NODE_ENV: 'production', CSP_HASH_FILE: missing }), 'style-src'),
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  );
+});
+
+test('C1: style-src โหมด export คงค่าเดิม', async () => {
+  const hashFile = withStyleHashFile(['sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='], ['sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=']);
+  try {
+    assert.equal(
+      directiveValue(await cspFor({ SOVEREIGN_STATIC_EXPORT: '1', CSP_HASH_FILE: hashFile }), 'style-src'),
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    );
+  } finally { fs.rmSync(path.dirname(hashFile), { recursive: true, force: true }); }
+});
+
+test('C1: ตัวคำนวณนับทั้ง <style> และ style attribute', async () => {
+  const mod = await import(pathToFileURL(HASH_SCRIPT_STYLE).href);
+  assert.equal(typeof mod.extractInlineStyles, 'function', 'ต้อง export extractInlineStyles()');
+  assert.equal(typeof mod.extractStyleAttributes, 'function', 'ต้อง export extractStyleAttributes()');
+  const html = [
+    '<style>body{margin:0}</style>',
+    '<style>@media print{body{display:none}}</style>',
+    '<div style="color:red"></div>',
+    '<div style="color:red"></div>',
+    "<div style='font-size:99px'></div>",
+  ].join('\n');
+  const tags = mod.extractInlineStyles(html);
+  assert.deepEqual(tags, ['body{margin:0}', '@media print{body{display:none}}'], `tags=${JSON.stringify(tags)}`);
+  const attrs = mod.extractStyleAttributes(html);
+  assert.deepEqual(attrs, ['color:red', 'color:red', 'font-size:99px'], `attrs=${JSON.stringify(attrs)} (ต้อง decode &quot; ด้วย)`);
+});
+
+test('C1: csp-hashes เขียน styleHashes ลงไฟล์ และ build-with-csp เทียบ style hashes ด้วย', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-style-run-'));
+  const dist = path.join(dir, '.next');
+  fs.mkdirSync(path.join(dist, 'server', 'pages'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'server', 'pages', 'index.html'),
+    '<html><head><style>body{margin:0}</style></head><body><div style="color:red">x</div><script>window.__X=1</script></body></html>');
+  const run = spawnSync(process.execPath, [HASH_SCRIPT_STYLE, '--dist=.next'], { cwd: dir, encoding: 'utf8' });
+  try {
+    assert.equal(run.status, 0, run.stderr);
+    const a = JSON.parse(fs.readFileSync(path.join(dir, '.csp-inline-hashes.json'), 'utf8'));
+    assert.ok(Array.isArray(a.styleHashes) && a.styleHashes.length >= 2, `ต้องมี styleHashes อย่างน้อย 2 (tag+attr): ${JSON.stringify(a.styleHashes)}`);
+    assert.ok(a.inlineStyles >= 1 && a.styleAttributes >= 1, `counts: inlineStyles=${a.inlineStyles} styleAttributes=${a.styleAttributes}`);
+    const src = fs.readFileSync(fileURLToPath(new URL('../../sovereign-frontend/scripts/build-with-csp.mjs', import.meta.url)), 'utf8');
+    assert.match(src, /styleHashes/, 'build-with-csp ต้องอ่าน styleHashes');
+    assert.match(src, /style-src/, 'build-with-csp ต้องอ่าน style-src จาก baked CSP');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

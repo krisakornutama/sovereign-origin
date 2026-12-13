@@ -1,8 +1,13 @@
 #!/usr/bin/env node
-// csp-hashes.mjs — คำนวณ sha256 ของ inline <script> ที่รันได้จาก HTML ที่ build แล้ว
+// csp-hashes.mjs — คำนวณ sha256 ของ inline <script> และ <style>/style="" ที่รันได้จาก HTML ที่ build แล้ว
 // เหตุผล (SEC-055): หน้าเว็บเป็น static ⇒ Next ใส่ nonce ต่อ request ไม่ได้
 //   ทางเดียวที่ยังปิดประตู XSS ได้โดยไม่เปลี่ยนสถาปัตยกรรมคือ hash ของสคริปต์จริงใน build นี้
 //   ⇒ `script-src 'self' 'sha256-…'` ไม่มี 'unsafe-inline'
+// C1 (13/12/69): ทำแบบเดียวกันกับ style — `style-src` ก็มี 'unsafe-inline' ค้างอยู่
+//   <style> ใช้ hash ของเนื้อข้างใน · style="..." ใช้ 'unsafe-hashes' + hash ของค่า attribute
+//   (ค่าที่ React ตั้งหลัง hydrate ผ่าน CSSOM เช่น el.style.color ไม่โดน CSP — อ้างอิง spec/probe)
+//   ⇒ โหมดเว็บไม่มี 'unsafe-inline' ทั้ง script-src และ style-src ส่วน fail-open
+//   เมื่อไม่มีไฟล์ hash (C2) ยังคงพฤติกรรมเดิมทั้งคู่ไว้ก่อน
 //
 // เรียกจาก sovereign-frontend/package.json: "build": "next build && node scripts/csp-hashes.mjs && …"
 // ใช้: node scripts/csp-hashes.mjs [--dist=.next] [--out=.csp-inline-hashes.json] [--print]
@@ -46,6 +51,43 @@ export function extractInlineScripts(html) {
   return out;
 }
 
+export function extractInlineStyles(html) {
+  const out = [];
+  const re = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+  let m;
+  while ((m = re.exec(String(html))) !== null) {
+    const body = m[1] || '';
+    if (!body.trim()) continue;                          // <style> ว่างไม่ต้องมี hash
+    out.push(body);
+  }
+  return out;
+}
+
+// ของจริงใน HTML ถูก escape (&quot; ฯลฯ) — ต้อง decode กลับเป็นค่า attribute จริงก่อน hash
+// ไม่งั้น hash จะไม่ตรงกับค่าที่เบราว์เซอร์เห็น
+function decodeAttrValue(s) {
+  return String(s)
+    .replace(/&quot;/gi, '"')
+    .replace(/&#x27;|&apos;/gi, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
+}
+
+export function extractStyleAttributes(html) {
+  const out = [];
+  const re = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  let m;
+  while ((m = re.exec(String(html))) !== null) {
+    const raw = m[1] ?? m[2] ?? '';
+    const value = decodeAttrValue(raw);
+    if (!value.trim()) continue;
+    out.push(value);
+  }
+  return out;
+}
+
 function walkHtml(dir) {
   const files = [];
   const stack = [dir];
@@ -71,15 +113,20 @@ export function collectHashes(distDir, cwd = process.cwd()) {
     distDir,
   ];
   const base = candidates.find((p) => fs.existsSync(p) && walkHtml(p).length > 0);
-  if (!base) return { base: null, files: [], scripts: 0, hashes: [] };
+  if (!base) return { base: null, files: [], scripts: 0, hashes: [], styles: 0, styleAttrs: 0, styleHashes: [] };
   const files = walkHtml(base);
   const hashes = new Set();
+  const styleHashes = new Set();
   let scripts = 0;
+  let styles = 0;
+  let styleAttrs = 0;
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
     for (const body of extractInlineScripts(html)) { hashes.add(hashScript(body)); scripts += 1; }
+    for (const body of extractInlineStyles(html)) { styleHashes.add(hashScript(body)); styles += 1; }
+    for (const value of extractStyleAttributes(html)) { styleHashes.add(hashScript(value)); styleAttrs += 1; }
   }
-  return { base, files: files.map((f) => path.relative(cwd, f).replace(/\\/g, '/')), scripts, hashes: [...hashes].sort() };
+  return { base, files: files.map((f) => path.relative(cwd, f).replace(/\\/g, '/')), scripts, hashes: [...hashes].sort(), styles, styleAttrs, styleHashes: [...styleHashes].sort() };
 }
 
 // distDir จริงของ build นี้ — verify.mjs ใช้ .next-verify เมื่อ prod กำลัง serve .next
@@ -113,6 +160,9 @@ function main() {
     htmlFiles: result.files.length,
     inlineScripts: result.scripts,
     hashes: result.hashes,
+    inlineStyles: result.styles,
+    styleAttributes: result.styleAttrs,
+    styleHashes: result.styleHashes,
   };
   try {
     fs.writeFileSync(outFile, JSON.stringify(payload, null, 2) + '\n');
@@ -126,7 +176,7 @@ function main() {
     console.error(`[csp-hashes] เขียน ${outFile} ไม่ได้: ${e.message}`);
     process.exit(1);
   }
-  console.log(`[csp-hashes] ${result.scripts} inline script → ${result.hashes.length} hash จาก ${result.files.length} ไฟล์ → ${path.relative(cwd, outFile)}`);
+  console.log(`[csp-hashes] ${result.scripts} inline script → ${result.hashes.length} hash · ${result.styles} <style> + ${result.styleAttrs} style="" → ${result.styleHashes.length} style hash จาก ${result.files.length} ไฟล์ → ${path.relative(cwd, outFile)}`);
   if (args.print) console.log(JSON.stringify(payload, null, 2));
   process.exit(0);
 }

@@ -11,7 +11,11 @@ const extraApiOrigins = (process.env.NEXT_PUBLIC_API_URL || '')
 // เหตุผล: หน้าเว็บเป็น static ⇒ Next ใส่ nonce ต่อ request ไม่ได้ (เอกสาร Next: nonce ต้อง render dynamic)
 //   ตัวคำนวณอยู่ที่ scripts/csp-hashes.mjs (รันหลัง next build) เขียน .csp-inline-hashes.json
 //   โหมด desktop (SOVEREIGN_STATIC_EXPORT=1) ไม่มี HTTP header จึงคง 'unsafe-inline' ไว้ตามเดิม
-//   ไม่มีไฟล์ hash (dev หรือ build เก่า) = ถอยไป 'unsafe-inline' + เตือน ไม่ปล่อยหน้าเว็บพัง
+// ไม่มีไฟล์ hash (dev หรือ build เก่า) = ถอยไป 'unsafe-inline' + เตือน ไม่ปล่อยหน้าเว็บพัง
+// C1 (13/12/69): style-src ทำตามแบบเดียวกัน — อ่าน styleHashes จากไฟล์เดียวกัน
+//   ค่าเว็บ = `style-src 'self' 'unsafe-hashes' 'sha256-…' https://fonts.googleapis.com`
+//   (hash รวมทั้ง <style> และค่า style="..." ใน build) · ไม่มี hash = ถอย 'unsafe-inline'
+//   เหมือน script-src ชั่วคราวจนกว่างาน C2 จะทำ fail-closed แยก
 const fs = require('node:fs');
 const path = require('node:path');
 const isStaticExport = process.env.SOVEREIGN_STATIC_EXPORT === '1';
@@ -35,6 +39,19 @@ const inlineHashes = (() => {
   }
   return [];
 })();
+// C1: อ่าน styleHashes จากไฟล์ชุดเดียวกัน (candidates ชุดเดียวกัน ไม่แยกไฟล์)
+const styleHashes = (() => {
+  if (isStaticExport) return [];
+  const candidates = cspHashIsExplicit ? [cspHashFile] : [cspHashFile, cspHashFallback];
+  for (const file of candidates) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!Array.isArray(parsed.styleHashes) || parsed.styleHashes.length === 0) continue;
+      return parsed.styleHashes.filter((h) => typeof h === 'string' && /^sha256-[A-Za-z0-9+/=]+$/.test(h));
+    } catch { /* ลองไฟล์ถัดไป */ }
+  }
+  return [];
+})();
 const scriptSrcValue = (() => {
   if (isStaticExport || inlineHashes.length === 0) {
     if (!isStaticExport && process.env.NODE_ENV === 'production') {
@@ -43,6 +60,16 @@ const scriptSrcValue = (() => {
     return "script-src 'self' 'unsafe-inline'";
   }
   return `script-src 'self' ${inlineHashes.map((h) => `'${h}'`).join(' ')}`;
+})();
+// C1: ถอยแบบเดียวกับ script-src เสมอ (งาน C2 จะเปลี่ยนทั้งคู่เป็น fail-closed ทีเดียว)
+const styleSrcValue = (() => {
+  if (isStaticExport || styleHashes.length === 0) {
+    if (!isStaticExport && process.env.NODE_ENV === 'production' && styleHashes.length === 0 && inlineHashes.length > 0) {
+      console.warn(`[csp] ไม่พบ styleHashes ใน ${path.basename(cspHashFile)} — style-src ถอยไป 'unsafe-inline' ชั่วคราว (รัน npm run build ใหม่เพื่อสร้าง hash)`);
+    }
+    return "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com";
+  }
+  return `style-src 'self' 'unsafe-hashes' ${styleHashes.map((h) => `'${h}'`).join(' ')} https://fonts.googleapis.com`;
 })();
 
 // Security headers ทุกเส้นทาง (ปิดรอยรั่วจากการทดสอบระบบ 19 ก.ย. 2569: หน้าเว็บไม่มี headers เลย
@@ -64,7 +91,8 @@ const securityHeaders = [
     // SEC-AUDIT-001 (11/12/69): ตัด 'unsafe-eval' ออก — ไม่มีโค้ดใน src ใช้ eval/new Function
     // SEC-055 (13/12/69): โหมดเว็บเปลี่ยน 'unsafe-inline' → sha256 ของ inline script จริงใน build
     scriptSrcValue,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    // C1: style-src ใช้ hash (ไม่มี 'unsafe-inline') ในโหมดเว็บที่มีไฟล์ hash — ดู styleSrcValue
+    styleSrcValue,
     "font-src 'self' https://fonts.gstatic.com data:",
     // I0c (1/10/69): Leaflet ใช้ bare host `tile.openstreetmap.org` (ไม่มีซับโดเมน) — wildcard `*.` ไม่ครอบ = CSP บล็อกแผนที่ /partners (จับได้จาก nightly 30/9) → เติม bare host ตรง ๆ
     "img-src 'self' data: blob: https://api.qrserver.com http://192.168.1.50 https://*.tile.openstreetmap.org https://tile.openstreetmap.org",
