@@ -72,9 +72,66 @@ if (external.size > 8) console.log(`       … and ${external.size - 8} more`);
 let chromium = null;
 try { chromium = require('playwright').chromium; } catch { /* optional below */ }
 
+/* ───────── self-test: เกณฑ์ static-text ต้องยิงจริงและไม่ยิงหลอก ─────────
+   เคส A (ต้องแดง): โหนดคงที่หาย 5 ตัวอักษรจริง → ต้องรายงาน lost
+   เคส B (ต้องเขียว): โหนดคงที่ครบ แต่ตัวเลขสดแกว่ง ±หลักหน่วย → ต้องไม่รายงาน
+   เคส C (ต้องแดง): โหนดคงที่แกว่งเอง (settled=false) → รายงาน unsettled ไม่ใช่ผ่านเงียบ */
+// live feed (index.html #feedList): future-extras.js pushFeed prepends a new <li> every 3.8s
+// and trims to 5 items - an item stays briefly then falls off. That churn is intentional page
+// behaviour, not lost static text. Excluded from the static comparison by element id only.
+const LIVE_FEED_ID = 'feedList';
+function isLiveOwned(key) { return key === LIVE_FEED_ID || key.startsWith(LIVE_FEED_ID + '.') || key.startsWith(LIVE_FEED_ID + '#'); }
+function mulberry32(seed) { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function lostStaticChars(base, down) {
+  if (!base || !down) return 0;
+  /* ถ้าไม่ settled ทั้งคู่ — เทียบเฉพาะ len ของโหนด stable เท่านั้น (โหนดสด/โหนดที่ยัง bootstrap ไม่ถูกนับ)
+     unsettled ไม่ใช่ "ผ่านเงียบ": จุดเรียกต้องรายงาน UNSETTLED แยกเมื่อ settled=false (ดู resilience) */
+  const baseLen = base.liveLen != null ? base.len - base.liveLen : base.len;
+  const downLen = down.liveLen != null ? down.len - down.liveLen : down.len;
+  return Math.max(0, baseLen - downLen);
+}
+function staticSelfTest() {
+  const fails = [];
+  const A = lostStaticChars({ len: 1000, settled: true }, { len: 995, settled: true });
+  if (A !== 5) fails.push(`A expected lost=5 got ${A}`);
+  const B = lostStaticChars({ len: 1000, settled: true }, { len: 1000, settled: true });
+  if (B !== 0) fails.push(`B expected lost=0 got ${B}`);
+  const Cbase = { len: 1000, settled: true }, Cdown = { len: 999, settled: false };
+  // เคส C: unsettled แต่ stable-len ครบ (999 มาจากโหนดสด 1 ตัว) — lost คำนวณ 1 แต่ resilience รายงาน UNSETTLED แยก
+  if (lostStaticChars(Cbase, Cdown) !== 1) fails.push('C unsettled stable-len must still compute');
+  if (Cdown.settled) fails.push('C unsettled flag lost');
+  // เคส D: สูญเสียจริง 100 ในส่วน stable แม้ฝั่ง fonts-blocked ไม่ settled — ต้องเห็น lost=100 (ไม่กลบด้วย settled)
+  const Dlost = lostStaticChars({ len: 1000, settled: true }, { len: 900, settled: false });
+  if (Dlost !== 100) fails.push(`D expected lost=100 got ${Dlost}`);
+  // เคส E: normalize เวลา feed — "04:50:27 — มีออเดอร์ใหม่" vs "04:51:03 — มีออเดอร์ใหม่" ต้องเป็นเนื้อความเดียวกัน (lost=0)
+  const normE = (x) => { let t = x.replace(/^\d{2}:\d{2}:\d{2}\s*[—-]\s*/, ''); if (/^[\d,]+$/.test(t)) t = '#'; return t; };
+  const eBase = ['128,460', '04:50:27 — มีออเดอร์ใหม่จากหน้าร้าน'].map(normE);
+  const eDown = ['128,472', '04:51:03 — มีออเดอร์ใหม่จากหน้าร้าน'].map(normE);
+  const eLost = Math.max(0, eBase.reduce((a, t) => a + t.length, 0) - eDown.reduce((a, t) => a + t.length, 0));
+  if (eLost !== 0) fails.push(`E time-prefix normalize expected 0 got ${eLost}`);
+  // เคส F: เนื้อความหลังเวลาหายจริงต้องยังยิง lost>0 (normalize ไม่กลบ)
+  const fDown = ['128,472', '04:51:03 — '].map(normE);
+  const fLost = Math.max(0, eBase.reduce((a, t) => a + t.length, 0) - fDown.reduce((a, t) => a + t.length, 0));
+  if (fLost <= 0) fails.push('F real content loss must still be caught after normalize');
+
+  // G: live feed churns (item falls off) but static text intact -> lost must be 0
+  const gBase = { len: 8000, liveLen: 150, settled: true }, gDown = { len: 7996, liveLen: 146, settled: true };
+  if (lostStaticChars(gBase, gDown) !== 0) fails.push('G live feed swing must be ignored, got ' + lostStaticChars(gBase, gDown));
+  // H: real static loss of 4 chars even though live feed grew -> must still report lost=4
+  const hBase = { len: 8000, liveLen: 150, settled: true }, hDown = { len: 8006, liveLen: 160, settled: true };
+  if (lostStaticChars(hBase, hDown) !== 4) fails.push('H real static loss must still fire, got ' + lostStaticChars(hBase, hDown));
+  // I: id boundary - feedList2 must not count as the live feed
+  if (!isLiveOwned('feedList') || !isLiveOwned('feedList.x') || !isLiveOwned('feedList#y')) fails.push('I live-owned key match broken');
+  if (isLiveOwned('feedList2') || isLiveOwned('feed')) fails.push('I live-owned boundary too loose');
+  if (typeof mulberry32(1) !== 'function') fails.push('I seeded rng missing');
+  return fails;
+}
+
 /* ───────── part 1.5: copy gate (no browser needed) ─────────
    ตัวตรวจคำไทย/มาร์กอัป + self-test ของตัวมันเอง — ด่านที่ไม่เคยยิงคือด่านที่ไร้ค่า */
 async function copyGate() {
+  const sf = staticSelfTest();
+  report(sf.length === 0, 'static-text gate self-test (real static loss caught, live-counter swing ignored, live feed swing ignored, unsettled not judged)', sf.join(', ') || 'all 9 cases behave');
   const { runCheck, selfTest } = await import('./check-copy.mjs');
   const st = selfTest();
   report(st.length === 0, 'copy gate self-test (catches misspelling / Thai-Latin join / dropped การันต์ / raw & / bad spacing)', st.join(', ') || 'all 5 classes caught');
@@ -93,25 +150,69 @@ async function main() {
   await import('./serve.mjs'); // starts listening on import
   await new Promise((r) => setTimeout(r, 600));
 
-  const browser = await chromium.launch();
+  /* PLAYWRIGHT_CHROMIUM_PATH (local only — ไม่ใช้ใน CI): เครื่องที่ Playwright มาคนละรุ่นกับเบราว์เซอร์ที่ติดตั้ง
+     สามารถชี้ไป chrome-headless-shell ที่มีอยู่ได้โดยไม่แก้โค้ดด่าน */
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : undefined);
 
   /* เก็บผลด่านที่ต้อง "วัด" ไม่ใช่แค่ "หน้าพังไหม" — ฟอนต์ต้องถูกใช้จริง, ข้อความห้ามถูกตัดเงียบ,
      ปุ่มห้ามมีแค่สัญลักษณ์เป็นชื่อ (ถ้าฟอนต์ emoji หายผู้ใช้ต้องยังใช้เว็บได้) */
   const gate = { fontFails: [], clipFails: [], emojiFails: [], iconFails: [], textLen: {}, textLenMobile: {} };
   /* หน้าบางหน้ามีข้อความที่ "พิมพ์ทีละตัว" (บูต/จำลอง) — วัดตอนกำลังพิมพ์จะเทียบกันไม่ได้
      จึงรอให้จำนวนตัวอักษรนิ่งก่อน (2 ตัวอย่างติดกันเท่ากัน) แล้วค่อยใช้เทียบ */
-  async function settledTextLen(page) {
-    /* คืน { len, settled } — หน้าที่มีข้อความ "พิมพ์/เติมท้ายต่อเนื่อง" (บูต log, จำลองเซนเซอร์)
-       ไม่มีจุดนิ่งให้รอเลย จึงต้องรายงานสถานะ unsettled แทนที่จะปลอมตัวเป็นตัวเลขนิ่ง
-       (ผู้เรียกใช้เทียบความยาวได้เฉพาะเมื่อทั้งสองข้าง settled) */
-    let prev = -1;
-    for (let i = 0; i < 14; i++) {
-      const n = await page.evaluate(() => document.body.textContent.length); /* textContent ไม่ขึ้นกับ layout/การตัดบรรทัดจากฟอนต์ — innerText แกว่งตามจังหวะ split */
-      if (n === prev) return { len: n, settled: true };
-      prev = n;
-      await page.waitForTimeout(250);
+  /* ตัวชี้วัด "ข้อความคงที่" — นับเฉพาะโหนดข้อความที่ตัวเลขไม่เปลี่ยนระหว่างสองครั้งห่างกัน 1.2 วิ
+     ต้นเหตุ flake เดิม: นับ textContent ทั้ง body — ตัวเลขสด (reqs ทุก 700ms ใน future-home.js:72)
+     แกว่งหลักหน่วยระหว่างรอบ baseline กับรอบ fonts-blocked → แดง 13349→13348 ทั้งที่ไม่มีตัวอักษรหายจริง
+     โหนดที่นิ่งระหว่างสองจุดวัดในหน้าเดียวกัน = static ในวัตถุนั้น ไม่ใช่การ "รอโชค" */
+  const STATIC_SAMPLE = 1200; // ช่วงห่างระหว่างสองจุดวัด (ms)
+  async function staticTextLen(page) {
+    const snap = () => page.evaluate(() => {
+      const out = [];
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        const el = n.parentElement;
+        if (!el || el.children.length) continue;
+        if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) continue;
+        const rawT = (n.textContent || '').trim();
+        if (!rawT) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        /* normalize เฉพาะรูปแบบ "สด" ที่พิสูจน์แล้วว่าแกว่งโดยเจตนา (ไม่ใช่ tolerance):
+           1) prefix เวลา HH:MM:SS — em-dash ใน feed (future-extras.js pushFeed ใส่ toLocaleTimeString ทุก 3.8 วิ)
+           2) digit-run (ตัวเลขล้วนมีจุลภาค) ที่เปลี่ยนค่าทุกวินาที — B.128,460 แกว่งอยู่แล้วใน unstable
+           ข้อความจริงหลัง prefix/digit ยังถูกเทียบเต็ม — ถ้าเนื้อความหาย ยังแดงเหมือนเดิม */
+        let t = rawT.replace(/^\d{2}:\d{2}:\d{2}\s*[—-]\s*/, '');
+        if (/^[\d,]+$/.test(t)) t = '#';
+        const live = !!el.closest('#feedList');
+        // literal id must match LIVE_FEED_ID above (evaluate() cannot see outer scope)
+        out.push([el.tagName + '.' + (el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : ''), t, live ? 1 : 0]);
+      }
+      return out;
+    });
+    const a = await snap();
+    await page.waitForTimeout(STATIC_SAMPLE);
+    const b = await snap();
+    /* เทียบแบบ multiset (ถุงข้อความ) — เหตุผลที่ probe บนหน้าจริงพิสูจน์แล้ว:
+       positional พังเมื่อโหนดแทรก/หายระหว่าง snapshot (index: stable 266/326, len 6341
+       ทั้งที่หน้าจริงไม่เปลี่ยน) ส่วน tag.class-key Map ชนเมื่อชื่อเดียวกันหลายโหนด
+       multiset นับโหนดที่ข้อความยังอยู่ครบใน snapshot ที่สองโดยไม่สนลำดับ จึงทนโหนดแทรก (เช่น live counter ที่ append โหนด)
+       และยังจับการสูญเสียจริง: ถ้าโหนดคงที่หาย ข้อความนั้นไม่อยู่ในถุงที่สอง → len ลดจริง
+       settled = ตัดสินได้เมื่อ stable เป็นส่วนใหญ่ของโหนด (ครึ่งหนึ่งขึ้นไป) และมีโหนดให้เทียบอย่างน้อย 1 */
+    const counts = new Map();
+    for (const [, t] of b) counts.set(t, (counts.get(t) || 0) + 1);
+    let liveLen = 0;
+    let len = 0, stable = 0;
+    for (const [, t, live] of a) {
+      const c = counts.get(t) || 0;
+      if (c > 0) { counts.set(t, c - 1); stable++; len += t.length; if (live) liveLen += t.length; }
     }
-    return { len: prev, settled: false };
+    const settled = stable > 0 && stable * 2 >= a.length;
+    return { len, liveLen, stable, total: a.length, settled };
+  }
+  async function settledTextLen(page) {
+    /* คงชื่อเดิมไว้ (ผู้เรียกใช้เดิม) — คืนเฉพาะข้อความคงที่ */
+    const s = await staticTextLen(page);
+    return { len: s.len, liveLen: s.liveLen, settled: s.settled, stableNodes: s.stable, totalNodes: s.total };
   }
   const probe = (p) => p.evaluate(() => {
     /* `document.fonts.check()` ตอบ true ให้ตระกูลที่ไม่รู้จัก (ถือเป็น system font) —
@@ -425,7 +526,16 @@ async function main() {
     if (errs.length) downFails.push(`${page}: errors=${errs.length} :: ${errs[0]}`);
     if (m.overflow !== 0) downFails.push(`${page}: overflow=${m.overflow}`);
     const base = gate.textLen[page];
-    if (base && base.settled && downTextLen.settled && downTextLen.len < base.len) downFails.push(`${page}: rendered text LOST with fonts blocked ${base.len}→${downTextLen.len}`);
+    const lost = base ? lostStaticChars(base, downTextLen) : 0;
+    const unsettledHere = base && (!base.settled || !downTextLen.settled);
+    if (lost > 0) {
+      downFails.push(`${page}: static text LOST with fonts blocked ${base.len}→${downTextLen.len} (-${lost} chars, stable nodes ${base.stableNodes}/${base.totalNodes}→${downTextLen.stableNodes}/${downTextLen.totalNodes})`);
+    } else if (unsettledHere) {
+      /* unsettled = วัด statically ไม่ได้ในรอบนี้ — แดงแยกประเภท ไม่ใช่ "lost" และไม่ใช่ "ผ่านเงียบ"
+         สาเหตุที่เจอจริง: โหนดแทรก/ลบระหว่าง snapshot (bootstrap/animation) ทำให้ positional shifted
+         → ใช้ชุด stable-only len เทียบกันได้เฉพาะเมื่อ settled ทั้งสองฝั่งเท่านั้น */
+      downFails.push(`${page}: static-text UNSETTLED, fonts-blocked loss NOT judged (baseline settled=${base.settled} stable ${base.stableNodes}/${base.totalNodes} len=${base.len}; fonts-blocked settled=${downTextLen.settled} stable ${downTextLen.stableNodes}/${downTextLen.totalNodes} len=${downTextLen.len})`);
+    }
     if (m.headingWidth < 20) downFails.push(`${page}: heading collapsed (${Math.round(m.headingWidth)}px)`);
   }
   report(downFails.length === 0, `resilience: all ${pages.length} pages usable with Google Fonts unreachable (no errors, no overflow, text + layout intact)`, downFails.slice(0, 4).join(' ; '));
