@@ -32,7 +32,9 @@
 | **URL จากผู้ใช้ต้องผ่าน SSRF guard** | `import-gguf` เคยยิง loopback/docker/metadata ได้ (SEC-045) | `src/lib/ssrf-guard.ts` + `tests/ssrfGuard.test.ts` |
 | **role มาจาก `src/lib/roles.ts` เท่านั้น** | ชุด role กระจาย 14 ที่ + `requireRole` เขียนสด 128 จุด ⇒ สิทธิ์หลุดเป็นรายโมดูล (SEC-046/047/048/049) | `tests/roleSourceOfTruth.test.ts` |
 
-**หนี้ที่รู้ตัว (ยังไม่แก้ — ห้ามลืม):** CSP ของเว็บยังมี `script-src 'unsafe-inline' 'unsafe-eval'` (`SEC-055`) เพราะ nonce ต้องออกจาก middleware ซึ่งใช้ไม่ได้กับ `output: 'export'` ของแอปเดสก์ท็อป ⇒ ต้องแยก CSP สองชุด + มีหน้าต่างทดสอบที่เจ้าของอนุมัติ · ระหว่างนี้ถือว่า **XSS ครั้งเดียว = ยึดบัญชีได้** (JWT อยู่ใน `localStorage`)
+**CSP (แก้แล้ว 2026-12-13 — `SEC-055`):** โหมดเว็บใช้ `script-src 'self' 'sha256-…'` จาก inline script จริงใน build (56 hash จาก 57 หน้า, ไม่มี `'unsafe-inline'`/`'unsafe-eval'`) · `npm run build` คำนวณ hash หลัง `next build` แล้ว build ซ้ำหนึ่งครั้งถ้า CSP ที่ Next ฝังใน `routes-manifest.json` ไม่ตรง (`sovereign-frontend/scripts/build-with-csp.mjs`) · โหมด `SOVEREIGN_STATIC_EXPORT=1` (แอปเดสก์ท็อป) คงค่าเดิมทุกตัวอักษรเพราะไม่มี server · หลักฐาน: `docs/evidence/csp-unsafe-inline-2026-12-13.json` + ดัก `securitypolicyviolation` ด้วย `node tools/security/csp-browser-check.mjs` (0 violation บน 5 หน้า)
+
+**หนี้ที่รู้ตัว (ยังไม่แก้ — ห้ามลืม):** `style-src` ยังมี `'unsafe-inline'` (ต้องทำ hash ของ style แยก) · ถ้าไม่มีไฟล์ hash ตอน build เว็บจะถอยไป `script-src 'self' 'unsafe-inline'` พร้อมคำเตือน (fail-open โดยเจตนาเพื่อไม่ให้หน้าเว็บพัง — deploy ต้องมีไฟล์ hash จาก `npm run build`) · **XSS ครั้งเดียว = ยึดบัญชีได้** เพราะ JWT อยู่ใน `localStorage`
 
 ## ด่านคุณภาพ (npm run verify ที่ root)
 
