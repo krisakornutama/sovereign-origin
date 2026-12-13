@@ -18,7 +18,7 @@
     "tools/restart-dev-helper.cmd": "d9d0712af112895d302505cb68c09f9ae5f1846ebb6b12a68bf2d2db2bec2c13",
     "tools/restore-db.ps1": "17fda71848e46d94c71bb67f48b9ee2bf0936438e0d3d02d0ca9debefea28257",
     "tools/run-hidden.vbs": "ae9e4c447a4d2a89de8865508dec1aedeb72f1cf6869853574a321ed0b107d22",
-    "tools/security/csp-browser-check.mjs": "a93ad7f35f653c59a931dae3c12998e2a909ddd5a04d7673fe9d105cfc3a7f8c",
+    "tools/security/csp-browser-check.mjs": "c494d66c32592ac8ed18782f51bb6fb4e7c76b207a31c9941b36337165b83345",
     "tools/security/harden-host.cmd": "6b9c34b142c25e1ec4e6736f6cb490dc37d41b4c780d4b4d3a15e6723c461052",
     "tools/security/harden-host.ps1": "0446b056b1a0c7a7364eefcf2a64d3e10e0ffc864985b2fb4dc181642eab3ed8",
     "tools/security/host-audit.ps1": "7469a03981c8bb5cbf9d9edab150313036f111ff6c74dd81ca0e83bedfc25591",
