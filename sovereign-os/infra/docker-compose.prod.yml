@@ -10,7 +10,7 @@
 
 services:
   timescaledb:
-    image: timescale/timescaledb:latest-pg15
+    image: timescale/timescaledb:latest-pg15@sha256:6343bdc87ca132c6b53acb26113a6bad1821d188fa39975a745f32ddd9757634
     container_name: sovereign-db
     restart: unless-stopped
     environment:
@@ -28,7 +28,7 @@ services:
     networks: [internal]
 
   emqx:
-    image: emqx/emqx:latest
+    image: emqx/emqx:latest@sha256:54778dba62a5cbcb03ca381c9bceb3d8a87cab9e3da155ed3607d994454df900
     container_name: sovereign-emqx
     restart: unless-stopped
     environment:
@@ -75,7 +75,8 @@ services:
       LINE_TO: ${LINE_TO:-}
       SYNTHETIC_ROUND_TOKEN: ${SYNTHETIC_ROUND_TOKEN:-}
       OTA_BASE_URL: ${OTA_BASE_URL:-http://localhost:3001}
-      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      # SEC-AUDIT-001: ห้าม default '*' — ตั้งโดเมนจริงใน infra/.env เมื่อเปิดสาธารณะ
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       DEFCON_ENABLED: ${DEFCON_ENABLED:-true}
       DEFCON_DRY_RUN: ${DEFCON_DRY_RUN:-true}
       MESH_ENABLED: ${MESH_ENABLED:-true}
@@ -161,7 +162,7 @@ services:
   # ปิด: docker compose stop ollama
   # โหลดโมเดลครั้งแรก: docker exec sovereign-ollama ollama pull gemma3:4b
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:latest@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
     container_name: sovereign-ollama
     restart: unless-stopped
     profiles: ["ai"]
