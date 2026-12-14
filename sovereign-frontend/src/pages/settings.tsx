@@ -10,10 +10,15 @@ import {
   setTheme,
   getFontScale,
   setFontScale,
+  getGraphicsQuality,
+  setGraphicsQuality,
+  getPerfAccepted,
+  clearPerfAccepted,
   applyAppearance,
   resetUserSettings,
   type Theme,
   type FontScale,
+  type GraphicsQuality,
 } from '../lib/config';
 import { authFetch } from '../lib/apiFetch';
 import { roleIsSuperadmin } from '../lib/roles';
@@ -24,6 +29,8 @@ import Icon from '../components/ui/Icon';
 import TelegramSection from '../components/system/settings/TelegramSection';
 import MfaSection from '../components/system/settings/MfaSection';
 import VoiceAutoSection from '../components/system/settings/VoiceAutoSection';
+import GraphicsPanel from '../components/settings/GraphicsPanel';
+import MotionStatusPanel from '../components/glass/MotionStatusPanel';
 
 export default function SettingsPage() {
   const { user, isAuthenticated, isHydrated } = useAuthStore();
@@ -36,6 +43,10 @@ export default function SettingsPage() {
   const [apiUrl, setApiUrlInput] = useState('');
   const [theme, setThemeState] = useState<Theme>('dark');
   const [fontScale, setFontScaleState] = useState<FontScale>('normal');
+  const [graphicsQuality, setGraphicsQualityState] = useState<GraphicsQuality>('high');
+  // GRAPHICS-V12 (แผนข้อ 3): ระดับปัจจุบันลดเพราะผู้ใช้กดยอมจากคำเสนอเครื่องช้า (V9) หรือไม่
+  // หน้าจอใช้แค่รู้ว่ามีหรือไม่มีป้าย (cleanup: ไม่เก็บข้อความระดับแล้ว)
+  const [perfAccepted, setPerfAccepted] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false);
@@ -63,6 +74,9 @@ export default function SettingsPage() {
     setApiUrlInput(getApiUrl());
     setThemeState(getTheme());
     setFontScaleState(getFontScale());
+    setGraphicsQualityState(getGraphicsQuality());
+    // GRAPHICS-V12: อ่านป้าย "ลดเพราะเครื่องช้า" ที่จำข้ามการเปิดแอปไว้ (ถ้ามี)
+    setPerfAccepted(getPerfAccepted() !== null);
   }, []);
 
   useEffect(() => {
@@ -316,11 +330,30 @@ export default function SettingsPage() {
     setError('');
   };
 
+  const changeGraphicsQuality = (next: GraphicsQuality) => {
+    setGraphicsQuality(next);
+    setGraphicsQualityState(next);
+    applyAppearance();
+    // GRAPHICS-V12: ผู้ใช้เลือกระดับเองใน Settings = เลิกจำว่า "ลดเพราะเครื่องช้า" ทันที
+    // (รวมถึงกดคืนระดับสูงเอง — ไม่มีใครบังคับให้อยู่ระดับต่ำไว้ได้)
+    clearPerfAccepted();
+    setPerfAccepted(false);
+    const label =
+      next === 'low'
+        ? t('settings.graphics.low', 'ต่ำ')
+        : next === 'medium'
+          ? t('settings.graphics.medium', 'ปานกลาง')
+          : t('settings.graphics.high', 'สูง');
+    setMessage(t('settings.graphics.changed', 'ระดับกราฟิก: {name} (ใช้กับทุกหน้าทันที)', { name: label }));
+    setError('');
+  };
+
   const resetAll = () => {
     resetUserSettings();
     setApiUrlInput(getApiUrl());
     setThemeState(getTheme());
     setFontScaleState(getFontScale());
+    setGraphicsQualityState(getGraphicsQuality());
     setMessage(t('settings.reset.done', 'รีเซ็ตการตั้งค่าทั้งหมดแล้ว'));
     setError('');
   };
@@ -490,6 +523,12 @@ export default function SettingsPage() {
 
         {/* พูดคุยอัตโนมัติ */}
         <VoiceAutoSection />
+
+        {/* ระดับกราฟิก (GRAPHICS-V6) + แผง "ทำไมแสงไม่ขยับ" (GRAPHICS-MOTION-001)
+            แยกเป็นไฟล์ตามเพดาน 800 บรรทัด — พฤติกรรมเดิมทั้งหมดยังอยู่ครบ */}
+        <GraphicsPanel quality={graphicsQuality} onPick={changeGraphicsQuality} perfAccepted={perfAccepted}>
+          <MotionStatusPanel />
+        </GraphicsPanel>
 
         {/* ขนาดตัวอักษร */}
         <section className="panel p-5 space-y-4">

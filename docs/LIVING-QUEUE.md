@@ -871,3 +871,8 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   ที่มา: คำสั่งเจ้าของ 2026-12-14 (mission item 1) + `docs/LIVING-QUEUE.md` แนวคิดที่จองไว้
   หลักฐาน: `tools/test/graphics-proof.test.mjs` 9/9 pass (exit 0) · `tools/arch-gate.mjs` tool-files-tracked ผ่าน (เครื่องมือ 59 ไฟล์อยู่ใน git ครบ) · branch ai/graphics-upgrade
   สถานะ: done 2026-12-14
+
+- 2026-12-14 — `GRAPHICS-MOTION-001` (done): แผง "ทำไมแสงไม่ขยับ" ใน Settings — แสดงสถานะจริง 4 อย่าง (reduced-motion / ประหยัดแบต / อยู่นอกจอ / ระดับต่ำ) + ค่าที่อ่านได้ · ตัดสินด้วยสูตรเดียวกับ ShaderGradientBackdrop ผ่าน `decideShaderMotion` · ไฟล์: `MotionStatusPanel.tsx`, `GraphicsPanel.tsx`, `shaderMotion.ts`, `useShaderMotionGates.ts`, `useBatterySaver.ts` (+useBatteryState), `usePageHidden.ts`, `useOnScreen.ts`, `useGraphicsQuality.ts` · เทสต์ `tools/test/settings-motion-panel.test.mjs` 8/8
+  ที่มา: คำสั่งเจ้าของ 2026-12-14 (mission item 3)
+  หลักฐาน: `tools/test/settings-motion-panel.test.mjs` 8/8 pass · `tools/test/glass-stack.test.mjs` 11/11 pass · `tools/arch-gate.mjs` tool-files-tracked ผ่าน · branch ai/graphics-upgrade
+  สถานะ: done 2026-12-14
