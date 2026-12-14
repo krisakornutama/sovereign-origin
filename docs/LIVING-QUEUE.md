@@ -876,3 +876,8 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   ที่มา: คำสั่งเจ้าของ 2026-12-14 (mission item 3)
   หลักฐาน: `tools/test/settings-motion-panel.test.mjs` 8/8 pass · `tools/test/glass-stack.test.mjs` 11/11 pass · `tools/arch-gate.mjs` tool-files-tracked ผ่าน · branch ai/graphics-upgrade
   สถานะ: done 2026-12-14
+
+- 2026-12-14 — `MOBILE-CLIENT-001` (done): เชื่อมโทรศัพท์เข้ากับ Sovereign Origin ผ่าน companion app `krisakornutama/sovereign-mobile` (Flutter) · core เพิ่ม compat shims: `GET /api/telemetry` คืน `{data:[{name,value}]}` · `POST /api/relay/:relayId` รับ `{state:bool}` (role-gated เหมือน /control) · `GET /api/devices` เพิ่ม alias name/state/on (additive) · mobile แก้ devices_screen โหลด relays จาก /api/relay/status แล้ว toggle ด้วย relay id · ไม่แตะ package.json/dependency/ไฟล์ critical/.env/Pro modules · เอกสาร `docs/mobile-client.md` · เทสต์ `sovereign-os/core-api/tests/mobileCompat.test.ts` 7/7 · flutter analyze 0 issues
+  ที่มา: คำสั่งเจ้าของ 2026-12-14 ("ผมต้องการเชื่อมโทรศัพท์เข้ามาด้วย")
+  หลักฐาน: mobileCompat.test.ts 7/7 pass · flutter analyze 0 issues · backend tsc ผ่าน · frontend tsc ผ่าน · branch ai/mobile-client (จาก ai/graphics-upgrade)
+  สถานะ: done 2026-12-14

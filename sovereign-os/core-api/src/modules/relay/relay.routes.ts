@@ -199,4 +199,45 @@ router.delete('/schedules/:id', authenticate, requireRole(...WRITE_ROLES), async
   }
 });
 
+// POST /api/relay/:relayId — compat สำหรับ mobile client (รับ {state: bool})
+// แปลงเป็น 0/1 แล้วใช้ตรรกะเดียวกับ /control
+router.post('/:relayId', authenticate, requireRole(...WRITE_ROLES), async (req, res) => {
+  try {
+    const relayId = req.params.relayId;
+    const { state: rawState, nodeId } = req.body || {};
+    const state = rawState === true || rawState === 1 || rawState === '1' ? 1 : rawState === false || rawState === 0 || rawState === '0' ? 0 : null;
+    if (state !== 0 && state !== 1) {
+      return res.status(400).json({ error: 'state must be boolean or 0/1' });
+    }
+    if (!relayId) {
+      return res.status(400).json({ error: 'relayId required' });
+    }
+
+    const relay = await prisma.relay.findUnique({ where: { id: relayId } });
+    if (!relay) {
+      return res.status(404).json({ error: `Relay ${relayId} not found` });
+    }
+
+    const gate = relayGuard.check(relayId);
+    if (!gate.allowed) {
+      return res.status(429).json({
+        error: gate.reason,
+        locked: gate.locked,
+        unlockAt: gate.unlockAt ?? null,
+      });
+    }
+
+    const effectiveNode = nodeId || relay.node_id;
+    const topic = `sovereign/${effectiveNode}/relay/${relayId}`;
+    mqttClient.publish(topic, String(state));
+
+    await prisma.relay.update({ where: { id: relayId }, data: { state } });
+
+    res.json({ success: true, relayId, state, topic });
+  } catch (err) {
+    console.error('Relay compat control error:', err);
+    res.status(500).json({ error: 'Failed to send command' });
+  }
+});
+
 export default router;
