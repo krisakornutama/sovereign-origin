@@ -115,6 +115,7 @@ import usersRoutes from './modules/users/users.routes';
 import consentRoutes from './modules/consent/consent.routes'; // PDPA: ความยินยอม + สิทธิ์ลบข้อมูล
 import auditRoutes from './modules/audit/audit.routes';
 import systemRoutes, { livenessRouter } from './modules/system/system.routes';
+import cspReportRoutes from './modules/system/csp-report.routes';
 import clientMonitorRoutes from './modules/system/client-monitor.routes';
 import qrRoutes from './modules/system/qr.routes';
 import automationAlertsRoutes from './modules/automation/alerts.routes';
@@ -320,12 +321,13 @@ export function mountRoutes(app: Express): void {
   app.use('/api/knowledge', knowledgeFilesRoutes); // ไฟล์ .txt/.md — หลัง search/knowledge/teach เสมอ
   app.use(livenessRouter); // GET /healthz (Docker healthcheck + watchdog — ไม่มี auth)
   app.use('/api/system', systemRoutes); // /health /processes /processes/kill
-  // Client Error Monitoring — รับ error จาก browser ผู้ใช้ (สาธารณะ+rate limit — error ก่อน login ก็ต้องเห็น)
-  if (process.env.CLIENT_ERROR_ENABLED !== 'false') {
-    app.use('/api/client-monitor', clientMonitorRoutes);
+  app.use('/api', cspReportRoutes); // CSP report endpoint — mount เสมอ (ไม่ขึ้นกับ env)
   // 14/10/69: QR generator สำหรับป้ายสติกเกอร์ Soverien — ไม่แตะ DB · ไม่ต้อง auth
   //   (ไม่มีข้อมูลลูกค้าใน QR — เก็บแค่รหัสอุปกรณ์ + ลิงก์หน้าตรวจประกัน)
   app.use('/api/util', qrRoutes);
+  // Client Error Monitoring — รับ error จาก browser ผู้ใช้ (สาธารณะ+rate limit — error ก่อน login ก็ต้องเห็น)
+  if (process.env.CLIENT_ERROR_ENABLED !== 'false') {
+    app.use('/api/client-monitor', clientMonitorRoutes);
   }
   app.use('/api/automation', automationAlertsRoutes); // GET /alerts — หลัง automation.routes เสมอ
 }

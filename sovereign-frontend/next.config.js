@@ -23,7 +23,7 @@ const securityHeaders = [
   //   frame: YouTube/Vimeo embed ที่มีในหน้าต่าง ๆ
   { key: 'Content-Security-Policy', value: [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     // I0c (1/10/69): Leaflet ใช้ bare host `tile.openstreetmap.org` (ไม่มีซับโดเมน) — wildcard `*.` ไม่ครอบ = CSP บล็อกแผนที่ /partners (จับได้จาก nightly 30/9) → เติม bare host ตรง ๆ
@@ -36,6 +36,7 @@ const securityHeaders = [
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
+    "report-uri /api/csp-report/",
   ].join('; ') },
 ];
 
