@@ -119,6 +119,9 @@ tools/*
 !tools/outreach/
 # สายพานออเดอร์ — `npm run order:fulfill|pricing:check` อ้างถึง ต้องมีในเครื่อง clone
 !tools/order/
+# ด่านพิสูจน์กราฟิก (GRAPHICS-PROOF-001) — `node tools/graphics/proof.mjs` และตัวตัดสินที่เทสต์อ้างถึง
+# ต้องมีใน clone ไม่งั้น arch-gate (tool-files-tracked) ฟ้อง และรอบหน้าจะกลับไปเขียนสคริปต์ชั่วคราวใน .freebuff
+!tools/graphics/
 # 20/10/69: ตัวช่วยเปิดคำสั่งแบบไม่มีหน้าต่างเด้ง (wscript + run-hidden.vbs) และ probe นับหน้าต่าง
 # ที่เทสต์อ้างถึง — ต้อง track ไม่งั้น arch-gate (tool-files-tracked) ฟ้องว่าเครื่องมือหายจาก git
 !tools/hidden-launch.cjs
