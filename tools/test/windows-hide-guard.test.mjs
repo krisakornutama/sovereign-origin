@@ -279,6 +279,11 @@ const ALLOWED_DETACHED_HIDE = [
     why: 'Docker Desktop เป็นโปรแกรม GUI — ไม่มี console ให้เด้งตั้งแต่แรก และต้อง detached เพื่อให้รอดหลังปิดแอป',
   },
   {
+    file: 'sovereign-frontend/electron/shell-helpers.cjs',
+    match: 'spawn(exe, [], { detached: true, windowsHide: true',
+    why: 'Docker Desktop เป็นโปรแกรม GUI (เหมือน main.js) — ย้าย helper มาไว้ shell-helpers.cjs เพื่อให้ main.js อยู่ใต้เพดาน 800 บรรทัด · ไม่มี console ให้เด้งและต้อง detached เพื่อรอดหลังปิดแอป',
+  },
+  {
     file: 'sovereign-frontend/electron/main.js',
     match: 'spawn(plan.file, plan.args',
     why: 'wscript.exe เป็น GUI host (ไม่มี console) — ตัว .bat ถูกซ่อนโดย tools/hidden-launch.cjs แล้ว '
