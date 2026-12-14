@@ -13,6 +13,9 @@ export function applyJsonBodyParsers(app: Express): void {
   // must run before the global JSON parser.
   app.use('/api/payments/webhook', express.raw({ type: 'application/json', limit: '256kb' }));
 
+  // Marketplace (Shopee/Lazada) webhook — ลายเซ็นคำนวณจาก byte ต้นฉบับ
+  app.use('/api/marketplace/webhook', express.raw({ type: 'application/json', limit: '256kb' }));
+
   // Export & Clone import may legitimately be large. Auth first, parse second
   // (the route's own `authenticate` is a no-op once req.user is already set).
   app.use('/api/clone/import', authenticate, express.json({ limit: CLONE_IMPORT_JSON_LIMIT }));

@@ -137,6 +137,7 @@ export const NAV_GROUPS: NavGroup[] = [
     titleKey: 'common.nav.group.system',
     items: [
       { href: '/business-tax', label: 'ภาษีธุรกิจ', labelKey: 'common.nav.businessTax', icon: 'reports', keywords: 'ภาษี ธุรกิจ tax ภพ30 ภงด50 หัก ณ ที่จ่าย vat' },
+      { href: '/marketplace', label: 'Marketplace (Shopee/Lazada)', labelKey: 'common.nav.marketplace', icon: 'package', keywords: 'marketplace shopee lazada ร้าน ลูกค้า ข้อความ แชท ออเดอร์' },
       { href: '/system', label: 'สุขภาพระบบ', labelKey: 'common.nav.system', icon: 'system', keywords: 'ระบบ สุขภาพ เซิร์ฟเวอร์ router ความจริง fingerprint build migration verify prod truth' },
       { href: '/users', label: 'ผู้ใช้', labelKey: 'common.nav.users', icon: 'users', keywords: 'ผู้ใช้ บัญชี สมาชิก' },
       { href: '/audit', label: 'บันทึกตรวจสอบ', labelKey: 'common.nav.audit', icon: 'audit', keywords: 'log ตรวจสอบ audit' },

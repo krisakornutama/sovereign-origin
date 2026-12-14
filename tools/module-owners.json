@@ -132,7 +132,11 @@
     "water_quality_readings": "infrastructure",
     "wealth_history": "portfolio",
     "sensor_telemetry": "sensors",
-    "alert_events": "telegram"
+    "alert_events": "telegram",
+    "marketplace_connections": "marketplace",
+    "marketplace_events": "marketplace",
+    "marketplace_conversations": "marketplace",
+    "marketplace_messages": "marketplace"
   },
   "serviceAliases": {
     "business.service": "business",
@@ -219,7 +223,8 @@
     "teach-kids-wallet.service": "teach-kids",
     "mqttIngest": "automation",
     "start": "workers",
-    "alert-store.service": "telegram"
+    "alert-store.service": "telegram",
+    "marketplace.service": "marketplace"
   },
   "sharedTables": [
     "system_settings",

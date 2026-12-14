@@ -83,6 +83,7 @@ import skillsRoutes from './modules/coding/skills.routes';
 import notesRoutes from './modules/notes/notes.routes';
 import ecosystemRoutes from './modules/ecosystem/ecosystem.routes';
 import socialHistoryRoutes from './modules/ecosystem/social-history.routes';
+import marketplaceRoutes from './modules/marketplace/marketplace.routes';
 import cloneRoutes from './modules/clone/clone.routes';
 import riskRoutes from './modules/risk/risk.routes';
 import predictiveRoutes from './modules/predictive/predictive.routes';
@@ -190,6 +191,7 @@ export function mountRoutes(app: Express): void {
   app.use('/api/notes', featureGuard('/ai-agent'), notesRoutes); // Note — ปุ่มโน้ต
   app.use('/api/ecosystem', ecosystemRoutes); // Ecosystem ส่วนตัว: platform + ที่เก็บรหัสผ่าน (เข้ารหัส AES-256-GCM)
   app.use('/api/ecosystem/social', socialHistoryRoutes); // Social Studio: ประวัติการโพสต์ + สถานะต่อแพลตฟอร์ม
+  app.use('/api/marketplace', marketplaceRoutes); // Marketplace (Shopee/Lazada) — ดึงเข้าควบคุมโดย Sovereign Origin (MARKETPLACE-001)
   app.use('/api/clone', featureGuard('/settings'), cloneRoutes); // Export & Clone
   app.use('/api/risk-monitor', featureGuard('/risk-monitor'), riskRoutes);
   app.use('/api/predictive', featureGuard('/predictive'), predictiveRoutes); // Phase 4: Risk Monitor + DEFCON  // Health check — Public (ไม่ต้อง auth) — frontend hook ใช้ poll endpoint นี้
