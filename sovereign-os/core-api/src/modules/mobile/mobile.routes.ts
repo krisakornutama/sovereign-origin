@@ -94,6 +94,46 @@ export function verifyPairingCode(code: string, nowMs: number = Date.now()): Pai
 
 const router = Router();
 
+// MOBILE-PAIR-LOCKOUT-001: persisted lockout (survives restarts / multi-instance).
+const PAIR_LOCKOUT_THRESHOLD = 5;
+const PAIR_LOCKOUT_MS = 15 * 60 * 1000;
+
+async function pairingLockoutMiddleware(req: any, res: any, next: any) {
+  const key = String(req.ip || req.socket?.remoteAddress || 'unknown');
+  try {
+    const row = await prisma.pairingLockout.findUnique({ where: { key } });
+    if (row?.locked_until && row.locked_until.getTime() > Date.now()) {
+      const retry = Math.max(1, Math.ceil((row.locked_until.getTime() - Date.now()) / 1000));
+      res.setHeader('Retry-After', String(retry));
+      return res.status(429).json({ error: 'Too many pairing attempts — try again later' });
+    }
+  } catch { /* ignore DB errors, fail open */ }
+  // Record outcome after response is sent.
+  res.on('finish', () => {
+    const status = res.statusCode;
+    if (status >= 400) {
+      void (async () => {
+        try {
+          const row = await prisma.pairingLockout.upsert({
+            where: { key },
+            create: { key, failed_count: 1 },
+            update: { failed_count: { increment: 1 } },
+          });
+          if ((row.failed_count ?? 0) >= PAIR_LOCKOUT_THRESHOLD) {
+            await prisma.pairingLockout.update({
+              where: { key },
+              data: { locked_until: new Date(Date.now() + PAIR_LOCKOUT_MS) },
+            });
+          }
+        } catch { /* ignore */ }
+      })();
+    } else {
+      void prisma.pairingLockout.delete({ where: { key } }).catch(() => {});
+    }
+  });
+  next();
+}
+
 export const codeLimiter = rateLimit({
   windowMs: 60_000,
   max: 15,
@@ -112,7 +152,7 @@ export const pairLimiter = rateLimit({
 });
 
 // POST /api/mobile/pairing-code — authenticated web user creates a QR code
-router.post('/pairing-code', codeLimiter, authenticate, async (req, res) => {
+router.post('/pairing-code', pairingLockoutMiddleware, codeLimiter, authenticate, async (req, res) => {
   try {
     const authHeader = req.headers.authorization || '';
     const decoded = verifyJwt(authHeader.split(' ')[1]) as any;
@@ -126,7 +166,7 @@ router.post('/pairing-code', codeLimiter, authenticate, async (req, res) => {
 });
 
 // POST /api/mobile/pair — public (the code is the credential), exchanges code for a mobile token
-router.post('/pair', pairLimiter, async (req, res) => {
+router.post('/pair', pairingLockoutMiddleware, pairLimiter, async (req, res) => {
   try {
     const code = String(req.body?.code ?? '').trim();
     const deviceId = typeof req.body?.device_id === 'string' ? req.body.device_id.trim().slice(0, 128) : '';

@@ -37,6 +37,12 @@ before(async () => {
       return null;
     },
   });
+  mockModel(prisma, 'pairingLockout', {
+    findUnique: async () => null,
+    upsert: async ({ create }: any) => ({ key: 'k', failed_count: create?.failed_count ?? 1, locked_until: null }),
+    update: async () => ({ key: 'k' }),
+    delete: async () => ({ key: 'k' }),
+  });
   mockModel(prisma, 'mobileDevice', {
     create: async ({ data }: any) => ({ id: 'device-1', user_id: data.user_id, device_id: data.device_id ?? null, label: data.label ?? null, revoked_at: null, created_at: new Date(), last_seen: null }),
     findUnique: async () => ({ revoked_at: null }),

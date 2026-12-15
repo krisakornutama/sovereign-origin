@@ -2793,3 +2793,15 @@ model MobileDevice {
   @@index([user_id])
   @@map("mobile_devices")
 }
+
+
+// ── Persisted pairing lockout (MOBILE-PAIR-LOCKOUT-001) ──
+// Survives restarts and works across instances (replaces in-memory counters).
+model PairingLockout {
+  key          String    @id
+  failed_count Int       @default(0)
+  locked_until DateTime? @db.Timestamptz
+  updated_at   DateTime  @updatedAt @db.Timestamptz
+
+  @@map("pairing_lockouts")
+}

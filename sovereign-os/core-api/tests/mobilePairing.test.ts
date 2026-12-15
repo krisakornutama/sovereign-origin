@@ -37,6 +37,12 @@ before(async () => {
     update: async ({ where, data }: any) => ({ id: where.id, ...data }),
     updateMany: async () => ({ count: 0 }),
   });
+  mockModel(prisma, 'pairingLockout', {
+    findUnique: async () => null,
+    upsert: async ({ create }: any) => ({ key: 'k', failed_count: create?.failed_count ?? 1, locked_until: null }),
+    update: async () => ({ key: 'k' }),
+    delete: async () => ({ key: 'k' }),
+  });
   mockModel(prisma, 'user', {
     findUnique: async ({ where }: any) => {
       if (where?.id === MOBILE_USER.id) return userRow;
@@ -237,3 +243,40 @@ test('POST /api/mobile/rotate fails after revoke', async () => {
 
 // keep express import used for type-only contexts in some TS configs
 void express;
+
+test('persisted pairing lockout blocks after threshold failures', async () => {
+  // stateful lockout mock
+  let failedCount = 0;
+  let lockedUntil: Date | null = null;
+  mockModel(prisma, 'pairingLockout', {
+    findUnique: async () => (lockedUntil ? { key: 'k', failed_count: failedCount, locked_until: lockedUntil } : (failedCount > 0 ? { key: 'k', failed_count: failedCount, locked_until: lockedUntil } : null)),
+    upsert: async () => {
+      failedCount += 1;
+      if (failedCount >= 5) lockedUntil = new Date(Date.now() + 60_000);
+      return { key: 'k', failed_count: failedCount, locked_until: lockedUntil };
+    },
+    update: async ({ data }: any) => {
+      if (data?.locked_until) lockedUntil = data.locked_until;
+      return { key: 'k', failed_count: failedCount, locked_until: lockedUntil };
+    },
+    delete: async () => { failedCount = 0; lockedUntil = null; return { key: 'k' }; },
+  });
+
+  const { code } = createPairingCode('mobile-user-1', 3);
+  // 5 bad attempts (bad code) -> lockout
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch(server.baseUrl + '/api/mobile/pair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'sovpair.v1.abc.def' }),
+    });
+    assert.equal(r.status, 400);
+  }
+  // 6th attempt should be 429
+  const r6 = await fetch(server.baseUrl + '/api/mobile/pair', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  assert.equal(r6.status, 429);
+});
