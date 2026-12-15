@@ -1,0 +1,175 @@
+// src/modules/mobile/mobile.routes.ts
+// MOBILE-PAIR-001 — pair a phone with a Sovereign Origin server using a
+// short-lived code shown as QR in the web Settings page.
+//
+// Flow:
+//   1. Logged-in web user asks POST /api/mobile/pairing-code
+//      → { code, expires_at, expires_in } (valid 5 minutes, HMAC-signed, stateless)
+//   2. Web shows a QR with: sovereign-pair:1|<server origin>|<code>
+//   3. Phone scans the QR and calls POST /api/mobile/pair { code }
+//      → { token, user } — a 90-day JWT with mfa_verified=true + client='mobile'
+//
+// Why stateless: no new table, no migration. Changing the password bumps
+// User.token_version, which invalidates every issued mobile token.
+import { Router } from 'express';
+import crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
+import { prisma } from '../../lib/prisma';
+import { config } from '../../config';
+import { authenticate } from '../../middleware/auth.middleware';
+import { verifyJwt } from '../../lib/jwt-verify';
+import { rateLimit } from '../../middleware/rateLimit.middleware';
+
+const PAIR_TTL_SECONDS = 5 * 60;
+const PAIR_PREFIX = 'sovpair.v1.';
+const MOBILE_TOKEN_TTL = '90d';
+
+function pairKey(): string {
+  return `${config.jwtSecret}:mobile-pair`;
+}
+
+function sign(payloadB64: string): string {
+  return crypto.createHmac('sha256', pairKey()).update(payloadB64).digest('base64url');
+}
+
+export interface PairingPayload {
+  uid: string;
+  tv: number;
+  exp: number;
+  n: string;
+}
+
+/** Create a short-lived pairing code bound to one user and their current token_version. */
+export function createPairingCode(
+  userId: string,
+  tokenVersion: number,
+  nowMs: number = Date.now(),
+): { code: string; expires_at: string; expires_in: number } {
+  const payload: PairingPayload = {
+    uid: userId,
+    tv: tokenVersion,
+    exp: Math.floor(nowMs / 1000) + PAIR_TTL_SECONDS,
+    n: crypto.randomBytes(8).toString('hex'),
+  };
+  const b64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return {
+    code: `${PAIR_PREFIX}${b64}.${sign(b64)}`,
+    expires_at: new Date(nowMs + PAIR_TTL_SECONDS * 1000).toISOString(),
+    expires_in: PAIR_TTL_SECONDS,
+  };
+}
+
+/** Verify a pairing code. Returns the payload, or null when invalid/expired. */
+export function verifyPairingCode(code: string, nowMs: number = Date.now()): PairingPayload | null {
+  if (typeof code !== 'string' || !code.startsWith(PAIR_PREFIX)) return null;
+  const body = code.slice(PAIR_PREFIX.length);
+  const dot = body.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const b64 = body.slice(0, dot);
+  const sig = body.slice(dot + 1);
+  if (!b64 || !sig) return null;
+
+  const expected = sign(b64);
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+  let payload: PairingPayload;
+  try {
+    payload = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload.uid !== 'string' || typeof payload.exp !== 'number') return null;
+  if (payload.exp * 1000 <= nowMs) return null;
+  return payload;
+}
+
+const router = Router();
+
+const codeLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 15,
+  message: 'Too many pairing codes requested — try again later',
+});
+
+const pairLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 15,
+  message: 'Too many pairing attempts — try again later',
+});
+
+// POST /api/mobile/pairing-code — authenticated web user creates a QR code
+router.post('/pairing-code', codeLimiter, authenticate, async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    const decoded = verifyJwt(authHeader.split(' ')[1]) as any;
+    const tokenVersion = Number(decoded?.token_version ?? 0);
+    const result = createPairingCode(req.user!.id, tokenVersion);
+    return res.json(result);
+  } catch (err) {
+    console.error('Mobile pairing-code error:', err);
+    return res.status(500).json({ error: 'Failed to create pairing code' });
+  }
+});
+
+// POST /api/mobile/pair — public (the code is the credential), exchanges code for a mobile token
+router.post('/pair', pairLimiter, async (req, res) => {
+  try {
+    const code = String(req.body?.code ?? '').trim();
+    const payload = verifyPairingCode(code);
+    if (!payload) {
+      return res.status(400).json({ error: 'Pairing code is invalid or expired' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: payload.uid },
+      select: {
+        id: true,
+        username: true,
+        role: true,
+        assigned_node_id: true,
+        token_version: true,
+        must_change_password: true,
+      },
+    });
+    if (!user) {
+      return res.status(400).json({ error: 'Pairing code is invalid or expired' });
+    }
+    if (Number(user.token_version ?? 0) !== Number(payload.tv)) {
+      return res.status(400).json({ error: 'Pairing code is invalid or expired' });
+    }
+    if (user.must_change_password === true) {
+      return res.status(403).json({ error: 'Password change required', code: 'MUST_CHANGE_PASSWORD' });
+    }
+
+    const token = jwt.sign(
+      {
+        userId: user.id,
+        role: user.role,
+        assigned_node_id: user.assigned_node_id,
+        mfa_verified: true,
+        must_change_password: false,
+        token_version: user.token_version,
+        client: 'mobile',
+      },
+      config.jwtSecret,
+      { expiresIn: MOBILE_TOKEN_TTL, algorithm: 'HS256' },
+    );
+
+    return res.json({
+      token,
+      user: {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        assigned_node_id: user.assigned_node_id ?? null,
+      },
+    });
+  } catch (err) {
+    console.error('Mobile pair error:', err);
+    return res.status(500).json({ error: 'Pairing failed' });
+  }
+});
+
+export default router;
