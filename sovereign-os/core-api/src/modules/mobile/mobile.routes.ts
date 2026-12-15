@@ -122,6 +122,8 @@ router.post('/pairing-code', codeLimiter, authenticate, async (req, res) => {
 router.post('/pair', pairLimiter, async (req, res) => {
   try {
     const code = String(req.body?.code ?? '').trim();
+    const deviceId = typeof req.body?.device_id === 'string' ? req.body.device_id.trim().slice(0, 128) : '';
+    const label = typeof req.body?.label === 'string' ? req.body.label.trim().slice(0, 64) : null;
     const payload = verifyPairingCode(code);
     if (!payload) {
       return res.status(400).json({ error: 'Pairing code is invalid or expired' });
@@ -149,6 +151,15 @@ router.post('/pair', pairLimiter, async (req, res) => {
       return res.status(403).json({ error: 'Password change required', code: 'MUST_CHANGE_PASSWORD' });
     }
 
+    const device = await prisma.mobileDevice.create({
+      data: {
+        user_id: user.id,
+        device_id: deviceId || null,
+        label,
+      },
+    });
+    const dfp = deviceId ? crypto.createHash('sha256').update(deviceId).digest('hex').slice(0, 16) : null;
+
     const token = jwt.sign(
       {
         userId: user.id,
@@ -159,6 +170,8 @@ router.post('/pair', pairLimiter, async (req, res) => {
         token_version: user.token_version,
         mobile_token_version: user.mobile_token_version ?? 0,
         client: 'mobile',
+        did: device.id,
+        dfp,
       },
       config.jwtSecret,
       { expiresIn: MOBILE_TOKEN_TTL, algorithm: 'HS256' },
@@ -231,10 +244,48 @@ router.post('/revoke', authenticate, async (req, res) => {
       where: { id: req.user!.id },
       data: { mobile_token_version: { increment: 1 } },
     });
+    // Revoke every paired device row for this user.
+    await prisma.mobileDevice.updateMany({
+      where: { user_id: req.user!.id, revoked_at: null },
+      data: { revoked_at: new Date() },
+    });
     return res.json({ revoked: true });
   } catch (err) {
     console.error('Mobile revoke error:', err);
     return res.status(500).json({ error: 'Token revocation failed' });
+  }
+});
+
+// GET /api/mobile/devices — list paired phones for this user
+router.get('/devices', authenticate, async (req, res) => {
+  try {
+    const devices = await prisma.mobileDevice.findMany({
+      where: { user_id: req.user!.id },
+      orderBy: { created_at: 'desc' },
+      select: { id: true, device_id: true, label: true, revoked_at: true, created_at: true, last_seen: true },
+    });
+    return res.json({ devices });
+  } catch (err) {
+    console.error('Mobile devices list error:', err);
+    return res.status(500).json({ error: 'Failed to list devices' });
+  }
+});
+
+// POST /api/mobile/devices/:id/revoke — revoke one paired phone
+router.post('/devices/:id/revoke', authenticate, async (req, res) => {
+  try {
+    const id = String(req.params.id);
+    const dev = await prisma.mobileDevice.findFirst({ where: { id, user_id: req.user!.id } });
+    if (!dev) {
+      return res.status(404).json({ error: 'Device not found' });
+    }
+    if (!dev.revoked_at) {
+      await prisma.mobileDevice.update({ where: { id }, data: { revoked_at: new Date() } });
+    }
+    return res.json({ revoked: true });
+  } catch (err) {
+    console.error('Mobile device revoke error:', err);
+    return res.status(500).json({ error: 'Device revocation failed' });
   }
 });
 

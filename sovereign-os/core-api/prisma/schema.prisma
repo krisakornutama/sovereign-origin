@@ -2776,3 +2776,19 @@ model MarketplaceMessage {
   @@index([conversation_id, created_at])
   @@map("marketplace_messages")
 }
+
+// ── Mobile paired devices (MOBILE-DEVICE-001) ──
+// One row per paired phone. Pairing creates a row; revoke marks revoked_at.
+// JWT carries did (device row id) + dfp (client fingerprint hash) for binding.
+model MobileDevice {
+  id          String    @id @default(uuid()) @db.Uuid
+  user_id     String    @db.Uuid
+  device_id   String? // client-provided fingerprint (optional)
+  label       String?
+  revoked_at  DateTime? @db.Timestamptz
+  created_at  DateTime  @default(now()) @db.Timestamptz
+  last_seen   DateTime? @db.Timestamptz
+
+  @@index([user_id])
+  @@map("mobile_devices")
+}
