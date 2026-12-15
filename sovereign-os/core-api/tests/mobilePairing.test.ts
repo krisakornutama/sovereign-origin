@@ -6,6 +6,8 @@ import express from 'express';
 import mobileRoutes, {
   createPairingCode,
   verifyPairingCode,
+  pairLimiter,
+  codeLimiter,
 } from '../src/modules/mobile/mobile.routes';
 import { authenticate } from '../src/middleware/auth.middleware';
 import { verifyJwt } from '../src/lib/jwt-verify';
@@ -46,6 +48,9 @@ after(async () => {
 
 beforeEach(() => {
   userRow = MOBILE_USER;
+  // limiter นับตาม IP — เทสต์ทุกตัวมาจาก 127.0.0.1 จึงต้องเคลียร์ bucket กัน 429 ปลอม
+  pairLimiter.store.clear();
+  codeLimiter.store.clear();
 });
 
 test('pairing code: HMAC round-trips and expires after 5 minutes', () => {

@@ -87,15 +87,20 @@ export function verifyPairingCode(code: string, nowMs: number = Date.now()): Pai
 
 const router = Router();
 
-const codeLimiter = rateLimit({
+export const codeLimiter = rateLimit({
   windowMs: 60_000,
   max: 15,
   message: 'Too many pairing codes requested — try again later',
 });
 
-const pairLimiter = rateLimit({
-  windowMs: 60_000,
-  max: 15,
+// Brute-force protection on the public pair endpoint: the code is the
+// credential, so lock the client out with exponential backoff after a
+// handful of failed attempts (consistent with the auth account lockout).
+export const pairLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  backoff: true,
+  maxBlockMs: 24 * 60 * 60 * 1000,
   message: 'Too many pairing attempts — try again later',
 });
 
@@ -169,6 +174,66 @@ router.post('/pair', pairLimiter, async (req, res) => {
   } catch (err) {
     console.error('Mobile pair error:', err);
     return res.status(500).json({ error: 'Pairing failed' });
+  }
+});
+
+// POST /api/mobile/rotate — exchange current mobile token for a fresh one (token rotation on app open)
+router.post('/rotate', authenticate, async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: {
+        id: true,
+        username: true,
+        role: true,
+        assigned_node_id: true,
+        token_version: true,
+        must_change_password: true,
+      },
+    });
+    if (!user) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+    if (Number(user.token_version ?? 0) !== Number(req.user!.token_version ?? 0)) {
+      return res.status(401).json({ error: 'Token invalidated' });
+    }
+    if (user.must_change_password === true) {
+      return res.status(403).json({ error: 'Password change required', code: 'MUST_CHANGE_PASSWORD' });
+    }
+
+    const token = jwt.sign(
+      {
+        userId: user.id,
+        role: user.role,
+        assigned_node_id: user.assigned_node_id,
+        mfa_verified: true,
+        must_change_password: false,
+        token_version: user.token_version,
+        client: 'mobile',
+      },
+      config.jwtSecret,
+      { expiresIn: MOBILE_TOKEN_TTL, algorithm: 'HS256' },
+    );
+
+    return res.json({ token });
+  } catch (err) {
+    console.error('Mobile rotate error:', err);
+    return res.status(500).json({ error: 'Token rotation failed' });
+  }
+});
+
+// POST /api/mobile/revoke — invalidate all mobile tokens for this user (panic wipe)
+router.post('/revoke', authenticate, async (req, res) => {
+  try {
+    // Bump token_version to invalidate all existing mobile tokens.
+    await prisma.user.update({
+      where: { id: req.user!.id },
+      data: { token_version: { increment: 1 } },
+    });
+    return res.json({ revoked: true });
+  } catch (err) {
+    console.error('Mobile revoke error:', err);
+    return res.status(500).json({ error: 'Token revocation failed' });
   }
 });
 
