@@ -117,7 +117,7 @@ test('ROLES ตรงกับ Prisma enum Role (ไม่มี role ที่�
   assert.ok(block, 'ต้องมี enum Role ใน schema.prisma');
   const enumRoles = block![1]
     .split('\n')
-    .map((l) => l.replace(/\/\/.*$/, '').trim())
+    .map((l) => l.replace(/\r$/, '').replace(/\/\/.*$/, '').trim())
     .filter((l) => /^[A-Z_]+$/.test(l));
   assert.deepEqual([...enumRoles].sort(), [...ROLES].sort());
 });
