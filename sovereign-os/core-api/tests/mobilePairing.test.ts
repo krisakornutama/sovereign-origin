@@ -28,6 +28,14 @@ let server: TestServer;
 let userRow: any = MOBILE_USER;
 
 before(async () => {
+  mockModel(prisma, 'mobileDevice', {
+    create: async ({ data }: any) => ({ id: 'device-1', user_id: data.user_id, device_id: data.device_id ?? null, label: data.label ?? null, revoked_at: null, created_at: new Date(), last_seen: null }),
+    findUnique: async () => ({ revoked_at: null }),
+    findMany: async () => [],
+    findFirst: async () => null,
+    update: async ({ where, data }: any) => ({ id: where.id, ...data }),
+    updateMany: async () => ({ count: 0 }),
+  });
   mockModel(prisma, 'user', {
     findUnique: async ({ where }: any) => {
       if (where?.id === MOBILE_USER.id) return userRow;

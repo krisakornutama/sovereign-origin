@@ -33,6 +33,17 @@ function mobileTokenRevoked(decoded: any, dbUser: any): boolean {
     Number(decoded?.mobile_token_version ?? 0) !== Number(dbUser?.mobile_token_version ?? 0);
 }
 
+/** MOBILE-DEVICE-001: per-device revocation. Tokens carry `did` (device row id). */
+async function mobileDeviceRevoked(decoded: any): Promise<boolean> {
+  if (decoded?.client !== 'mobile' || !decoded?.did) return false;
+  try {
+    const dev = await prisma.mobileDevice.findUnique({ where: { id: String(decoded.did) }, select: { revoked_at: true } });
+    return !dev || !!dev.revoked_at;
+  } catch {
+    return false;
+  }
+}
+
 export async function authenticate(req: Request, res: Response, next: NextFunction) {
   // Idempotent: a stricter auth step may already have run earlier in the chain
   // (e.g. the 25 MB body parser for /api/clone/import is mounted behind auth).
@@ -81,6 +92,9 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     }
     if (mobileTokenRevoked(decoded, dbUser)) {
       return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
+    }
+    if (await mobileDeviceRevoked(decoded)) {
+      return res.status(401).json({ error: 'Mobile device revoked', code: 'MOBILE_DEVICE_REVOKED' });
     }
     // บังคับเปลี่ยนรหัสผ่านให้เป็น server-side (อ่านจาก DB ไม่ใช่ claim ที่อาจค้าง)
     // /api/auth/change-password ใช้ authenticatePartial พอดี จึงยังเป็นทางออกของ flow นี้
@@ -268,6 +282,9 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
     }
     if (mobileTokenRevoked(decoded, dbUser)) {
       return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
+    }
+    if (await mobileDeviceRevoked(decoded)) {
+      return res.status(401).json({ error: 'Mobile device revoked', code: 'MOBILE_DEVICE_REVOKED' });
     }
     req.user = {
       id: dbUser.id,
