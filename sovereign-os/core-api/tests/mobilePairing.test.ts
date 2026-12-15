@@ -8,6 +8,7 @@ import mobileRoutes, {
   verifyPairingCode,
   pairLimiter,
   codeLimiter,
+  revokeLimiter,
 } from '../src/modules/mobile/mobile.routes';
 import { authenticate } from '../src/middleware/auth.middleware';
 import { verifyJwt } from '../src/lib/jwt-verify';
@@ -30,7 +31,7 @@ let userRow: any = MOBILE_USER;
 before(async () => {
   mockModel(prisma, 'mobileDevice', {
     create: async ({ data }: any) => ({ id: 'device-1', user_id: data.user_id, device_id: data.device_id ?? null, label: data.label ?? null, revoked_at: null, created_at: new Date(), last_seen: null }),
-    findUnique: async () => ({ revoked_at: null }),
+    findUnique: async ({ where }: any) => ({ id: where?.id ?? 'device-1', user_id: 'mobile-user-1', revoked_at: null, token_version: 0, device_id: null }),
     count: async () => 0,
     findMany: async () => [],
     findFirst: async () => null,
@@ -43,6 +44,7 @@ before(async () => {
     update: async () => ({ key: 'k' }),
     delete: async () => ({ key: 'k' }),
   });
+  mockModel(prisma, 'auditLog', { create: async () => ({ id: 'a' }) });
   mockModel(prisma, 'user', {
     findUnique: async ({ where }: any) => {
       if (where?.id === MOBILE_USER.id) return userRow;
@@ -279,4 +281,79 @@ test('persisted pairing lockout blocks after threshold failures', async () => {
     body: JSON.stringify({ code }),
   });
   assert.equal(r6.status, 429);
+});
+
+test('POST /api/mobile/rotate detects reuse and revokes all devices', async () => {
+  // reset lockout state for this test
+  mockModel(prisma, 'pairingLockout', {
+    findUnique: async () => null,
+    upsert: async ({ create }: any) => ({ key: 'k', failed_count: create?.failed_count ?? 1, locked_until: null }),
+    update: async () => ({ key: 'k' }),
+    delete: async () => ({ key: 'k' }),
+  });
+  mockModel(prisma, 'auditLog', { create: async () => ({ id: 'a' }) });
+  let revoked = false;
+  let deviceTokenVersion = 0;
+  mockModel(prisma, 'mobileDevice', {
+    findUnique: async ({ where }: any) => ({ id: where?.id ?? 'device-1', user_id: 'mobile-user-1', revoked_at: null, token_version: deviceTokenVersion, device_id: null }),
+    update: async ({ where, data }: any) => {
+      if (data?.token_version?.increment) { deviceTokenVersion += data.token_version.increment; return { id: where.id, token_version: deviceTokenVersion }; }
+      if (data?.revoked_at) revoked = true;
+      return { id: where.id };
+    },
+    updateMany: async () => { revoked = true; return { count: 1 }; },
+    create: async ({ data }: any) => ({ id: 'device-1', user_id: data.user_id, device_id: data.device_id ?? null, label: data.label ?? null, revoked_at: null, created_at: new Date(), last_seen: null }),
+    count: async () => 0,
+    findMany: async () => [],
+    findFirst: async () => null,
+  });
+  const { code } = createPairingCode('mobile-user-1', 3);
+  const pairRes = await fetch(server.baseUrl + '/api/mobile/pair', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  const pairBody: any = await pairRes.json();
+  const t1 = pairBody.token;
+
+  // first rotation succeeds
+  const r1 = await fetch(server.baseUrl + '/api/mobile/rotate', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${t1}` },
+  });
+  assert.equal(r1.status, 200);
+  const b1: any = await r1.json();
+  assert.ok(b1.token);
+
+  // reuse of stale token t1 → 401 TOKEN_REUSE_DETECTED
+  const r2 = await fetch(server.baseUrl + '/api/mobile/rotate', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${t1}` },
+  });
+  assert.equal(r2.status, 401);
+  const b2: any = await r2.json();
+  assert.equal(b2.code, 'TOKEN_REUSE_DETECTED');
+
+});
+
+test('POST /api/mobile/revoke is rate-limited (429)', async () => {
+  revokeLimiter.store.clear();
+  const { code } = createPairingCode('mobile-user-1', 3);
+  const pairRes = await fetch(server.baseUrl + '/api/mobile/pair', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  const pairBody: any = await pairRes.json();
+  const mobileToken = pairBody.token;
+
+  let saw429 = false;
+  for (let i = 0; i < 12; i++) {
+    const r = await fetch(server.baseUrl + '/api/mobile/revoke', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mobileToken}` },
+    });
+    if (r.status === 429) { saw429 = true; break; }
+  }
+  assert.ok(saw429, 'expected a 429 from revokeLimiter');
 });

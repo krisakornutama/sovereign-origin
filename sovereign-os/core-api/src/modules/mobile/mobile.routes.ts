@@ -151,6 +151,18 @@ export const pairLimiter = rateLimit({
   message: 'Too many pairing attempts — try again later',
 });
 
+// Rate limits for token-lifecycle endpoints (rotate/revoke).
+export const rotateLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  message: 'Too many token rotations — try again later',
+});
+export const revokeLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 10,
+  message: 'Too many revocation requests — try again later',
+});
+
 // POST /api/mobile/pairing-code — authenticated web user creates a QR code
 router.post('/pairing-code', pairingLockoutMiddleware, codeLimiter, authenticate, async (req, res) => {
   try {
@@ -229,6 +241,7 @@ router.post('/pair', pairingLockoutMiddleware, pairLimiter, async (req, res) => 
         client: 'mobile',
         did: device.id,
         dfp,
+        dtv: 0,
       },
       config.jwtSecret,
       { expiresIn: MOBILE_TOKEN_TTL, algorithm: 'HS256' },
@@ -250,7 +263,8 @@ router.post('/pair', pairingLockoutMiddleware, pairLimiter, async (req, res) => 
 });
 
 // POST /api/mobile/rotate — exchange current mobile token for a fresh one (token rotation on app open)
-router.post('/rotate', authenticate, async (req, res) => {
+// Token-family reuse detection: if a stale/revoked token is presented, revoke ALL devices for the user.
+router.post('/rotate', pairingLockoutMiddleware, rotateLimiter, authenticate, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
@@ -271,6 +285,43 @@ router.post('/rotate', authenticate, async (req, res) => {
       return res.status(403).json({ error: 'Password change required', code: 'MUST_CHANGE_PASSWORD' });
     }
 
+    const did = (req.user as any)?.did;
+    let device: any = null;
+    if (did) {
+      device = await prisma.mobileDevice.findUnique({
+        where: { id: String(did) },
+        select: { id: true, user_id: true, revoked_at: true, token_version: true, device_id: true, label: true },
+      });
+      if (!device || device.user_id !== user.id || device.revoked_at) {
+        return res.status(401).json({ error: 'Mobile device revoked', code: 'MOBILE_DEVICE_REVOKED' });
+      }
+      const presentedDtv = Number((req.user as any)?.dtv ?? 0);
+      if (presentedDtv !== Number(device.token_version ?? 0)) {
+        // Reuse detected — invalidate the whole family.
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { mobile_token_version: { increment: 1 } },
+        });
+        await prisma.mobileDevice.updateMany({
+          where: { user_id: user.id, revoked_at: null },
+          data: { revoked_at: new Date() },
+        });
+        void AuditService.logAction({ userId: user.id, actionType: 'MOBILE_TOKEN_REUSE_DETECTED', payload: { deviceId: String(did) } });
+        return res.status(401).json({ error: 'Token reuse detected', code: 'TOKEN_REUSE_DETECTED' });
+      }
+    }
+
+    let newDtv = 0;
+    if (device) {
+      const updated = await prisma.mobileDevice.update({
+        where: { id: device.id },
+        data: { token_version: { increment: 1 } },
+        select: { token_version: true },
+      });
+      newDtv = Number(updated.token_version ?? 1);
+    }
+    const dfp = (req.user as any)?.dfp ?? (device?.device_id ? crypto.createHash('sha256').update(device.device_id).digest('hex').slice(0, 16) : null);
+
     const token = jwt.sign(
       {
         userId: user.id,
@@ -281,6 +332,9 @@ router.post('/rotate', authenticate, async (req, res) => {
         token_version: user.token_version,
         mobile_token_version: user.mobile_token_version ?? 0,
         client: 'mobile',
+        did: did ?? null,
+        dfp,
+        dtv: newDtv,
       },
       config.jwtSecret,
       { expiresIn: MOBILE_TOKEN_TTL, algorithm: 'HS256' },
@@ -294,7 +348,7 @@ router.post('/rotate', authenticate, async (req, res) => {
 });
 
 // POST /api/mobile/revoke — invalidate all mobile tokens for this user (panic wipe)
-router.post('/revoke', authenticate, async (req, res) => {
+router.post('/revoke', pairingLockoutMiddleware, revokeLimiter, authenticate, async (req, res) => {
   try {
     // Bump mobile_token_version only — web session (token_version) stays valid.
     await prisma.user.update({

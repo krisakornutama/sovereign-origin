@@ -19,6 +19,9 @@ declare global {
         must_change_password?: boolean;
         /** 'mobile' for paired phone tokens, 'web' (default) otherwise */
         client?: string;
+        did?: string | null;
+        dtv?: number;
+        dfp?: string | null;
       };
     }
   }
@@ -146,6 +149,9 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       mfa_verified: true,
       must_change_password: false,
       client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
+      did: (decoded as any)?.did ?? null,
+      dtv: (decoded as any)?.dtv ?? 0,
+      dfp: (decoded as any)?.dfp ?? null,
     };
     warRoomPulse(); // ข้อ 3: ทุก request ที่ผ่าน auth = สัญญาณ "มนุษย์กำลังใช้ War Room"
     void resetMobileAuthFailures(decoded);
@@ -333,6 +339,8 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
       mfa_verified: decoded.mfa_verified,   // เก็บสถานะเดิมไว้ (false)
       must_change_password: dbUser.must_change_password === true,
       client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
+      did: (decoded as any)?.did ?? null,
+      dtv: (decoded as any)?.dtv ?? 0,
     };
     void resetMobileAuthFailures(decoded);
     next();
