@@ -877,6 +877,11 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   หลักฐาน: `tools/test/settings-motion-panel.test.mjs` 8/8 pass · `tools/test/glass-stack.test.mjs` 11/11 pass · `tools/arch-gate.mjs` tool-files-tracked ผ่าน · branch ai/graphics-upgrade
   สถานะ: done 2026-12-14
 
+- 2026-12-15 — `MOBILE-PAIR-001` (in-progress): QR pairing ให้โทรศัพท์จับคู่กับเซิร์ฟเวอร์ของตัวเอง — เว็บ Settings → Connect phone สร้างรหัส 5 นาที (`POST /api/mobile/pairing-code`, HMAC ผูก token_version, stateless ไม่มีตาราง/migration) · แอปสแกน QR (`sovereign-pair:1|<server>|<code>`) → `POST /api/mobile/pair` → token 90 วัน (`client=mobile`, `mfa_verified=true`) · mobile: เก็บ server URL ที่จับคู่ไว้ใช้ตอนรัน, หน้าจอ crisis แสดงโหมด active + ปุ่ม deactivate + รีโหลดหลังสั่ง · หน้าเว็บ `/download` (APK + sha256 + QR) · เทสต์ `tests/mobilePairing.test.ts` 8/8 · `flutter test` 5/5 · `flutter analyze` 0 · backend `tsc --noEmit` 0 · frontend `tsc --noEmit` ไม่มี error ในไฟล์ที่แก้
+  ที่มา: แผน Sovereign Mobile ที่เจ้าของอนุมัติ 2026-12-15 (เฟส 0)
+  หลักฐาน: commit c5c5341 (core+web) · sovereign-mobile commit 6136cf8 (branch `ai/phase0-pairing`) · `sovereign-os/core-api/tests/mobilePairing.test.ts` 8/8
+  ยังไม่ครบเฟส 0: ยังไม่ deploy เข้า main (ต้อง merge + `docker restart sovereign-core-api`) · release keystore / secure storage / biometric / Firebase push · APK ในหน้า /download ยังใช้ URL tunnel
+  สถานะ: in-progress
 - 2026-12-14 — `MOBILE-CLIENT-001` (done): เชื่อมโทรศัพท์เข้ากับ Sovereign Origin ผ่าน companion app `krisakornutama/sovereign-mobile` (Flutter) · core เพิ่ม compat shims: `GET /api/telemetry` คืน `{data:[{name,value}]}` · `POST /api/relay/:relayId` รับ `{state:bool}` (role-gated เหมือน /control) · `GET /api/devices` เพิ่ม alias name/state/on (additive) · mobile แก้ devices_screen โหลด relays จาก /api/relay/status แล้ว toggle ด้วย relay id · ไม่แตะ package.json/dependency/ไฟล์ critical/.env/Pro modules · เอกสาร `docs/mobile-client.md` · เทสต์ `sovereign-os/core-api/tests/mobileCompat.test.ts` 7/7 · flutter analyze 0 issues
   ที่มา: คำสั่งเจ้าของ 2026-12-14 ("ผมต้องการเชื่อมโทรศัพท์เข้ามาด้วย")
   หลักฐาน: mobileCompat.test.ts 7/7 pass · flutter analyze 0 issues · backend tsc ผ่าน · frontend tsc ผ่าน · branch ai/mobile-client (จาก ai/graphics-upgrade)
