@@ -14,7 +14,7 @@
 // กติกา: รายงานที่ได้ต้องไม่ถูกแก้มือ · ทุกครั้งที่ค่าข้ามการวัด (เช่น reduced-motion) จะบันทึกว่าข้าม
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROOF_VERSION, STATES, checkProof, summarize } from './proof-matrix.mjs';
+import { PROOF_VERSION, STATES, checkProof, summarize, normalize } from './proof-matrix.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const USAGE = `graphics-proof — ด่านพิสูจน์กราฟิกของตัวแพ็กเดสก์ท็อป (GRAPHICS-PROOF-001)
@@ -35,7 +35,6 @@ const USAGE = `graphics-proof — ด่านพิสูจน์กราฟ�
 exit: 0 = ผ่าน · 1 = ไม่ผ่าน · 2 = ต่อกับแอปไม่ได้/ตั้งค่าไม่ครบ`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const norm = (v) => String(v == null ? '' : v).replace(/\s+/g, '');
 
 function parseArgs(argv) {
   const args = {
@@ -340,7 +339,7 @@ async function collect(args) {
         motion: {
           p1: head.backgroundPosition,
           p2: second.headBefore.backgroundPosition,
-          moved: norm(head.backgroundPosition) !== norm(second.headBefore.backgroundPosition),
+          moved: normalize(head.backgroundPosition) !== normalize(second.headBefore.backgroundPosition),
           skipped: first.reduced ? 'prefers-reduced-motion' : null,
         },
         hasMain: first.hasMain,

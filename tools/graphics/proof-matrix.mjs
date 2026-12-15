@@ -13,14 +13,9 @@ export const LEVELS = ['high', 'medium', 'low'];
 export const THEMES = ['dark', 'light'];
 
 /** 6 สถานะที่ต้องวัด: 3 ระดับ × 2 ธีม */
-export const STATES = [
-  { key: 'high/dark', level: 'high', theme: 'dark' },
-  { key: 'high/light', level: 'high', theme: 'light' },
-  { key: 'medium/dark', level: 'medium', theme: 'dark' },
-  { key: 'medium/light', level: 'medium', theme: 'light' },
-  { key: 'low/dark', level: 'low', theme: 'dark' },
-  { key: 'low/light', level: 'low', theme: 'light' },
-];
+export const STATES = LEVELS.flatMap((level) =>
+  THEMES.map((theme) => ({ key: `${level}/${theme}`, level, theme }))
+);
 
 export function isAppOrigin(origin) {
   return typeof origin === 'string' && /^app:\/\//.test(origin);

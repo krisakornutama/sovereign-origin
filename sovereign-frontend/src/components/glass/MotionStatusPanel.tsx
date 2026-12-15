@@ -34,7 +34,7 @@ export default function MotionStatusPanel() {
   const t = useLanguageStore((s) => s.t);
   const gates = useShaderMotionGates();
   const battery = useBatteryState();
-  const { ref, onScreen } = useOnScreen<HTMLDivElement>("200px");
+  const { ref, onScreen } = useOnScreen<HTMLDivElement>();
   const decision = decideShaderMotion({ ...gates, onScreen });
   const reasonText = decision.reasons.map((r) => t(REASON_TEXT[r].key, REASON_TEXT[r].fallback));
 
