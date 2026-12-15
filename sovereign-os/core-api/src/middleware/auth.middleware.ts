@@ -17,6 +17,8 @@ declare global {
         assigned_site_id?: string | null;
         mfa_verified: boolean;
         must_change_password?: boolean;
+        /** 'mobile' for paired phone tokens, 'web' (default) otherwise */
+        client?: string;
       };
     }
   }
@@ -83,6 +85,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       assigned_site_id: dbUser.assigned_site_id ?? null,
       mfa_verified: true,
       must_change_password: false,
+      client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
     };
     warRoomPulse(); // ข้อ 3: ทุก request ที่ผ่าน auth = สัญญาณ "มนุษย์กำลังใช้ War Room"
     next();
@@ -204,6 +207,7 @@ export function auditStateChange(req: Request, res: Response, next: NextFunction
           query: req.query,
           ip: req.ip,
           statusCode: res.statusCode,
+          client: req.user?.client ?? 'web',
         },
       }).catch(console.error);
     }
@@ -258,6 +262,7 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
       assigned_site_id: dbUser.assigned_site_id ?? null,
       mfa_verified: decoded.mfa_verified,   // เก็บสถานะเดิมไว้ (false)
       must_change_password: dbUser.must_change_password === true,
+      client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
     };
     next();
   } catch (err) {

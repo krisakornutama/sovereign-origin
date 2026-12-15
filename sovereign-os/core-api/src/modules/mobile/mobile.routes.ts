@@ -180,6 +180,10 @@ router.post('/pair', pairLimiter, async (req, res) => {
 // POST /api/mobile/rotate — exchange current mobile token for a fresh one (token rotation on app open)
 router.post('/rotate', authenticate, async (req, res) => {
   try {
+    const authHeader = req.headers.authorization || '';
+    const decoded = verifyJwt(authHeader.split(' ')[1]) as any;
+    const decodedTokenVersion = Number(decoded?.token_version ?? 0);
+
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
       select: {
@@ -194,7 +198,7 @@ router.post('/rotate', authenticate, async (req, res) => {
     if (!user) {
       return res.status(401).json({ error: 'User not found' });
     }
-    if (Number(user.token_version ?? 0) !== Number(req.user!.token_version ?? 0)) {
+    if (Number(user.token_version ?? 0) !== decodedTokenVersion) {
       return res.status(401).json({ error: 'Token invalidated' });
     }
     if (user.must_change_password === true) {
