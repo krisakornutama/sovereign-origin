@@ -462,3 +462,6 @@ export default function HoverCardsDemo() {
     </div>
   );
 }
+
+// Prerender ของหน้านี้ล้ม (React 18 useId null ใน R3F/shadergradient) — บังคับ SSR เพื่อข้าม static generation
+export const getServerSideProps = async () => ({ props: {} });

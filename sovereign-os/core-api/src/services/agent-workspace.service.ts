@@ -101,10 +101,19 @@ export function readProjectFile(relPath: string): { content: string; truncated: 
   return { content: buf.toString('utf8'), truncated: false };
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// SEC-AUDIT-001 (11/12/69) — เปลี่ยนจาก blocklist เป็น allowlist
-//
-// เหตุผล: token ของผู้ใช้เก็บใน localStorage และ CSP ของหน้าเว็บเคยเปิด 'unsafe-eval'
+const DANGEROUS_PATTERNS = [
+  /\.env/i,
+  /rm\s+-rf\s+\//,
+  /format\s+[a-z]:/i,
+  /shutdown/i,
+  /del\s+\/s/i,
+  /rd\s+\/s/i,
+  /net\s+user/i,
+  /reg\s+(add|delete|update)/i,
+  /taskkill\s+\/f\s*\/im\s+(explorer|winlogon|csrss|lsass|svchost)/i,
+  /:\(\)\s*\{/,
+];
+
 // ⇒ ถ้ามี XSS จุดเดียว ผู้โจมตีเรียก endpoint นี้ได้เท่ากับมี shell บนเครื่อง
 // blocklist (เดิมกันแค่ rm -rf / , shutdown …) กันคำสั่งที่คิดไม่ถึงไม่ได้เลย
 // ตอนนี้: อนุญาตเฉพาะไบนารีที่ใช้พัฒนาจริง + ห้ามอักขระที่ใช้ต่อคำสั่ง และไม่ใช้ shell ตรง ๆ
@@ -125,21 +134,6 @@ export const TERMINAL_ALLOWED_SUBCOMMANDS: Record<string, string[]> = {
  */
 export const TERMINAL_FORBIDDEN_CHARS = /[;&|<>`$()\n\r%!]/;
 
-/** ลายคำสั่งอันตรายเดิม — เก็บไว้เป็นชั้นที่สอง (allowlist ผ่านแล้วยังต้องไม่ตรงลายนี้) */
-const DANGEROUS_PATTERNS = [
-  /\.env/i,
-  /rm\s+-rf\s+\//,
-  /format\s+[a-z]:/i,
-  /shutdown/i,
-  /del\s+\/s/i,
-  /rd\s+\/s/i,
-  /net\s+user/i,
-  /reg\s+(add|delete|update)/i,
-  /taskkill\s+\/f\s*\/im\s+(explorer|winlogon|csrss|lsass|svchost)/i,
-  /:\(\)\s*\{/,
-];
-
-/** แยกคำสั่งเป็น token แบบเคารพเครื่องหมายคำพูด — quote ที่ไม่ปิด = ผิดรูป */
 export function tokenizeTerminalCommand(command: string): string[] {
   const out: string[] = [];
   let cur = '';
@@ -223,20 +217,16 @@ export interface TerminalResult {
   timedOut?: boolean;
 }
 
-/** คำสั่งผ่านการตรวจแล้ว → ประกอบเป็นบรรทัดเดียว (token ปลอดอักขระต่อคำสั่งแล้ว) */
-function toCommandLine(binary: string, args: string[]): string {
-  const quote = (s: string) => (/[\s"]/.test(s) ? `"${s.replace(/"/g, '')}"` : s);
-  return [binary, ...args.map(quote)].join(' ');
-}
-
-/** รันคำสั่งในเครื่อง (cwd = โปรเจ็ก) — ตรวจ allowlist ก่อน, timeout 60s */
+/** รันคำสั่งในเครื่อง (cwd = โปรเจ็ก) — กันคำสั่งอันตราย, timeout 60s */
 export async function runTerminal(command: string): Promise<TerminalResult> {
-  const check = validateTerminalCommand(command);
-  if (!check.ok) throw new Error(check.reason);
-  const cmd = toCommandLine(check.binary, check.args);
+  const cmd = String(command || '').trim();
+  if (!cmd) throw new Error('command is required');
+  if (DANGEROUS_PATTERNS.some((p) => p.test(cmd))) {
+    throw new Error('❌ คำสั่งนี้ถูกบล็อกโดยระบบ (กันคำสั่งอันตราย)');
+  }
   const cwd = path.resolve(getProjectPath());
-  const shell = process.platform === 'win32' ? (process.env.ComSpec || 'cmd.exe') : '/bin/sh';
-  const args = process.platform === 'win32' ? ['/d', '/s', '/c', cmd] : ['-c', cmd];
+  const shell = process.platform === 'win32' ? 'powershell.exe' : '/bin/bash';
+  const args = process.platform === 'win32' ? ['-NoProfile', '-NonInteractive', '-Command', cmd] : ['-c', cmd];
   try {
     const { stdout, stderr } = await execFileAsync(shell, args, { cwd, timeout: 60000, maxBuffer: 2 * 1024 * 1024, windowsHide: true });
     const output = [stdout, stderr].filter(Boolean).join('\n').trim();

@@ -479,3 +479,62 @@ class BackupService {
 }
 
 export const backupService = new BackupService();
+
+export const BACKUP_ENC_SUFFIX = '.enc';
+const ENC_MAGIC = Buffer.from('SOBACK1', 'ascii');
+const ENC_IV_BYTES = 12;
+const ENC_TAG_BYTES = 16;
+
+/** BACKUP_ENCRYPT=off = คงพฤติกรรมเดิม (ใช้เฉพาะตอนกู้ระบบที่ยังไม่มีกุญแจ) */
+export function isBackupEncryptionEnabled(): boolean {
+  return String(process.env.BACKUP_ENCRYPT || 'on').toLowerCase() !== 'off';
+}
+
+export function backupKeyPath(): string {
+  return process.env.BACKUP_KEY_FILE || path.join(BACKUP_DIR, 'backup-key');
+}
+
+/** อ่านกุญแจเดิม หรือสร้างใหม่ (hex 64 ตัว = 32 ไบต์) — ไฟล์เสียรูปต้อง throw ไม่ใช่สร้างทับ */
+export function loadOrCreateBackupKey(file: string = backupKeyPath()): Buffer {
+  if (fs.existsSync(file)) {
+    const hex = fs.readFileSync(file, 'utf8').trim();
+    if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+      throw new Error(`backup key ผิดรูป (ต้องเป็น hex 64 ตัว): ${file}`);
+    }
+    return Buffer.from(hex, 'hex');
+  }
+  const key = randomBytes(32);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, key.toString('hex') + '\n', { mode: 0o600 });
+  console.log(`🔐 สร้าง backup key ใหม่: ${file} (fingerprint ${backupKeyFingerprint(key)}) — คัดลอกไปเก็บแยกด้วย`);
+  return key;
+}
+
+/** fingerprint สั้น ๆ ไว้ยืนยันว่ากุญแจตัวเดียวกัน (โชว์ใน log ได้ ไม่ใช่ความลับ) */
+export function backupKeyFingerprint(key: Buffer): string {
+  return createHash('sha256').update(key).digest('hex').slice(0, 16);
+}
+
+/** ครอบ payload: MAGIC(7) | IV(12) | TAG(16) | CIPHERTEXT */
+export function encryptBackupBuffer(payload: Buffer, key: Buffer): Buffer {
+  if (key.length !== 32) throw new Error('backup key ต้องยาว 32 ไบต์');
+  const iv = randomBytes(ENC_IV_BYTES);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(payload), cipher.final()]);
+  return Buffer.concat([ENC_MAGIC, iv, cipher.getAuthTag(), ciphertext]);
+}
+
+/** ถอดกลับ — ตรวจ MAGIC + auth tag (ไฟล์ถูกแก้แม้ 1 ไบต์ = throw) */
+export function decryptBackupBuffer(buf: Buffer, key: Buffer): Buffer {
+  const head = ENC_MAGIC.length + ENC_IV_BYTES + ENC_TAG_BYTES;
+  if (buf.length <= head) throw new Error('ไฟล์ backup เข้ารหัสสั้นเกินไป');
+  if (!buf.subarray(0, ENC_MAGIC.length).equals(ENC_MAGIC)) {
+    throw new Error('ไม่ใช่ไฟล์ backup ที่เข้ารหัสด้วยระบบ này');
+  }
+  const iv = buf.subarray(ENC_MAGIC.length, ENC_MAGIC.length + ENC_IV_BYTES);
+  const tag = buf.subarray(ENC_MAGIC.length + ENC_IV_BYTES, head);
+  const data = buf.subarray(head);
+  const decipher = createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(data), decipher.final()]);
+}

@@ -13,7 +13,6 @@ try {
 } catch { /* รุ่น Electron ที่ไม่รองรับ — handler จะลงทะเบียนแบบปกติตอน ready */ }
 const path = require('path');
 const fs = require('fs');
-const os = require('os');
 const { spawn } = require('child_process');
 const http = require('http');
 const { verifyUpdateDownload } = require('./update-verify');
@@ -22,18 +21,16 @@ const { superviseBackend } = require('./backend-supervisor.cjs');
 const { applyApiUrl } = require('./backend-port.cjs');
 const yt = require('./youtube');
 const { registerYouTubeIpc } = require('./youtube-ipc');
-
+const { createNavigationGuard, createReadDirScope } = require('./shell-helpers.cjs');
 // ตัวช่วยเปิดคำสั่งแบบไม่มีหน้าต่างเด้ง (ใช้ร่วมกับ autostart.mjs)
 // ห้าม throw ตอนโหลด: แพ็กที่ไม่ได้ก๊อปโฟลเดอร์ tools/ มาด้วยจะไม่มีไฟล์นี้ → ถอยไปใช้ cmd /c call แทน
 let hiddenLaunch = null;
 try { hiddenLaunch = require(path.join(__dirname, '..', '..', 'tools', 'hidden-launch.cjs')); } catch { /* ไม่มี tools/ */ }
-
 const DASHBOARD_URL = 'http://localhost:3000';
 const LAUNCHER_URL = 'http://localhost:4100';
 const API_URL = 'http://localhost:3001';
 const PROBE_MS = 3000;
 const BUNDLED_DASHBOARD_URL = 'app://localhost/dashboard/';
-
 // เสิร์ฟไฟล์ static ที่แพ็กมาในตัวแอปผ่าน app://localhost
 // โหมดแพ็ก: resources/out ข้าง exe · โหมด dev: sovereign-frontend/out
 function bundledOutDir() {
@@ -78,13 +75,11 @@ function registerBundledProtocol() {
     });
   } catch (e) { dlog('protocol.handle app failed:', e.message); }
 }
-
 let win;
 let backend;
 let probeTimer = null;
 let showingOffline = false;
 let autoStarted = false;
-
 // ── tray / wizard / updater สถานะ ──
 let tray = null;
 let setupWin = null;
@@ -94,25 +89,20 @@ let quitting = false; // ปิดหน้าต่าง = ย่อลง tra
 let lastStatus = { frontend: false, launcher: false, api: false };
 let updateInfo = null; // ผลตรวจอัปเดตล่าสุด (แสดงในเมนู tray + wizard)
 const UPSTREAM_REPO = 'krisakornutama/sovereign-origin';
-
 const DOCKER_DESKTOP_CANDIDATES = [
   path.join(process.env.LOCALAPPDATA || '', 'Programs', 'DockerDesktop', 'Docker Desktop.exe'),
   'C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe',
 ];
-
 // ── debug log → %APPDATA%/Sovereign OS/desktop-shell.log ──
 let LOG = '';
 try { LOG = path.join(app.getPath('userData'), 'desktop-shell.log'); } catch { /* ignore */ }
 function dlog(...a) {
   try { fs.appendFileSync(LOG, `[${new Date().toISOString()}] ${a.join(' ')}\n`); } catch { /* ignore */ }
 }
-
-// ── SEC-AUDIT-001: ด่านนำทาง + ขอบเขตไฟล์ของหน้าต่างแอป ──
-// ตัวจริงอยู่ใน shell-helpers.cjs — main.js ต้องไม่โตเกินเพดาน 800 บรรทัด (arch-gate)
-const shellHelpers = require('./shell-helpers.cjs');
-const { guardNavigation } = shellHelpers.createNavigationGuard({ shell, dlog });
-const { isInsideReadRoots } = shellHelpers.createReadDirScope({ app });
-
+const _navGuard = createNavigationGuard({ shell, dlog });
+const _readDirScope = createReadDirScope({ app });
+const guardNavigation = _navGuard.guardNavigation;
+const isInsideReadRoots = _readDirScope.isInsideReadRoots;
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800,
@@ -123,7 +113,6 @@ function createWindow() {
     title: 'Sovereign OS'
   });
   win.once('ready-to-show', () => win.show());
-  guardNavigation(win);
   win.webContents.on('did-fail-load', (_e, code, desc, url) => {
     // ถ้า Dashboard/Launcher ตายกลางคัน → กลับไปหน้า offline แล้วรอระบบขึ้นใหม่
     if (!showingOffline) {
@@ -132,12 +121,12 @@ function createWindow() {
     }
   });
   win.on('closed', () => { win = null; });
+  guardNavigation(win);
   // ปิดหน้าต่าง = ย่อลง tray (ระบบยังเฝ้า/เริ่มเองได้) — ออกจริงผ่านเมนู tray เท่านั้น
   win.on('close', (e) => {
     if (!quitting) { e.preventDefault(); win.hide(); dlog('close → hidden to tray'); }
   });
 }
-
 // ── probe: เช็คว่า URL ตอบไหม (timeout 800ms) ──
 function probe(url) {
   return new Promise((resolve) => {
@@ -149,7 +138,6 @@ function probe(url) {
     req.on('error', () => resolve(false));
   });
 }
-
 async function probeStatus() {
   const [frontend, launcher, api] = await Promise.all([
     probe(DASHBOARD_URL), probe(LAUNCHER_URL), probe(API_URL + '/api/health'),
@@ -158,7 +146,6 @@ async function probeStatus() {
   updateTrayMenu();
   return lastStatus;
 }
-
 // ── หน้า offline ในตัว + วงจร probe ──
 async function showOffline() {
   if (!win || win.isDestroyed()) return;
@@ -189,16 +176,14 @@ async function showOffline() {
     try { win.webContents.send('sovereign:status', st); } catch { /* ignore */ }
   }, PROBE_MS);
 }
-
 function stopProbe() {
   if (probeTimer) { clearInterval(probeTimer); probeTimer = null; }
 }
-
 // ── บูต: ตัวแพ็กเปิดหน้าในตัวเองก่อน → ถอยไป Dashboard :3000 → Launcher → Offline เดิม ──
 async function boot() {
   const st = await probeStatus();
   dlog('boot:', JSON.stringify(st), 'packaged:', app.isPackaged, 'exeDir:', app.isPackaged ? path.dirname(app.getPath('exe')) : __dirname);
-  if (app.isPackaged && loadBundledDashboard()) return;
+  if (app.isPackaged && loadBundledDashboard()) return; // app://localhost bundled
   await bootFromServers(st);
 }
 async function bootFromServers(st) {
@@ -223,7 +208,6 @@ async function bootFromServers(st) {
   // one-click: เปิดโปรแกรมมาตอนระบบดับ → เริ่มระบบให้เอง ไม่ต้องกดปุ่ม
   autoStartOnce();
 }
-
 // ── ปุ่มจากหน้า offline ──
 function findStartBat() {
   // หา start-sovereign.bat: โฟลเดอร์ exe → ขึ้นไปหา 2 ชั้น (เผื่อแพ็กอยู่ใน dist-portable ของโปรเจกต์)
@@ -244,12 +228,37 @@ function findStartBat() {
   if (fs.existsSync(mainBat)) return { bat: mainBat, cwd: MAIN_ROOT };
   return null;
 }
-
 // ── one-click: เริ่มระบบให้เองอัตโนมัติเมื่อทุกอย่างดับ ──
-const { dockerEngineUp, ensureDockerEngine } = shellHelpers.createDockerHelpers({
-  spawn, dlog, candidates: DOCKER_DESKTOP_CANDIDATES,
-});
-
+function dockerEngineUp() {
+  return new Promise((resolve) => {
+    try {
+      const c = spawn('docker', ['info', '--format', 'ok'], { windowsHide: true, stdio: 'ignore' });
+      c.on('exit', (code) => resolve(code === 0));
+      c.on('error', () => resolve(false));
+    } catch { resolve(false); }
+  });
+}
+// ถ้า engine ยังไม่ขึ้น → เปิด Docker Desktop เอง แล้วรอได้สูงสุด ~3 นาที
+// หมายเหตุ: docker info สำเร็จ = pipe ขึ้นแล้ว แต่ engine อาจยัง init อยู่ → เช็คซ้ำหลังพักก่อนคืนค่า
+async function ensureDockerEngine() {
+  const settled = async () => {
+    if (!(await dockerEngineUp())) return false;
+    await new Promise((r) => setTimeout(r, 6000));
+    const ok = await dockerEngineUp();
+    if (ok) dlog('autostart: engine settled');
+    return ok;
+  };
+  if (await settled()) return true;
+  const exe = DOCKER_DESKTOP_CANDIDATES.find((p) => { try { return !!p && fs.existsSync(p); } catch { return false; } });
+  if (!exe) { dlog('autostart: docker engine down, Docker Desktop not found'); return false; }
+  dlog('autostart: engine down — launching Docker Desktop:', exe);
+  try { spawn(exe, [], { detached: true, windowsHide: true, stdio: 'ignore' }).unref(); } catch (e) { dlog('docker desktop spawn error', e.message); return false; }
+  for (let tries = 0; tries < 60; tries++) {
+    await new Promise((r) => setTimeout(r, 3000));
+    if (await settled()) { dlog('autostart: docker engine up after', (tries + 1) * 3, 's'); return true; }
+  }
+  return false;
+}
 async function startSystem() {
   const found = findStartBat();
   if (!found) {
@@ -290,7 +299,6 @@ async function startSystem() {
     return { ok: false, message: 'เริ่มระบบไม่สำเร็จ: ' + e.message };
   }
 }
-
 // เริ่มระบบอัตโนมัติครั้งเดียวต่อ session เมื่อ Dashboard ยังไม่ขึ้น (ทุก tier)
 function autoStartOnce() {
   if (autoStarted) return;
@@ -305,7 +313,6 @@ function autoStartOnce() {
     try { win.webContents.send('sovereign:autostart', r); } catch { /* ignore */ }
   }, 1500);
 }
-
 // ── System Tray: สถานะสด + เปิด Dashboard + ออกจริง ──
 function statusGlyph(on) { return on ? '🟢' : '⚪'; }
 function updateTrayMenu() {
@@ -334,7 +341,6 @@ function updateTrayMenu() {
     ]));
   } catch (e) { dlog('updateTrayMenu error:', e.message); }
 }
-
 function createTray() {
   try {
     tray = new Tray(path.join(__dirname, 'tray-icon.png'));
@@ -343,7 +349,6 @@ function createTray() {
     dlog('tray created');
   } catch (e) { dlog('tray create failed:', e.message); }
 }
-
 function showMainWindow(hash = '') {
   try {
     if (!win || win.isDestroyed()) { createWindow(); boot(); return; }
@@ -356,7 +361,6 @@ function showMainWindow(hash = '') {
     dlog('showMainWindow: หน้าต่างถูกเรียกกลับมา' + (hash ? ' → ' + hash : ''));
   } catch (e) { dlog('showMainWindow error:', e.message); }
 }
-
 // ── หน้าต่างรีโมทคอนโทรลแยก (เดสก์ท็อปเท่านั้น) ──
 // เหตุผล: การคุมเครื่องอื่นต้องเห็นจอค้างไว้ตลอด — ถ้าต้องสลับแท็บในหน้าต่างหลัก
 // ภาพจะถูกเบราว์เซอร์หรี่ความถี่ (background tab throttling) และผู้ใช้จะหลุด focus
@@ -391,17 +395,15 @@ async function openRemoteWindow(opts = {}) {
       preload: path.join(__dirname, 'preload.js'),
     },
   });
-  guardNavigation(w);
   const q = new URLSearchParams({ machine: machineId, tab: 'screen', popout: '1' }).toString();
   w.loadURL(`${DASHBOARD_URL}/machine-console/?${q}`).catch((e) => dlog('remote window load error:', e.message));
   w.on('closed', () => { remoteWindows.delete(machineId); });
   remoteWindows.set(machineId, w);
+  guardNavigation(w);
   dlog('openRemoteWindow:', machineName || machineId);
   return { ok: true };
 }
-
 ipcMain.handle('sovereign:openRemoteWindow', (_e, opts) => openRemoteWindow(opts || {}));
-
 // ปักหมุดหน้าต่างรีโมทบนสุด — เฝ้าจอเครื่องอื่นพร้อมทำงานอื่นได้โดยไม่ถูกบัง
 ipcMain.handle('sovereign:setRemoteAlwaysOnTop', (e, value) => {
   try {
@@ -413,11 +415,9 @@ ipcMain.handle('sovereign:setRemoteAlwaysOnTop', (e, value) => {
     return { ok: false, message: err.message };
   }
 });
-
 // ── Setup Wizard: ตั้งค่าครั้งแรก (โฟลเดอร์/ตรวจสภาพแวดล้อม/เริ่มระบบ/อัปเดต) ──
 function setupFlagPath() { return path.join(app.getPath('userData'), 'setup-done.json'); }
 function setupDone() { try { return fs.existsSync(setupFlagPath()); } catch { return false; } }
-
 function openWizard(focus) {
   if (setupWin && !setupWin.isDestroyed()) {
     if (focus) setupWin.webContents.send('sovereign:wizardFocus', focus);
@@ -430,12 +430,11 @@ function openWizard(focus) {
     title: 'Sovereign OS — ตั้งค่าครั้งแรก',
     webPreferences: { nodeIntegration: false, contextIsolation: true, preload: path.join(__dirname, 'preload.js') },
   });
-  guardNavigation(setupWin);
   setupWin.once('ready-to-show', () => setupWin.show());
   setupWin.on('closed', () => { setupWin = null; });
+  guardNavigation(setupWin);
   setupWin.loadFile(path.join(__dirname, 'setup-wizard.html'), focus ? { hash: focus } : undefined);
 }
-
 function runCmd(cmd, args, timeout = 8000) {
   return new Promise((resolve) => {
     try {
@@ -447,8 +446,46 @@ function runCmd(cmd, args, timeout = 8000) {
     } catch { resolve(null); }
   });
 }
-
-const { readHubConfig, fetchJsonAny, fetchJson, cmpVer } = shellHelpers.createUpdateHelpers({ app });
+// ── HUB ของเจ้าของ: เครื่องปลายทางถาม HUB ก่อน แล้วค่อยตกไป GitHub ──
+// ไฟล์ sovereign-hub.json วางไว้ข้าง exe (INSTALL-DESKTOP.cmd เขียนให้จาก join.json ของเครื่องนั้น)
+//   { hubUrl: "http://192.168.1.102:3000", machineToken: "...", machineName: "คอมเครื่องที่ 2" }
+// ไม่มีไฟล์นี้ = พฤติกรรมเดิม (เช็ค GitHub เท่านั้น) — เครื่องที่ไม่ได้อยู่ในวงของเจ้าของไม่พัง
+function readHubConfig() {
+  try {
+    const p = path.join(path.dirname(app.getPath('exe')), 'sovereign-hub.json');
+    if (!fs.existsSync(p)) return null;
+    // เผื่อไฟล์ถูกเขียนโดย PowerShell/โปรแกรมที่ใส่ BOM — JSON.parse กับ BOM จะโยน error
+    const j = JSON.parse(String(fs.readFileSync(p, 'utf8')).replace(/^\uFEFF/, ''));
+    const hubUrl = String(j.hubUrl || '').replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(hubUrl)) return null;
+    return { hubUrl, machineToken: String(j.machineToken || ''), machineName: String(j.machineName || '') };
+  } catch { return null; }
+}
+// ── Auto-Update: ตรวจเวอร์ชันจาก HUB ก่อน แล้วจึง GitHub (ไม่พึ่ง dependency ภายนอก) ──
+const https = require('https');
+const httpTransport = require('http');
+/** GET JSON ได้ทั้ง http (ในวง LAN) และ https + แนบ header ได้ */
+function fetchJsonAny(url, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const transport = String(url).startsWith('http:') ? httpTransport : https;
+    const req = transport.get(url, { headers: { 'User-Agent': 'SovereignOS-Desktop', ...headers } }, (res) => {
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+      let d = ''; res.setEncoding('utf8'); res.on('data', (c) => { d += c; });
+      res.on('error', reject);
+      res.on('end', () => { try { resolve(JSON.parse(d)); } catch (e) { reject(e); } });
+    });
+    req.on('error', reject);
+  });
+}
+function fetchJson(url) {
+  return fetchJsonAny(url, { Accept: 'application/vnd.github+json' });
+}
+function cmpVer(a, b) {
+  const p = (s) => String(s).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pa = p(a), pb = p(b);
+  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1; }
+  return 0;
+}
 async function checkForUpdates(interactive) {
   const res = { ok: false, latest: null, current: app.getVersion(), assetUrl: null, hasUpdate: false, error: null, at: Date.now(), source: null, expectedSha: null, assetName: null };
   // 1) HUB ของเจ้าของก่อน — เครื่องในวง LAN ไม่ต้องรอ release บน GitHub
@@ -490,7 +527,6 @@ async function checkForUpdates(interactive) {
   }
   return res;
 }
-
 // ── sidecar backend — เลือกพอร์ต/ตรวจว่าเป็น API ของเราหรือของคนอื่น อยู่ใน backend-supervisor.cjs
 function startBackend() {
   // พอร์ตสำรอง: บอก renderer ผ่านค่าที่ config.ts อ่านอยู่แล้ว (localStorage)
@@ -499,7 +535,6 @@ function startBackend() {
     .then((res) => { if (res.child) backend = res.child; applyApiUrl(win && win.webContents, res.port); })
     .catch((e) => console.error('startBackend failed', e.message));
 }
-
 // single instance — startup folder + HKCU\Run ยิง exe ซ้ำสองตัวแข่ง startSystem กันเอง
 const hasSingleLock = app.requestSingleInstanceLock();
 if (hasSingleLock) app.on('second-instance', () => {
@@ -510,7 +545,6 @@ if (hasSingleLock) app.on('second-instance', () => {
   showMainWindow();
 });
 else { dlog('single-instance: Sovereign OS รันอยู่แล้ว — ปิดตัวซ้ำ'); app.quit(); }
-
 app.whenReady().then(() => {
   if (!hasSingleLock) return; // กันหน้าต่างซ้อนในช่วงรอ app.quit() ของ instance ที่แพ้ lock
   registerBundledProtocol();
@@ -524,7 +558,6 @@ app.whenReady().then(() => {
   setTimeout(() => { checkForUpdates(false).catch(() => {}); }, 15000); // เช็คเงียบ ๆ รอบเดียวหลังบูต
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { createWindow(); boot(); } });
 });
-
 // ── IPC: ไฟล์/โฟลเดอร์ (เดิม) ──
 ipcMain.handle('sovereign:pickFile', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'All', extensions: ['*'] }] });
@@ -533,16 +566,13 @@ ipcMain.handle('sovereign:pickFile', async () => {
   try { const data = fs.readFileSync(fp); return { path: fp, size: data.length, name: path.basename(fp) }; } catch (e) { return { path: fp, error: e.message }; }
 });
 ipcMain.handle('sovereign:readDir', async (_e, dir) => {
-  // SEC-AUDIT-001: เดิม dir ว่าง = อ่าน C:\ และรับ path อะไรก็ได้
-  // ตอนนี้จำกัดให้อยู่ใต้ home ของผู้ใช้ / โปรเจ็ก / ที่ติดตั้ง เท่านั้น
   try {
-    const target = path.resolve(String(dir || os.homedir()));
-    if (!isInsideReadRoots(target)) return { error: 'path อยู่นอกโฟลเดอร์ที่อนุญาต' };
+    const target = dir || os.homedir();
+    if (!isInsideReadRoots(target)) return { error: 'path outside allowed roots' };
     const list = fs.readdirSync(target, { withFileTypes: true });
     return list.map(d => ({ name: d.name, isDir: d.isDirectory() })).slice(0, 200);
   } catch (e) { return { error: e.message }; }
 });
-
 // ── IPC: วิดีโอสำหรับแท็บ "📣 โพสต์" ──
 // pickVideo อ่านแค่ metadata (statSync) — ⛔ ห้าม readFileSync ทั้งไฟล์
 // คลิป 4 GB จะทำให้โปรเซสหลักของ Electron กินหน่วยความจำจนแอปค้างทั้งตัว
@@ -555,7 +585,6 @@ ipcMain.handle('sovereign:pickVideo', async () => {
   try { return { path: fp, name: path.basename(fp), size: fs.statSync(fp).size }; }
   catch (e) { return { path: fp, name: path.basename(fp), size: 0, error: e.message }; }
 });
-
 // เปิดโฟลเดอร์ให้เห็นไฟล์ที่เลือก — เจ้าของจะได้ลากไฟล์จาก Explorer ไปวางบนหน้าเว็บต่อได้
 ipcMain.handle('sovereign:showItemInFolder', (_e, filePath) => {
   if (typeof filePath !== 'string' || !filePath.trim()) return { ok: false, message: 'พาธไม่ถูกต้อง' };
@@ -566,7 +595,6 @@ ipcMain.handle('sovereign:showItemInFolder', (_e, filePath) => {
     return { ok: true };
   } catch (e) { return { ok: false, message: e.message }; }
 });
-
 // ── โดเมนที่ยอมให้เปิดด้วยเบราว์เซอร์จริง (แท็บ "📣 โพสต์") ──
 // ⚠ ต้องเทียบ "ชื่อโฮสต์ตรงตัว" เท่านั้น ห้ามใช้ regex/substring/endsWith
 //   เพราะ https://youtube.com.evil.com และ https://www.youtube.com@evil.com
@@ -588,7 +616,6 @@ const EXTERNAL_HOSTS = new Set([
   'instagram.com',
   'www.instagram.com',
 ]);
-
 function isAllowedExternalUrl(url) {
   if (typeof url !== 'string') return false;
   // ของเดิม: หน้าในเครื่อง (offline page / dev server) — คงไว้ให้ทำงานเหมือนเดิมเป๊ะ
@@ -597,7 +624,6 @@ function isAllowedExternalUrl(url) {
   try { u = new URL(url); } catch { return false; }
   return u.protocol === 'https:' && EXTERNAL_HOSTS.has(u.hostname.toLowerCase());
 }
-
 // ── IPC: สถานะ + ปุ่มควบคุมระบบ ──
 ipcMain.handle('sovereign:getStatus', async () => probeStatus());
 ipcMain.handle('sovereign:startSystem', () => startSystem());
@@ -609,7 +635,6 @@ ipcMain.handle('sovereign:openExternal', (_e, url) => {
   }
   return { ok: false, message: 'URL ไม่อนุญาต' };
 });
-
 /**
  * ลิงก์ที่ "ผู้ใช้บันทึกเอง" ในหน้า Ecosystem (Fiverr/Fastwork/เว็บของตัวเอง ฯลฯ)
  *
@@ -623,7 +648,6 @@ function isSafeUserLink(url) {
   try { u = new URL(url.trim()); } catch { return false; }
   return u.protocol === 'http:' || u.protocol === 'https:';
 }
-
 ipcMain.handle('sovereign:openUserLink', (_e, url) => {
   if (!isSafeUserLink(url)) return { ok: false, message: 'URL ต้องเป็น http/https เท่านั้น' };
   shell.openExternal(String(url).trim());
@@ -634,7 +658,6 @@ ipcMain.handle('sovereign:retryDashboard', async () => {
   if (st.frontend) { showingOffline = false; stopProbe(); win.loadURL(DASHBOARD_URL).catch(() => showOffline()); return { ok: true }; }
   return { ok: false, message: 'Dashboard ยังไม่พร้อม' };
 });
-
 // ── IPC: YouTube — อัปโหลดอัตโนมัติ (OAuth 2.0 loopback + resumable upload) ──
 // ตัว logic อยู่ใน ./youtube-ipc.js (รับ electron API เข้ามาทางพารามิเตอร์ → เทสต์ด้วยของปลอมได้)
 // ทำไมไม่ทำใน backend: ไฟล์วิดีโออยู่บนเครื่องนี้ อ่านตรงแล้วส่งขึ้น YouTube = ข้อมูลวิ่งรอบเดียว
@@ -664,20 +687,18 @@ function openConsentWindow(url) {
       partition: 'persist:youtube-oauth',
     },
   });
-
+  guardNavigation(w);
   const chromeVer = process.versions.chrome || '120.0.0.0';
   try {
     w.webContents.setUserAgent(
       `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVer} Safari/537.36`,
     );
   } catch (e) { dlog('youtube: ตั้ง User-Agent ไม่สำเร็จ', e && e.message); }
-
   let closedResolve;
   let blocked = false;
   const done = new Promise((r) => { closedResolve = r; });
   w.once('ready-to-show', () => { try { w.show(); w.focus(); } catch { /* โชว์ไม่ได้ก็ยังโหลดอยู่ */ } });
   w.on('closed', () => closedResolve({ blocked }));
-
   // ⚠ Google บล็อก OAuth ใน embedded webview ("This browser or app may not be secure")
   //   เราตั้ง UA เป็น Chrome ล้วนเพื่อไม่ให้โดน ⇒ หน้าปกติจะผ่าน
   //   แต่ถ้า Google เปลี่ยนวิธีตรวจในอนาคต ต้องจับได้ทันที ไม่ปล่อยให้ผู้ใช้รอค้าง 5 นาที
@@ -693,28 +714,23 @@ function openConsentWindow(url) {
       })
       .catch(() => { /* อ่านหน้าไม่ได้ = ปล่อยให้ผู้ใช้ทำต่อ */ });
   });
-
   // Google อาจสั่งเปิด popup — ให้เปิดในหน้าต่างเดิมแทนการเด้งหน้าต่างใหม่
   w.webContents.setWindowOpenHandler(({ url: target }) => {
     try { w.loadURL(target); } catch { /* โหลดไม่ได้ก็ปล่อย */ }
     return { action: 'deny' };
   });
-
   w.loadURL(url).catch((e) => dlog('youtube: เปิดหน้าอนุญาตไม่สำเร็จ', e && e.message));
-
   return Promise.resolve({
     close: () => { try { if (!w.isDestroyed()) w.destroy(); } catch { /* ปิดไม่ได้ก็ช่างมัน */ } },
     done,
   });
 }
-
 registerYouTubeIpc({
   ipcMain, app, dialog, shell, safeStorage,
   getWin: () => win,
   log: dlog,
   openConsent: openConsentWindow,
 });
-
 // ── IPC: wizard + อัปเดต ──
 ipcMain.handle('sovereign:openWizard', (_e, focus) => { openWizard(focus); return { ok: true }; });
 ipcMain.handle('sovereign:pickInstallDir', async () => {
@@ -764,16 +780,12 @@ ipcMain.handle('sovereign:downloadUpdate', async () => {
     return { ok: true, message: 'ดาวน์โหลดแล้ว และตรวจใบรับรองผ่าน (v' + String(v.version).replace(/^v/, '') + ') — เปิดตัวติดตั้งให้แล้ว (แนะนำปิดโปรแกรมเดิมก่อนติดตั้ง)' };
   } catch (e) { return { ok: false, message: 'ดาวน์โหลดไม่สำเร็จ: ' + e.message }; }
 });
-
 app.on('before-quit', () => { quitting = true; });
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
-
 app.on('quit', () => {
   stopProbe();
   if (backend && !backend.killed) { try { backend.kill(); } catch { /* ignore */ } }
 });
-
 dlog('desktop-shell loaded — version', app.getVersion(), '(tray+wizard+autostart)');

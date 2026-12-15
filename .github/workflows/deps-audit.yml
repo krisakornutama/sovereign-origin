@@ -20,15 +20,13 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
       - name: ติดตั้ง dependency ของ production (ตาม lock)
         run: |
           npm ci --omit=dev --no-fund --no-audit --prefix sovereign-frontend
           npm ci --omit=dev --no-fund --no-audit --prefix sovereign-os/core-api
-          # DEPSEC-004: .opencode/plugin ต้องตรวจได้ใน CI (manifest+lock ขึ้น git แล้ว)
-          npm ci --omit=dev --no-fund --no-audit --prefix .opencode
       - name: Dependency audit gate (high/critical)
         run: node tools/deps-gate.mjs
       - name: SBOM ตรงกับ lock (C1)

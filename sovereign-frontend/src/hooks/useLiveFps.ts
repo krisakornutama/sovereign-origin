@@ -1,59 +1,33 @@
-"use client";
-
-/**
- * useLiveFps — วัดเฟรมปัจจุบันให้ผู้ใช้เห็นในหน้า Settings (GRAPHICS-V14 แผนข้อ 5)
- *
- * ทำไมต้องมี: คำเสนอ "เครื่องหน่วงอยู่ ลดกราฟิกไหม" (V9) จะน่าเชื่อขึ้นมากเมื่อผู้ใช้
- * เห็นตัวเลขเฟรมของเครื่องตัวเอง ว่าเฟรมคือภาพกี่ภาพต่อวินาที และต่ำกว่าเส้นที่ระบบ
- * ใช้เสนอ (20 เฟรม/วินาที) จริงหรือไม่ — วัดด้วย requestAnimationFrame ชุดเดียวกับ V9
- *
- * กติกา: ไม่นับช่วงหน้าต่างไม่แสดงผล (กลับมาแสดงผลต้องเดินสายเวลาใหม่) · หยุดวัดเมื่อ
- * ผู้เรียกปิด (enabled=false) · ไม่แตะระดับกราฟิกใด ๆ เป็นแค่ตัวอ่านอย่างเดียว
- * คืนค่าเฉลี่ยของหน้าต่างล่าสุด (ปัดเป็นจำนวนเต็ม) — 0 = ยังวัดไม่ได้/หยุดอยู่
- */
+// useLiveFps — วัดเฟรมต่อวินาที (FPS) ของเครื่องนี้แบบสด สำหรับแผง "ระดับกราฟิก" (GRAPHICS-V14)
+// คืนค่า 0 จนกว่าจะครบอย่างน้อย 1 วินาที เพื่อไม่ให้ตัวเลขกระพริบตอนโหลด
 import { useEffect, useState } from "react";
 
-const WINDOW_MS = 1000;
-
-export function useLiveFps(enabled: boolean): number {
+export function useLiveFps(enabled: boolean = true): number {
   const [fps, setFps] = useState(0);
 
   useEffect(() => {
-    if (!enabled || typeof window === "undefined") {
-      setFps(0);
+    if (!enabled || typeof window === "undefined" || typeof requestAnimationFrame === "undefined") {
       return;
     }
-
     let raf = 0;
-    let disposed = false;
+    let last = performance.now();
     let frames = 0;
-    let windowStart = performance.now();
-
     const tick = (now: number) => {
-      if (disposed) return;
-      raf = window.requestAnimationFrame(tick);
-      // ช่วงหน้าต่างไม่แสดงผล: ไม่นับ เหมือน V9 — เวลาที่ซ่อนไปไม่กลายเป็นเฟรมตก
-      if (document.hidden) {
+      frames += 1;
+      if (now - last >= 1000) {
+        setFps(Math.round((frames * 1000) / (now - last)));
         frames = 0;
-        windowStart = now;
-        return;
+        last = now;
       }
-      frames++;
-      if (now - windowStart >= WINDOW_MS) {
-        const value = Math.round((frames * 1000) / (now - windowStart));
-        setFps(value);
-        frames = 0;
-        windowStart = now;
-      }
+      raf = requestAnimationFrame(tick);
     };
-
-    raf = window.requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
     return () => {
-      disposed = true;
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
     };
   }, [enabled]);
 
   return fps;
 }
 
+export default useLiveFps;

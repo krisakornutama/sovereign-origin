@@ -64,7 +64,7 @@ import agentMachinesRoutes from './modules/agent-machines/agent-machines.routes'
 import machineControlRoutes from './modules/machine-control/machine-control.routes'; // ช่องควบคุมเครื่องระยะไกล — จอ/เมาส์/คีย์บอร์ด/ไฟล์
 import timescaleRoutes from './modules/timescale/timescale.routes';
 import reportRoutes from './modules/reports/reports.routes';
-import businessTaxRoutes from './modules/tax/business-tax.routes'; // TAXREPO-001: ภาษีธุรกิจในโปรเจ็กต์หลัก (อ่านอย่างเดียว) — NEXT1-005 ย้ายจาก modules/business (Pro) มา tax (CE) ให้ตรงคำสั่งเจ้าของ
+import businessTaxRoutes from './modules/business/business-tax.routes'; // TAXREPO-001: ภาษีธุรกิจในโปรเจ็กต์หลัก (อ่านอย่างเดียว)
 import backupRoutes from './modules/backup/backup.routes';
 import meshRoutes from './modules/mesh/mesh.routes';
 import energyRoutes from './modules/energy/energy.routes';
@@ -83,6 +83,7 @@ import skillsRoutes from './modules/coding/skills.routes';
 import notesRoutes from './modules/notes/notes.routes';
 import ecosystemRoutes from './modules/ecosystem/ecosystem.routes';
 import socialHistoryRoutes from './modules/ecosystem/social-history.routes';
+import marketplaceRoutes from './modules/marketplace/marketplace.routes';
 import cloneRoutes from './modules/clone/clone.routes';
 import riskRoutes from './modules/risk/risk.routes';
 import predictiveRoutes from './modules/predictive/predictive.routes';
@@ -114,9 +115,10 @@ import usersRoutes from './modules/users/users.routes';
 import consentRoutes from './modules/consent/consent.routes'; // PDPA: ความยินยอม + สิทธิ์ลบข้อมูล
 import auditRoutes from './modules/audit/audit.routes';
 import systemRoutes, { livenessRouter } from './modules/system/system.routes';
-import clientMonitorRoutes from './modules/system/client-monitor.routes';
 import cspReportRoutes from './modules/system/csp-report.routes';
+import clientMonitorRoutes from './modules/system/client-monitor.routes';
 import qrRoutes from './modules/system/qr.routes';
+import mobileRoutes from './modules/mobile/mobile.routes';
 import automationAlertsRoutes from './modules/automation/alerts.routes';
 import traceRoutes from './modules/trace/trace.routes';
 import { featureGuard } from './services/feature-grant.service';
@@ -183,6 +185,7 @@ export function mountRoutes(app: Express): void {
   app.use('/api/selfreliance', selfrelianceRoutes); // วันรอด (Days of Autonomy) — น้ำ/อาหาร/ไฟ/เงิน + จุดอ่อนบ้าน
   app.use('/api/skill-matrix', skillMatrixRoutes); // S5: Skills Matrix — คน×ทักษะ 1-5 + summary
   app.use('/api/crisis', crisisRoutes); // S6: Crisis Playbooks — flood / blackout / security (one active at a time)
+  app.use('/api/mobile', mobileRoutes); // MOBILE-PAIR-001: QR pairing code → 90-day mobile token
   app.use('/api/learning', learningRoutes); // Self-Learning Data Lake + Engine — A/B/C/D ทั้งหมดเรียนรู้ต่อจากอดีต
   app.use('/api/healing', featureGuard('/healing'), healingRoutes); // Sovereign Buddhist Healing Module
   app.use('/api/coding', featureGuard('/ai-agent'), codingRoutes); // Coding Agent
@@ -191,6 +194,7 @@ export function mountRoutes(app: Express): void {
   app.use('/api/notes', featureGuard('/ai-agent'), notesRoutes); // Note — ปุ่มโน้ต
   app.use('/api/ecosystem', ecosystemRoutes); // Ecosystem ส่วนตัว: platform + ที่เก็บรหัสผ่าน (เข้ารหัส AES-256-GCM)
   app.use('/api/ecosystem/social', socialHistoryRoutes); // Social Studio: ประวัติการโพสต์ + สถานะต่อแพลตฟอร์ม
+  app.use('/api/marketplace', marketplaceRoutes); // Marketplace (Shopee/Lazada) — ดึงเข้าควบคุมโดย Sovereign Origin (MARKETPLACE-001)
   app.use('/api/clone', featureGuard('/settings'), cloneRoutes); // Export & Clone
   app.use('/api/risk-monitor', featureGuard('/risk-monitor'), riskRoutes);
   app.use('/api/predictive', featureGuard('/predictive'), predictiveRoutes); // Phase 4: Risk Monitor + DEFCON  // Health check — Public (ไม่ต้อง auth) — frontend hook ใช้ poll endpoint นี้
@@ -319,16 +323,13 @@ export function mountRoutes(app: Express): void {
   app.use('/api/knowledge', knowledgeFilesRoutes); // ไฟล์ .txt/.md — หลัง search/knowledge/teach เสมอ
   app.use(livenessRouter); // GET /healthz (Docker healthcheck + watchdog — ไม่มี auth)
   app.use('/api/system', systemRoutes); // /health /processes /processes/kill
+  app.use('/api', cspReportRoutes); // CSP report endpoint — mount เสมอ (ไม่ขึ้นกับ env)
+  // 14/10/69: QR generator สำหรับป้ายสติกเกอร์ Soverien — ไม่แตะ DB · ไม่ต้อง auth
+  //   (ไม่มีข้อมูลลูกค้าใน QR — เก็บแค่รหัสอุปกรณ์ + ลิงก์หน้าตรวจประกัน)
+  app.use('/api/util', qrRoutes);
   // Client Error Monitoring — รับ error จาก browser ผู้ใช้ (สาธารณะ+rate limit — error ก่อน login ก็ต้องเห็น)
   if (process.env.CLIENT_ERROR_ENABLED !== 'false') {
     app.use('/api/client-monitor', clientMonitorRoutes);
   }
-  // SEC-AUDIT-001 (11/12/69): เดิมบรรทัด QR อยู่ "ใน" บล็อก CLIENT_ERROR_ENABLED
-  // ⇒ ตั้ง CLIENT_ERROR_ENABLED=false แล้ว /api/util/qr หายไปเงียบ ๆ ทั้งที่ไม่เกี่ยวกัน
-  // 14/10/69: QR generator สำหรับป้ายสติกเกอร์ Soverien — ไม่แตะ DB · ไม่ต้อง auth
-  //   (ไม่มีข้อมูลลูกค้าใน QR — เก็บแค่รหัสอุปกรณ์ + ลิงก์หน้าตรวจประกัน)
-  app.use('/api/util', qrRoutes);
-  // SEC-AUDIT-001: CSP violation report จากเบราว์เซอร์ (สาธารณะ + rate limit + log อย่างเดียว)
-  app.use('/api', cspReportRoutes);
   app.use('/api/automation', automationAlertsRoutes); // GET /alerts — หลัง automation.routes เสมอ
 }

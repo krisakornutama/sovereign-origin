@@ -97,6 +97,8 @@ model User {
   ecosystem_accounts UserEcosystemAccount[]
   // Social Studio: ประวัติการโพสต์/ลงคลิป + สถานะต่อแพลตฟอร์ม
   social_posts       SocialPost[]
+  // Marketplace (Shopee/Lazada): ร้านที่ผู้ใช้คนนี้เชื่อมไว้ (MARKETPLACE-001)
+  marketplace_connections MarketplaceConnection[]
 
   @@map("users")
 }
@@ -2696,4 +2698,77 @@ model SyncConflictLog {
   @@index([status, createdAt])
   @@index([userId, status])
   @@map("sync_conflict_logs")
+}
+
+// ── Marketplace (Shopee/Lazada) — ดึงเข้าควบคุมโดย Sovereign Origin (MARKETPLACE-001) ──
+// เก็บ connection ต่อร้าน (token เข้ารหัส enc:v1: ผ่าน field-crypto) + เหตุการณ์ webhook
+// + บทสนทนาลูกค้า + ข้อความ · ทุก query ผูก user_id · ไม่แตะโมดูล Pro (business/treasury/payments)
+model MarketplaceConnection {
+  id                String    @id @default(uuid()) @db.Uuid
+  user_id           String    @db.Uuid
+  platform          String // shopee | lazada
+  shop_id           String
+  shop_name         String?
+  access_token_enc  String? // enc:v1:...
+  refresh_token_enc String? // enc:v1:...
+  expires_at        DateTime? @db.Timestamptz
+  webhook_secret    String?
+  status            String    @default("active") // active | paused | revoked
+  created_at        DateTime  @default(now()) @db.Timestamptz
+  updated_at        DateTime  @updatedAt @db.Timestamptz
+
+  user          User                   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  events        MarketplaceEvent[]
+  conversations MarketplaceConversation[]
+
+  @@unique([user_id, platform, shop_id])
+  @@index([user_id, platform])
+  @@map("marketplace_connections")
+}
+
+model MarketplaceEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  connection_id String   @db.Uuid
+  platform      String // shopee | lazada
+  event_type    String // e.g. webchat_push | order_status | im_message
+  payload       Json
+  created_at    DateTime @default(now()) @db.Timestamptz
+
+  connection MarketplaceConnection @relation(fields: [connection_id], references: [id], onDelete: Cascade)
+
+  @@index([connection_id, created_at])
+  @@map("marketplace_events")
+}
+
+model MarketplaceConversation {
+  id              String    @id @default(uuid()) @db.Uuid
+  connection_id   String    @db.Uuid
+  platform        String // shopee | lazada
+  conversation_id String
+  buyer_name      String?
+  last_message_at DateTime? @db.Timestamptz
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @updatedAt @db.Timestamptz
+
+  connection MarketplaceConnection @relation(fields: [connection_id], references: [id], onDelete: Cascade)
+  messages   MarketplaceMessage[]
+
+  @@unique([connection_id, conversation_id])
+  @@index([connection_id, last_message_at])
+  @@map("marketplace_conversations")
+}
+
+model MarketplaceMessage {
+  id              String   @id @default(uuid()) @db.Uuid
+  conversation_id String   @db.Uuid
+  platform        String // shopee | lazada
+  message_id      String?
+  sender          String // buyer | seller | system
+  content         String
+  created_at      DateTime @default(now()) @db.Timestamptz
+
+  conversation MarketplaceConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+
+  @@index([conversation_id, created_at])
+  @@map("marketplace_messages")
 }

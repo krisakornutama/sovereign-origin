@@ -42,7 +42,7 @@ test('ลำดับบูต: packaged-first อยู่ก่อนการ
   const bootStart = code.indexOf('async function boot()');
   assert.notEqual(bootStart, -1, 'ต้องหา boot() เจอ');
   const bootBody = code.slice(bootStart);
-  const relBundled = bootBody.search(/[Bb]undled|app:\/\//);
+  const relBundled = bootBody.search(/bundled|app:\/\//);
   const rel3000 = bootBody.search(/st\.frontend|DASHBOARD_URL/);
   assert.notEqual(relBundled, -1, 'boot() ต้องลองหน้าในตัว');
   assert.ok(relBundled < rel3000, 'boot() ต้องลองหน้าในตัวก่อน :3000');

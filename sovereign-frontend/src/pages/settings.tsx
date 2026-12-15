@@ -31,6 +31,7 @@ import MfaSection from '../components/system/settings/MfaSection';
 import VoiceAutoSection from '../components/system/settings/VoiceAutoSection';
 import GraphicsPanel from '../components/settings/GraphicsPanel';
 import MotionStatusPanel from '../components/glass/MotionStatusPanel';
+import MobilePairSection from '../components/system/settings/MobilePairSection';
 
 export default function SettingsPage() {
   const { user, isAuthenticated, isHydrated } = useAuthStore();
@@ -436,6 +437,9 @@ export default function SettingsPage() {
         {/* Connection */}
         {/* Telegram Alerts */}
         <TelegramSection />
+
+        {/* MOBILE-PAIR-001: QR pairing for the Sovereign Mobile app */}
+        <MobilePairSection />
 
         {/* ทดสอบการเชื่อมต่อ */}
         <section className="panel p-5 space-y-4">

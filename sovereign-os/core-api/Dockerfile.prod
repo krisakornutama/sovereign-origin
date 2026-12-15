@@ -1,5 +1,5 @@
 # ── Production build (multi-stage): compile TS → node dist ──
-# 04/11/69: node:18 → node:22-alpine (เจ้าของสั่งเมื่อ build/migrate สะดุด)
+# 04/11/69: node:18 → node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 (เจ้าของสั่งเมื่อ build/migrate สะดุด)
 # เหตุผล: frontend ต้อง ≥ Node 20.9 อยู่แล้ว ⇒ ให้ API/migrate รุ่นเดียวกัน
 #         ลดปัญหา Prisma engine + ESM ไม่ตรงกัน และ alpine ทำให้ image เล็กลงมาก (สำคัญกับ Raspberry Pi)
 FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build

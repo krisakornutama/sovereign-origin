@@ -12,8 +12,6 @@ node_modules/
 # (ทางแก้ครั้งนั้นคือ filter-repo; กลับมาอีก = เจ็บกว่าเดิมหลายเท่า — ต้องกันตั้งแต่ commit เดียว)
 .next/
 .next-verify/
-.next-csp/
-sovereign-frontend/.csp-inline-hashes*.json
 .next-prev-*/
 .next.broken-*/
 out/
@@ -97,9 +95,6 @@ Thumbs.db
 
 # ── Freebuff / tooling runtime ────────────────
 .freebuff/
-# ไฟล์ลับตอนรันด่านพิสูจน์กราฟิกจริง (GRAPHICS-HELPERS-001) — มีรหัสผ่านบัญชีทดสอบ proofapp_* / token ห้าม commit เด็ดขาด
-.freebuff/proof-session.json
-sovereign-os/core-api/proof-app-origin.json
 .agents/
 .publish-tmp/  # publish โหมด CI: clone mirror ชั่วคราว
 # temp ชั่วคราวของงาน/orchestration (screenshot, tts resolver) — เก็บบน E: เท่านั้น ห้ามย้ายไป C:
@@ -127,8 +122,6 @@ tools/*
 # ด่านพิสูจน์กราฟิก (GRAPHICS-PROOF-001) — `node tools/graphics/proof.mjs` และตัวตัดสินที่เทสต์อ้างถึง
 # ต้องมีใน clone ไม่งั้น arch-gate (tool-files-tracked) ฟ้อง และรอบหน้าจะกลับไปเขียนสคริปต์ชั่วคราวใน .freebuff
 !tools/graphics/
-# ซ้อม dedup telemetry (NEXT1-002) — สคริปต์อ้างคำสั่งลบจริงที่เจ้าของต้องอนุมัติ ต้องมีใน clone
-!tools/telemetry-dedup-rehearsal.mjs
 # 20/10/69: ตัวช่วยเปิดคำสั่งแบบไม่มีหน้าต่างเด้ง (wscript + run-hidden.vbs) และ probe นับหน้าต่าง
 # ที่เทสต์อ้างถึง — ต้อง track ไม่งั้น arch-gate (tool-files-tracked) ฟ้องว่าเครื่องมือหายจาก git
 !tools/hidden-launch.cjs
@@ -392,10 +385,6 @@ release/Sovereign-OS-*/
 !tools/license/
 !tools/license/*.mjs
 !tools/license/*.ts
-!tools/payments/
-!tools/payments/*.mjs
-!tools/payments/*.ts
-!tools/test/promptpay-qr.test.mjs
 !tools/test/queue.test.mjs
 !tools/test/license-issue.test.mjs
 

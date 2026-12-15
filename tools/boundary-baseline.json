@@ -108,6 +108,7 @@
     "waste → restaurant(restaurant_waste_logs)": 1,
     "workers → automation(automation_alerts)": 4,
     "workers → health(health_flags)": 1,
-    "workers → sensors(sensor_telemetry)": 6
+    "workers → sensors(sensor_telemetry)": 6,
+    "mobile → auth(users)": 1
   }
 }

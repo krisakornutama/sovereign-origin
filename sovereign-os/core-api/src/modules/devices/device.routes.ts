@@ -14,7 +14,15 @@ router.get('/', authenticate, asyncRoute(async (req, res) => {
     where = { node_id: user.assigned_node_id };
   }
   const devices = await prisma.device.findMany({ where });
-  res.json(devices);
+  // alias สำหรับ mobile client (อ่าน name/state/on) — additive, ไม่ลบ field เดิม
+  res.json(
+    devices.map((d: any) => ({
+      ...d,
+      name: d.name ?? d.type,
+      state: d.is_active ? 1 : 0,
+      on: !!d.is_active,
+    }))
+  );
 }));
 
 // ตรวจสอบพิกัด GPS (คืน null ถ้าไม่ได้ส่ง) — กันค่าผิดช่วง

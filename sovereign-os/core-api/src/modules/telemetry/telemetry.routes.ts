@@ -4,6 +4,31 @@ import { authenticate } from '../../middleware/auth.middleware';
 
 const router = Router();
 
+// GET /api/telemetry — รวมค่าล่าสุดเป็นรายการ {name, value} สำหรับ mobile client
+// (mobile คาดหวัง root endpoint; คง /latest และ /history ไว้สำหรับ web)
+router.get('/', authenticate, async (req, res) => {
+  try {
+    const nodeId = req.query.node_id as string | undefined;
+    const user = req.user!;
+    let effectiveNode = nodeId;
+    if (user.role === 'NODE_ADMIN') {
+      if (nodeId && nodeId !== user.assigned_node_id) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+      effectiveNode = nodeId || user.assigned_node_id || undefined;
+    }
+    const data = await fetchLatestTelemetry(effectiveNode);
+    const items = Object.entries(data).map(([name, value]) => ({ name, value }));
+    return res.json({ data: items });
+  } catch (err) {
+    console.error('Telemetry list error:', err);
+    return res.status(500).json({
+      error: 'อ่านค่าล่าสุดไม่สำเร็จ',
+      detail: String((err as Error)?.message || '').slice(0, 200),
+    });
+  }
+});
+
 // GET /api/telemetry/latest?node_id=xxx
 // ต้องมี try/catch ใน handler เอง — Express 4 ไม่ดัก async throw
 // (ถ้า DB ล่มแล้วปล่อยให้โยน คำขอจะค้างจน client timeout ไม่ใช่ 500)

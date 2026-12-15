@@ -20,7 +20,7 @@ export type ShaderGradientSceneProps = {
   palette?: GlassGradientPalette;
   /** false = หยุดเคลื่อนไหว (ผู้ใช้ขอ reduced motion) แต่ยังแสดงภาพนิ่งสวย ๆ */
   animate?: boolean;
-  /** ความเร็วการไหลของสี (GRAPHICS-V7) — ระดับปานกลางส่งค่าต่ำกว่าปกติ ไลบรารีนี้ไม่มีสวิตช์ลด fps โดยตรง การชะลอ uSpeed คือการลดภาระที่ทำได้จริง */
+  /** ความเร็วของฉาก (uSpeed) — ค่าปกติ 0.28; ระดับ medium ใช้ 0.12 */
   speed?: number;
 };
 
