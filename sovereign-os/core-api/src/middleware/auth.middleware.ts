@@ -58,6 +58,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
           assigned_node_id: true,
           assigned_site_id: true,
           token_version: true,
+          mobile_token_version: true,
           must_change_password: true,
         },
       });
@@ -71,6 +72,13 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     }
     if ((decoded.token_version ?? 0) !== (dbUser.token_version ?? 0)) {
       return res.status(401).json({ error: 'Session expired — password was changed', code: 'TOKEN_VERSION_STALE' });
+    }
+    // Mobile-only revocation (MOBILE-REVOKE-001): paired phone tokens carry a
+    // separate mobile_token_version. Bumping it kills phones only — web tokens
+    // (client != 'mobile') are unaffected because they skip this check.
+    if (decoded?.client === 'mobile' &&
+        Number(decoded.mobile_token_version ?? 0) !== Number(dbUser.mobile_token_version ?? 0)) {
+      return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
     }
     // บังคับเปลี่ยนรหัสผ่านให้เป็น server-side (อ่านจาก DB ไม่ใช่ claim ที่อาจค้าง)
     // /api/auth/change-password ใช้ authenticatePartial พอดี จึงยังเป็นทางออกของ flow นี้
@@ -242,6 +250,7 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
           assigned_node_id: true,
           assigned_site_id: true,
           token_version: true,
+          mobile_token_version: true,
           must_change_password: true,
         },
       });
@@ -254,6 +263,10 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
     }
     if ((decoded.token_version ?? 0) !== (dbUser.token_version ?? 0)) {
       return res.status(401).json({ error: 'Session expired — password was changed', code: 'TOKEN_VERSION_STALE' });
+    }
+    if (decoded?.client === 'mobile' &&
+        Number(decoded.mobile_token_version ?? 0) !== Number(dbUser.mobile_token_version ?? 0)) {
+      return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
     }
     req.user = {
       id: dbUser.id,

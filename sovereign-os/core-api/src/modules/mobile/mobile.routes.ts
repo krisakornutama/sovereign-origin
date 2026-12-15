@@ -135,6 +135,7 @@ router.post('/pair', pairLimiter, async (req, res) => {
         role: true,
         assigned_node_id: true,
         token_version: true,
+        mobile_token_version: true,
         must_change_password: true,
       },
     });
@@ -156,6 +157,7 @@ router.post('/pair', pairLimiter, async (req, res) => {
         mfa_verified: true,
         must_change_password: false,
         token_version: user.token_version,
+        mobile_token_version: user.mobile_token_version ?? 0,
         client: 'mobile',
       },
       config.jwtSecret,
@@ -183,6 +185,7 @@ router.post('/rotate', authenticate, async (req, res) => {
     const authHeader = req.headers.authorization || '';
     const decoded = verifyJwt(authHeader.split(' ')[1]) as any;
     const decodedTokenVersion = Number(decoded?.token_version ?? 0);
+    const decodedMobileTokenVersion = Number(decoded?.mobile_token_version ?? 0);
 
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
@@ -192,6 +195,7 @@ router.post('/rotate', authenticate, async (req, res) => {
         role: true,
         assigned_node_id: true,
         token_version: true,
+        mobile_token_version: true,
         must_change_password: true,
       },
     });
@@ -199,6 +203,9 @@ router.post('/rotate', authenticate, async (req, res) => {
       return res.status(401).json({ error: 'User not found' });
     }
     if (Number(user.token_version ?? 0) !== decodedTokenVersion) {
+      return res.status(401).json({ error: 'Token invalidated' });
+    }
+    if (Number(user.mobile_token_version ?? 0) !== decodedMobileTokenVersion) {
       return res.status(401).json({ error: 'Token invalidated' });
     }
     if (user.must_change_password === true) {
@@ -213,6 +220,7 @@ router.post('/rotate', authenticate, async (req, res) => {
         mfa_verified: true,
         must_change_password: false,
         token_version: user.token_version,
+        mobile_token_version: user.mobile_token_version ?? 0,
         client: 'mobile',
       },
       config.jwtSecret,
@@ -229,10 +237,10 @@ router.post('/rotate', authenticate, async (req, res) => {
 // POST /api/mobile/revoke — invalidate all mobile tokens for this user (panic wipe)
 router.post('/revoke', authenticate, async (req, res) => {
   try {
-    // Bump token_version to invalidate all existing mobile tokens.
+    // Bump mobile_token_version only — web session (token_version) stays valid.
     await prisma.user.update({
       where: { id: req.user!.id },
-      data: { token_version: { increment: 1 } },
+      data: { mobile_token_version: { increment: 1 } },
     });
     return res.json({ revoked: true });
   } catch (err) {

@@ -51,6 +51,10 @@ model User {
   // JWT ฝังเลขนี้ — middleware เทียบกับ DB ทุก request → token เก่าทุกใบ (อุปกรณ์/session เดิม)
   // หมดอายุ "ทันที" เมื่อรหัสผ่านเปลี่ยน ไม่ต้องรอครบ 24 ชม.
   token_version        Int     @default(0)
+  // ── Mobile-only token versioning (MOBILE-REVOKE-001) ──
+  // แยกจาก token_version ทั่วไป: revoke โทรศัพท์จะ +1 ที่นี่เท่านั้น →
+  // session เว็บ (client != 'mobile') ยังใช้ได้ ไม่ถูก logout
+  mobile_token_version Int     @default(0)
   // สิทธิ์ถูกลืม (PDPA): บัญชีที่ถูกทำให้ไม่ระบุตัวตนแล้ว — audit ยังอ้างอิงได้
   deleted_at           DateTime? @db.Timestamptz
   assigned_node_id     String? @db.Uuid

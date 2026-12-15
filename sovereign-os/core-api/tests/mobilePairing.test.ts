@@ -20,6 +20,7 @@ const MOBILE_USER = {
   role: 'SUPERADMIN',
   assigned_node_id: null,
   token_version: 3,
+  mobile_token_version: 0,
   must_change_password: false,
 };
 
@@ -31,7 +32,19 @@ before(async () => {
     findUnique: async ({ where }: any) => {
       if (where?.id === MOBILE_USER.id) return userRow;
       if (where?.id === 'test-user') {
-        return { id: 'test-user', role: 'SUPERADMIN', assigned_node_id: null, token_version: 0, must_change_password: false };
+        return { id: 'test-user', role: 'SUPERADMIN', assigned_node_id: null, token_version: 0, mobile_token_version: 0, must_change_password: false };
+      }
+      return null;
+    },
+    update: async ({ where, data }: any) => {
+      if (where?.id === MOBILE_USER.id && userRow) {
+        if (data?.mobile_token_version?.increment) {
+          userRow.mobile_token_version = (userRow.mobile_token_version ?? 0) + data.mobile_token_version.increment;
+        }
+        if (data?.token_version?.increment) {
+          userRow.token_version = (userRow.token_version ?? 0) + data.token_version.increment;
+        }
+        return { ...userRow };
       }
       return null;
     },
@@ -148,6 +161,69 @@ test('POST /api/mobile/pair rejects a code for a deleted user', async () => {
     body: JSON.stringify({ code }),
   });
   assert.equal(res.status, 400);
+});
+
+test('POST /api/mobile/revoke invalidates the mobile token but keeps the web session valid', async () => {
+  const { code } = createPairingCode('mobile-user-1', 3);
+  const pairRes = await fetch(server.baseUrl + '/api/mobile/pair', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  assert.equal(pairRes.status, 200);
+  const pairBody: any = await pairRes.json();
+  const mobileToken = pairBody.token;
+
+  // mobile token works before revoke
+  const before = await fetch(server.baseUrl + '/api/whoami', {
+    headers: { Authorization: `Bearer ${mobileToken}` },
+  });
+  assert.equal(before.status, 200);
+
+  // revoke using the mobile token
+  const revokeRes = await fetch(server.baseUrl + '/api/mobile/revoke', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${mobileToken}` },
+  });
+  assert.equal(revokeRes.status, 200);
+  const revokeBody: any = await revokeRes.json();
+  assert.equal(revokeBody.revoked, true);
+
+  // old mobile token no longer authenticates
+  const afterMobile = await fetch(server.baseUrl + '/api/whoami', {
+    headers: { Authorization: `Bearer ${mobileToken}` },
+  });
+  assert.equal(afterMobile.status, 401);
+
+  // web session (non-mobile token) for the same user still works
+  const webToken = makeToken('SUPERADMIN', { userId: 'mobile-user-1', token_version: 3 });
+  // ensure the mock row matches the web token_version (unchanged by revoke)
+  const webRes = await fetch(server.baseUrl + '/api/whoami', {
+    headers: { Authorization: `Bearer ${webToken}` },
+  });
+  assert.equal(webRes.status, 200);
+});
+
+test('POST /api/mobile/rotate fails after revoke', async () => {
+  const { code } = createPairingCode('mobile-user-1', 3);
+  const pairRes = await fetch(server.baseUrl + '/api/mobile/pair', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  const pairBody: any = await pairRes.json();
+  const mobileToken = pairBody.token;
+
+  await fetch(server.baseUrl + '/api/mobile/revoke', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${mobileToken}` },
+  });
+
+  const rotateRes = await fetch(server.baseUrl + '/api/mobile/rotate', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${mobileToken}` },
+  });
+  assert.equal(rotateRes.status, 401);
 });
 
 // keep express import used for type-only contexts in some TS configs
