@@ -27,6 +27,12 @@ declare global {
 /**
  * 1. Verify JWT and MFA status (production mode only, no dev bypass)
  */
+/** Mobile-only revocation (MOBILE-REVOKE-001): paired phone tokens carry a separate mobile_token_version. */
+function mobileTokenRevoked(decoded: any, dbUser: any): boolean {
+  return decoded?.client === 'mobile' &&
+    Number(decoded?.mobile_token_version ?? 0) !== Number(dbUser?.mobile_token_version ?? 0);
+}
+
 export async function authenticate(req: Request, res: Response, next: NextFunction) {
   // Idempotent: a stricter auth step may already have run earlier in the chain
   // (e.g. the 25 MB body parser for /api/clone/import is mounted behind auth).
@@ -73,11 +79,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     if ((decoded.token_version ?? 0) !== (dbUser.token_version ?? 0)) {
       return res.status(401).json({ error: 'Session expired — password was changed', code: 'TOKEN_VERSION_STALE' });
     }
-    // Mobile-only revocation (MOBILE-REVOKE-001): paired phone tokens carry a
-    // separate mobile_token_version. Bumping it kills phones only — web tokens
-    // (client != 'mobile') are unaffected because they skip this check.
-    if (decoded?.client === 'mobile' &&
-        Number(decoded.mobile_token_version ?? 0) !== Number(dbUser.mobile_token_version ?? 0)) {
+    if (mobileTokenRevoked(decoded, dbUser)) {
       return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
     }
     // บังคับเปลี่ยนรหัสผ่านให้เป็น server-side (อ่านจาก DB ไม่ใช่ claim ที่อาจค้าง)
@@ -264,8 +266,7 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
     if ((decoded.token_version ?? 0) !== (dbUser.token_version ?? 0)) {
       return res.status(401).json({ error: 'Session expired — password was changed', code: 'TOKEN_VERSION_STALE' });
     }
-    if (decoded?.client === 'mobile' &&
-        Number(decoded.mobile_token_version ?? 0) !== Number(dbUser.mobile_token_version ?? 0)) {
+    if (mobileTokenRevoked(decoded, dbUser)) {
       return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
     }
     req.user = {
