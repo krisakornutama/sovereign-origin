@@ -130,3 +130,23 @@ test('GET /api/mobile/version-check returns version gate info', async () => {
 });
 
 void express;
+
+test('persisted failed-auth counter increments on mobile auth failure', async () => {
+  userRow = { ...MOBILE_USER, mobile_token_version: 5 };
+  const increments: number[] = [];
+  mockModel(prisma, 'mobileDevice', {
+    findUnique: async () => ({ revoked_at: null, failed_auth_count: 0 }),
+    update: async ({ data }: any) => {
+      if (data?.failed_auth_count?.increment) increments.push(data.failed_auth_count.increment);
+      return { failed_auth_count: increments.length, revoked_at: null };
+    },
+    updateMany: async () => ({ count: 0 }),
+  });
+  const token = makeToken('SUPERADMIN', { userId: MOBILE_USER.id, token_version: 3, mobile_token_version: 0, client: 'mobile', did: 'device-1' });
+  const res = await fetch(server.baseUrl + '/api/mobile/devices', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(res.status, 401);
+  assert.equal(increments.length, 1);
+  assert.equal(increments[0], 1);
+});

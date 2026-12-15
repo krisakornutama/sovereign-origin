@@ -33,9 +33,8 @@ function mobileTokenRevoked(decoded: any, dbUser: any): boolean {
     Number(decoded?.mobile_token_version ?? 0) !== Number(dbUser?.mobile_token_version ?? 0);
 }
 
-// MOBILE-AUTOLOCK-001: revoke a paired device after repeated auth failures.
+// MOBILE-AUTOLOCK-001: revoke a paired device after repeated auth failures (persisted).
 const MOBILE_FAIL_THRESHOLD = 10;
-const mobileFailCounts = new Map<string, number>();
 function mobileFailKey(decoded: any): string | null {
   if (decoded?.client !== 'mobile') return null;
   if (decoded?.did) return String(decoded.did);
@@ -43,15 +42,29 @@ function mobileFailKey(decoded: any): string | null {
   return null;
 }
 async function recordMobileAuthFailure(decoded: any): Promise<void> {
-  const key = mobileFailKey(decoded);
-  if (!key) return;
-  const n = (mobileFailCounts.get(key) ?? 0) + 1;
-  mobileFailCounts.set(key, n);
-  if (n >= MOBILE_FAIL_THRESHOLD && decoded?.did) {
-    try {
-      await prisma.mobileDevice.updateMany({ where: { id: String(decoded.did), revoked_at: null }, data: { revoked_at: new Date() } });
-    } catch { /* ignore */ }
-  }
+  if (decoded?.client !== 'mobile' || !decoded?.did) return;
+  try {
+    const updated = await prisma.mobileDevice.update({
+      where: { id: String(decoded.did) },
+      data: { failed_auth_count: { increment: 1 } },
+      select: { failed_auth_count: true, revoked_at: true },
+    });
+    if (!updated.revoked_at && (updated.failed_auth_count ?? 0) >= MOBILE_FAIL_THRESHOLD) {
+      await prisma.mobileDevice.update({
+        where: { id: String(decoded.did) },
+        data: { revoked_at: new Date() },
+      });
+    }
+  } catch { /* ignore */ }
+}
+async function resetMobileAuthFailures(decoded: any): Promise<void> {
+  if (decoded?.client !== 'mobile' || !decoded?.did) return;
+  try {
+    await prisma.mobileDevice.updateMany({
+      where: { id: String(decoded.did), failed_auth_count: { gt: 0 } },
+      data: { failed_auth_count: 0 },
+    });
+  } catch { /* ignore */ }
 }
 
 /** MOBILE-DEVICE-001: per-device revocation. Tokens carry `did` (device row id). */
@@ -135,8 +148,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
     };
     warRoomPulse(); // ข้อ 3: ทุก request ที่ผ่าน auth = สัญญาณ "มนุษย์กำลังใช้ War Room"
-    const _k = mobileFailKey(decoded);
-    if (_k) mobileFailCounts.delete(_k);
+    void resetMobileAuthFailures(decoded);
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid token' });
@@ -322,8 +334,7 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
       must_change_password: dbUser.must_change_password === true,
       client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
     };
-    const _k2 = mobileFailKey(decoded);
-    if (_k2) mobileFailCounts.delete(_k2);
+    void resetMobileAuthFailures(decoded);
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid token' });
