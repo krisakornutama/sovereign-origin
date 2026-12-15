@@ -17,6 +17,8 @@ declare global {
         assigned_site_id?: string | null;
         mfa_verified: boolean;
         must_change_password?: boolean;
+        /** 'mobile' for paired phone tokens, 'web' (default) otherwise */
+        client?: string;
       };
     }
   }
@@ -25,6 +27,12 @@ declare global {
 /**
  * 1. Verify JWT and MFA status (production mode only, no dev bypass)
  */
+/** Mobile-only revocation (MOBILE-REVOKE-001): paired phone tokens carry a separate mobile_token_version. */
+function mobileTokenRevoked(decoded: any, dbUser: any): boolean {
+  return decoded?.client === 'mobile' &&
+    Number(decoded?.mobile_token_version ?? 0) !== Number(dbUser?.mobile_token_version ?? 0);
+}
+
 export async function authenticate(req: Request, res: Response, next: NextFunction) {
   // Idempotent: a stricter auth step may already have run earlier in the chain
   // (e.g. the 25 MB body parser for /api/clone/import is mounted behind auth).
@@ -56,6 +64,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
           assigned_node_id: true,
           assigned_site_id: true,
           token_version: true,
+          mobile_token_version: true,
           must_change_password: true,
         },
       });
@@ -70,6 +79,9 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     if ((decoded.token_version ?? 0) !== (dbUser.token_version ?? 0)) {
       return res.status(401).json({ error: 'Session expired — password was changed', code: 'TOKEN_VERSION_STALE' });
     }
+    if (mobileTokenRevoked(decoded, dbUser)) {
+      return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
+    }
     // บังคับเปลี่ยนรหัสผ่านให้เป็น server-side (อ่านจาก DB ไม่ใช่ claim ที่อาจค้าง)
     // /api/auth/change-password ใช้ authenticatePartial พอดี จึงยังเป็นทางออกของ flow นี้
     // (เช็คหลัง version — token ที่หมดอายุเพราะรหัสเปลี่ยนต้องบอกว่า "session ตาย" ไม่ใช่ "ต้องเปลี่ยนรหัส")
@@ -83,6 +95,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       assigned_site_id: dbUser.assigned_site_id ?? null,
       mfa_verified: true,
       must_change_password: false,
+      client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
     };
     warRoomPulse(); // ข้อ 3: ทุก request ที่ผ่าน auth = สัญญาณ "มนุษย์กำลังใช้ War Room"
     next();
@@ -204,6 +217,7 @@ export function auditStateChange(req: Request, res: Response, next: NextFunction
           query: req.query,
           ip: req.ip,
           statusCode: res.statusCode,
+          client: req.user?.client ?? 'web',
         },
       }).catch(console.error);
     }
@@ -238,6 +252,7 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
           assigned_node_id: true,
           assigned_site_id: true,
           token_version: true,
+          mobile_token_version: true,
           must_change_password: true,
         },
       });
@@ -251,6 +266,9 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
     if ((decoded.token_version ?? 0) !== (dbUser.token_version ?? 0)) {
       return res.status(401).json({ error: 'Session expired — password was changed', code: 'TOKEN_VERSION_STALE' });
     }
+    if (mobileTokenRevoked(decoded, dbUser)) {
+      return res.status(401).json({ error: 'Mobile token revoked', code: 'MOBILE_TOKEN_REVOKED' });
+    }
     req.user = {
       id: dbUser.id,
       role: dbUser.role,
@@ -258,6 +276,7 @@ export async function authenticatePartial(req: Request, res: Response, next: Nex
       assigned_site_id: dbUser.assigned_site_id ?? null,
       mfa_verified: decoded.mfa_verified,   // เก็บสถานะเดิมไว้ (false)
       must_change_password: dbUser.must_change_password === true,
+      client: (decoded as any)?.client === 'mobile' ? 'mobile' : 'web',
     };
     next();
   } catch (err) {
