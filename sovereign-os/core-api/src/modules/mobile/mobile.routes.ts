@@ -19,10 +19,16 @@ import { config } from '../../config';
 import { authenticate } from '../../middleware/auth.middleware';
 import { verifyJwt } from '../../lib/jwt-verify';
 import { rateLimit } from '../../middleware/rateLimit.middleware';
+import { AuditService } from '../../services/audit.service';
 
 const PAIR_TTL_SECONDS = 5 * 60;
 const PAIR_PREFIX = 'sovpair.v1.';
 const MOBILE_TOKEN_TTL = '90d';
+const MOBILE_MAX_DEVICES = Number(process.env.MOBILE_MAX_DEVICES || 5);
+
+export function serverFingerprint(): string {
+  return crypto.createHash('sha256').update(`${config.jwtSecret}:mobile-pair`).digest('hex').slice(0, 16);
+}
 
 function pairKey(): string {
   return `${config.jwtSecret}:mobile-pair`;
@@ -44,7 +50,7 @@ export function createPairingCode(
   userId: string,
   tokenVersion: number,
   nowMs: number = Date.now(),
-): { code: string; expires_at: string; expires_in: number } {
+): { code: string; expires_at: string; expires_in: number; server_fingerprint: string } {
   const payload: PairingPayload = {
     uid: userId,
     tv: tokenVersion,
@@ -56,6 +62,7 @@ export function createPairingCode(
     code: `${PAIR_PREFIX}${b64}.${sign(b64)}`,
     expires_at: new Date(nowMs + PAIR_TTL_SECONDS * 1000).toISOString(),
     expires_in: PAIR_TTL_SECONDS,
+    server_fingerprint: serverFingerprint(),
   };
 }
 
@@ -151,6 +158,14 @@ router.post('/pair', pairLimiter, async (req, res) => {
       return res.status(403).json({ error: 'Password change required', code: 'MUST_CHANGE_PASSWORD' });
     }
 
+    // MOBILE-DEVICE-001: cap paired (non-revoked) devices per user.
+    const activeCount = await prisma.mobileDevice.count({
+      where: { user_id: user.id, revoked_at: null },
+    });
+    if (activeCount >= MOBILE_MAX_DEVICES) {
+      return res.status(409).json({ error: 'Device limit reached', code: 'DEVICE_LIMIT_REACHED' });
+    }
+
     const device = await prisma.mobileDevice.create({
       data: {
         user_id: user.id,
@@ -159,6 +174,8 @@ router.post('/pair', pairLimiter, async (req, res) => {
       },
     });
     const dfp = deviceId ? crypto.createHash('sha256').update(deviceId).digest('hex').slice(0, 16) : null;
+
+    void AuditService.logAction({ userId: user.id, actionType: 'MOBILE_PAIR', payload: { deviceId: device.id, clientDeviceId: deviceId || null } });
 
     const token = jwt.sign(
       {
@@ -249,6 +266,7 @@ router.post('/revoke', authenticate, async (req, res) => {
       where: { user_id: req.user!.id, revoked_at: null },
       data: { revoked_at: new Date() },
     });
+    void AuditService.logAction({ userId: req.user!.id, actionType: 'MOBILE_REVOKE_ALL', payload: {} });
     return res.json({ revoked: true });
   } catch (err) {
     console.error('Mobile revoke error:', err);
@@ -282,11 +300,38 @@ router.post('/devices/:id/revoke', authenticate, async (req, res) => {
     if (!dev.revoked_at) {
       await prisma.mobileDevice.update({ where: { id }, data: { revoked_at: new Date() } });
     }
+    void AuditService.logAction({ userId: req.user!.id, actionType: 'MOBILE_REVOKE_DEVICE', payload: { deviceId: id } });
     return res.json({ revoked: true });
   } catch (err) {
     console.error('Mobile device revoke error:', err);
     return res.status(500).json({ error: 'Device revocation failed' });
   }
+});
+
+// GET /api/mobile/version-check — app version gate (dependency-free)
+router.get('/version-check', (req, res) => {
+  const platform = String(req.query?.platform ?? 'android');
+  const clientVersion = String(req.query?.version ?? '0.0.0');
+  const minVersion = process.env.MOBILE_MIN_VERSION || '1.0.0';
+  const latestVersion = process.env.MOBILE_LATEST_VERSION || minVersion;
+  const cmp = (a: string, b: string) => {
+    const pa = a.split('.').map((x) => Number(x) || 0);
+    const pb = b.split('.').map((x) => Number(x) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] ?? 0;
+      const y = pb[i] ?? 0;
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  };
+  const forceUpdate = cmp(clientVersion, minVersion) < 0;
+  res.json({
+    platform,
+    minVersion,
+    latestVersion,
+    forceUpdate,
+    message: forceUpdate ? 'Please update Sovereign Mobile to continue.' : 'OK',
+  });
 });
 
 export default router;

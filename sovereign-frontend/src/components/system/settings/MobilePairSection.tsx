@@ -11,6 +11,7 @@ interface PairingCode {
   code: string;
   expires_at: string;
   expires_in: number;
+  server_fingerprint?: string;
 }
 
 export default function MobilePairSection() {
@@ -90,6 +91,11 @@ export default function MobilePairSection() {
       <div className="text-xs text-gray-400">
         {t('settings.mobile.server', 'เซิร์ฟเวอร์')}: <span className="font-mono text-gray-300">{server}</span>
       </div>
+      {pairing?.server_fingerprint && (
+        <div className="text-xs text-gray-500 font-mono">
+          {t('settings.mobile.fingerprint', 'Server fingerprint')}: {pairing.server_fingerprint}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-4">
         <button onClick={createCode} disabled={busy} className="btn-primary">

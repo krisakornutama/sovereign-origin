@@ -31,6 +31,7 @@ before(async () => {
   mockModel(prisma, 'mobileDevice', {
     create: async ({ data }: any) => ({ id: 'device-1', user_id: data.user_id, device_id: data.device_id ?? null, label: data.label ?? null, revoked_at: null, created_at: new Date(), last_seen: null }),
     findUnique: async () => ({ revoked_at: null }),
+    count: async () => 0,
     findMany: async () => [],
     findFirst: async () => null,
     update: async ({ where, data }: any) => ({ id: where.id, ...data }),
