@@ -18,7 +18,7 @@ const APK_URL = process.env.NEXT_PUBLIC_APK_URL || '/downloads/sovereign-mobile.
 const RELEASE = {
   version: '0.1.0',
   sizeLabel: '69.9 MB',
-  sha256: '1444e6e77900501d8241269e559fd8970e2202fe54e2bde9b15aeb418fea1539',
+  sha256: 'd5231f22be0ba02108cb8faa5e290c0aac31963778a060325a428d076551229f',
   minAndroid: '7.0 (API 24)',
   notes: [
     'Dashboard, Alerts, Devices + relay switch, Telemetry, Crisis mode',
