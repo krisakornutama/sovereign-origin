@@ -886,3 +886,8 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   ที่มา: คำสั่งเจ้าของ 2026-12-14 ("ผมต้องการเชื่อมโทรศัพท์เข้ามาด้วย")
   หลักฐาน: mobileCompat.test.ts 7/7 pass · flutter analyze 0 issues · backend tsc ผ่าน · frontend tsc ผ่าน · branch ai/mobile-client (จาก ai/graphics-upgrade)
   สถานะ: done 2026-12-14
+
+- 2026-12-18 — `DEPSEC-005`: ปิด advisory semver GHSA-rfgr-cjwv-66j6 (moderate, >=7.0.0 <7.8.6) ที่ทำให้ verify แดง — override `semver: ^7.8.6` ทั้ง `sovereign-frontend` และ `sovereign-os/core-api`
+  ที่มา: คำสั่งเจ้าของ 2026-12-18 — frontend audit มี moderate 5 (semver 7.7.4 ผ่าน electron-builder → app-builder-lib / tiny-async-pool) และ core-api มี moderate 1 (semver 7.8.5 ผ่าน jsonwebtoken / make-dir) · เลือกอัปเวอร์ชันด้วย npm `overrides` ไม่ใช่อัป electron-builder (ยังไม่มี 26.19 บน npm; 27.0.0-alpha เป็น pre-release)
+  หลักฐาน: `npm audit` ทั้งชุดหลังแก้ = 0 ทุกระดับทั้งสองแพ็ก (semver 7.8.6 ทั้งคู่) · `node --test tools/test/deps-zero-audit.test.mjs` 4/4 exit 0 · `node tools/verify.mjs` ผ่าน 6/6 (5.4 นาที, exit 0, log `.freebuff/logs/depsec005-verify.log`) — รันบน branch `ai/deps-semver-fix` (base `main` `b7e31bd`) ไม่ใช่บน `main` · commit `96c52c8` บน branch `ai/deps-semver-fix` (cherry-pick จาก `8257fe4`; ยังไม่ merge ขึ้น main — รอเจ้าของ)
+  สถานะ: done 2026-12-18 (รอ merge)
