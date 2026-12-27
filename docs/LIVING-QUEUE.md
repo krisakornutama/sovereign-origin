@@ -886,3 +886,8 @@ Repo: <https://github.com/krisakornutama/sovereign-vault> · เริ่มจ�
   ที่มา: คำสั่งเจ้าของ 2026-12-14 ("ผมต้องการเชื่อมโทรศัพท์เข้ามาด้วย")
   หลักฐาน: mobileCompat.test.ts 7/7 pass · flutter analyze 0 issues · backend tsc ผ่าน · frontend tsc ผ่าน · branch ai/mobile-client (จาก ai/graphics-upgrade)
   สถานะ: done 2026-12-14
+
+- 2026-12-27 — `LANDDESIGN-001` (done): เครื่องมือออกแบบที่ดินค่ายกล 8 ทิศ ขึ้นเว็บจริง — repo เว็บ `krisakornutama/project-sovereign` (GitHub Pages แยกจาก sovereign-origin) หน้า `land-design.html` + `land-design.js?v=3` · v3: hub "คุณต้องการออกแบบที่ดินแบบไหน?" 2 ทาง (อัตโนมัติ 8 ทิศ / Free-form Sandbox ผัง 2.5D เส้นชั้นความสูง–gravity flow–ดินขุด/ถมสด) · แก้บั๊กก่อนปิดงาน 2 จุด: (1) โมดูลใน sandbox ไม่ถูกวาดลง SVG เพราะลืม `o.push(s.join(''))` หลังลูปวาดโมดูล (DOM `g.sb-mod` = 0) (2) id `flowNav` อยู่แต่ในหน้า auto ทำให้ stepper บนหน้า sandbox กดไม่ได้ — ย้าย id ไปที่ nav ของ sandbox · อัปเดต README ของ repo เว็บให้ระบุ `land-design.html`/`land-design.js`
+  ที่มา: คำสั่งเจ้าของ 2026-12-27 ("บันทึกคิวไว้ แล้วปิดงานแล้ว นำขึ้น github และเว็บไซต์ด้วย") · แกน (ข) UX/UI
+  หลักฐาน: commit `d3b0938` บน `krisakornutama/project-sovereign` main (branch `ai/land-design-tool` push แล้ว) · CI "Audit site" run 52061891995 — audit success + deploy success · `node scripts/audit.js` local: 132 PASS / 0 FAIL, `AUDIT CLEAN` exit 0 · `check-copy` self-test ผ่าน + 35 ไฟล์สะอาด · เว็บสด: `land-design.html` 200 (101,927 bytes, Last-Modified 2026-12-27 05:25:10 GMT, มีข้อความ "คุณต้องการออกแบบที่ดินแบบไหน") + `land-design.js?v=3` 200 (151,408 bytes)
+  สถานะ: done 2026-12-27
