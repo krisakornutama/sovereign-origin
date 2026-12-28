@@ -21,7 +21,7 @@ const { superviseBackend } = require('./backend-supervisor.cjs');
 const { applyApiUrl } = require('./backend-port.cjs');
 const yt = require('./youtube');
 const { registerYouTubeIpc } = require('./youtube-ipc');
-const { createNavigationGuard, createReadDirScope } = require('./shell-helpers.cjs');
+const { createNavigationGuard, createReadDirScope, createDockerHelpers } = require('./shell-helpers.cjs');
 // ตัวช่วยเปิดคำสั่งแบบไม่มีหน้าต่างเด้ง (ใช้ร่วมกับ autostart.mjs)
 // ห้าม throw ตอนโหลด: แพ็กที่ไม่ได้ก๊อปโฟลเดอร์ tools/ มาด้วยจะไม่มีไฟล์นี้ → ถอยไปใช้ cmd /c call แทน
 let hiddenLaunch = null;
@@ -229,36 +229,10 @@ function findStartBat() {
   return null;
 }
 // ── one-click: เริ่มระบบให้เองอัตโนมัติเมื่อทุกอย่างดับ ──
-function dockerEngineUp() {
-  return new Promise((resolve) => {
-    try {
-      const c = spawn('docker', ['info', '--format', 'ok'], { windowsHide: true, stdio: 'ignore' });
-      c.on('exit', (code) => resolve(code === 0));
-      c.on('error', () => resolve(false));
-    } catch { resolve(false); }
-  });
-}
-// ถ้า engine ยังไม่ขึ้น → เปิด Docker Desktop เอง แล้วรอได้สูงสุด ~3 นาที
-// หมายเหตุ: docker info สำเร็จ = pipe ขึ้นแล้ว แต่ engine อาจยัง init อยู่ → เช็คซ้ำหลังพักก่อนคืนค่า
-async function ensureDockerEngine() {
-  const settled = async () => {
-    if (!(await dockerEngineUp())) return false;
-    await new Promise((r) => setTimeout(r, 6000));
-    const ok = await dockerEngineUp();
-    if (ok) dlog('autostart: engine settled');
-    return ok;
-  };
-  if (await settled()) return true;
-  const exe = DOCKER_DESKTOP_CANDIDATES.find((p) => { try { return !!p && fs.existsSync(p); } catch { return false; } });
-  if (!exe) { dlog('autostart: docker engine down, Docker Desktop not found'); return false; }
-  dlog('autostart: engine down — launching Docker Desktop:', exe);
-  try { spawn(exe, [], { detached: true, windowsHide: true, stdio: 'ignore' }).unref(); } catch (e) { dlog('docker desktop spawn error', e.message); return false; }
-  for (let tries = 0; tries < 60; tries++) {
-    await new Promise((r) => setTimeout(r, 3000));
-    if (await settled()) { dlog('autostart: docker engine up after', (tries + 1) * 3, 's'); return true; }
-  }
-  return false;
-}
+// Docker helpers (dockerEngineUp / ensureDockerEngine) อยู่ที่ shell-helpers.cjs เท่านั้น —
+// กฎ windows-hide-guard: spawn(exe, { detached, windowsHide }) อนุญาตเฉพาะใน shell-helpers.cjs
+// (เดิม main.js พกสำเนาซ้ำ spawn Docker Desktop ทำให้ tools/test/windows-hide-guard.test.mjs ธง)
+const { dockerEngineUp, ensureDockerEngine } = createDockerHelpers({ spawn, dlog, candidates: DOCKER_DESKTOP_CANDIDATES });
 async function startSystem() {
   const found = findStartBat();
   if (!found) {

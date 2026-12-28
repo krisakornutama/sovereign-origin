@@ -181,14 +181,68 @@ export function parseStrangerJson(raw: string): { persons: number; familiar: str
   return { persons, familiar, strangers, raw: text.slice(0, 2000) };
 }
 
-/** แปลงภาพ: data URI / URL ผ่านเลย, path ไฟล์ในเครื่อง → base64 data URI */
-function toDataUri(photo: string): string | null {
+/** เพดานขนาดไฟล์ภาพ snapshot ที่ worker อ่านเข้า RAM (กันไฟล์ยักษ์/device พิเศษทำ OOM) */
+export const MAX_VISION_SNAPSHOT_BYTES = 10 * 1024 * 1024;
+
+const SNAPSHOT_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp']);
+
+function hasImageMagic(buf: Buffer): boolean {
+  const startsWith = (bytes: number[]) => buf.length >= bytes.length && bytes.every((b, i) => buf[i] === b);
+  if (startsWith([0xff, 0xd8, 0xff])) return true; // JPEG
+  if (startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return true; // PNG
+  if (startsWith([0x47, 0x49, 0x46, 0x38])) return true; // GIF87a/GIF89a
+  if (startsWith([0x42, 0x4d])) return true; // BMP
+  if (buf.length >= 12 && buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return true;
+  return false;
+}
+
+/** โฟลเดอร์เดียวที่ vision worker ยอมให้อ่านภาพ snapshot (ค่าเริ่มต้น <cwd>/data/detections) */
+export function visionSnapshotRoot(): string {
+  const configured = String(process.env.VISION_SNAPSHOT_DIR ?? '').trim();
+  return path.resolve(configured || path.join(process.cwd(), 'data', 'detections'));
+}
+
+/**
+ * ตรวจ path ภาพในเครื่องก่อนอ่าน: ต้องอยู่ใน snapshot root (ผ่าน realpath กัน symlink),
+ * เป็นไฟล์ภาพจริง (ext + magic bytes) และขนาดไม่เกินเพดาน
+ * — image_path มาจาก POST /api/infrastructure/detections ที่ผู้ใช้ที่ล็อกอินส่งได้
+ * ถ้าไม่จำกัด = อ่านไฟล์ใดก็ได้บนเซิร์ฟเวอร์ส่งเข้า VL model / ทำหน่วยความจำเต็ม
+ */
+export function isAllowedDetectionImagePath(photo: string): boolean {
+  const p = String(photo ?? '').trim();
+  if (!p || p.includes('\0')) return false;
+  if (/^(data:image\/|https?:\/\/)/i.test(p)) return false;
+  if (!SNAPSHOT_IMAGE_EXTS.has(path.extname(p).toLowerCase())) return false;
+  try {
+    const root = fs.realpathSync(visionSnapshotRoot());
+    const target = fs.realpathSync(path.resolve(p));
+    const rel = path.relative(root, target);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return false;
+    const st = fs.statSync(target);
+    if (!st.isFile() || st.size <= 0 || st.size > MAX_VISION_SNAPSHOT_BYTES) return false;
+    const fd = fs.openSync(target, 'r');
+    try {
+      const head = Buffer.alloc(16);
+      const n = fs.readSync(fd, head, 0, head.length, 0);
+      return hasImageMagic(head.subarray(0, n));
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
+}
+
+/** แปลงภาพ: data URI / URL ผ่านเลย, path ไฟล์ในเครื่อง (ต้องผ่านการจำกัด root) → base64 data URI */
+export function toDataUri(photo: string): string | null {
   const p = String(photo ?? '').trim();
   if (!p) return null;
   if (/^data:image\//i.test(p)) return p;
   if (/^https?:\/\//i.test(p)) return p;
+  if (!isAllowedDetectionImagePath(p)) return null;
   try {
-    const buf = fs.readFileSync(path.resolve(p));
+    const buf = fs.readFileSync(fs.realpathSync(path.resolve(p)));
+    if (buf.length > MAX_VISION_SNAPSHOT_BYTES) return null;
     return `data:image/jpeg;base64,${buf.toString('base64')}`;
   } catch {
     return null;
