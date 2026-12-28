@@ -3,6 +3,7 @@
 // Firewall Engine — กฎ allow/deny (ทิศทาง/โปรโตคอล/IP/พอร์ต) + จำแนกการเชื่อมต่อ
 // "unknown" = การเชื่อมต่อที่ไม่ตรงกับกฎใดเลย → ตัดสินด้วยนโยบายเริ่มต้น
 // และสร้างสคริปต์ netsh advfirewall เพื่อบังคับใช้กับ Windows Firewall จริง
+import net from 'node:net';
 
 export type RuleAction = 'ALLOW' | 'DENY';
 export type RuleDirection = 'IN' | 'OUT' | 'BOTH';
@@ -163,6 +164,65 @@ export function evaluateConnection(
 
 // ── host script (Windows Firewall ผ่าน netsh) ──
 
+/** ข้อความประกอบกฎต้องไม่มี CR/LF/control char — กันหลุดบรรทัดในสคริปต์ .bat */
+export function hasControlChars(value: string): boolean {
+  return /[\u0000-\u001f\u007f]/.test(String(value ?? ''));
+}
+
+/**
+ * IP/CIDR/range/comma list ที่ netsh รับได้ — คืน false ทันทีถ้ามีอักขระแปลก
+ * (ช่องว่าง เครื่องหมาย & | ; " หรือขึ้นบรรทัดใหม่) เพื่อไม่ให้หลุดเป็นคำสั่ง batch
+ */
+export function isValidFirewallRemoteIp(value: string): boolean {
+  const raw = String(value ?? '').trim();
+  if (!raw || raw.length > 60) return false;
+  if (!/^[0-9a-fA-F:.,/-]+$/.test(raw)) return false;
+  const parts = raw.split(',').map((x) => x.trim());
+  if (parts.some((p) => !p)) return false;
+  return parts.every((part) => {
+    if (part.includes('-')) {
+      const [a, b, ...rest] = part.split('-');
+      if (rest.length || !a || !b) return false;
+      const va = net.isIP(a);
+      return va !== 0 && va === net.isIP(b);
+    }
+    if (part.includes('/')) {
+      const [addr, prefix, ...rest] = part.split('/');
+      if (rest.length || !addr || !/^\d{1,3}$/.test(prefix)) return false;
+      const ver = net.isIP(addr);
+      if (ver === 0) return false;
+      const n = Number(prefix);
+      return n >= 0 && n <= (ver === 4 ? 32 : 128);
+    }
+    return net.isIP(part) !== 0;
+  });
+}
+
+/** พอร์ต/ช่วง/รายการคั่น comma ที่ netsh รับได้ (1-65535) — ไม่มีอักขระที่ทำให้หลุดคำสั่ง */
+export function isValidFirewallPort(value: string): boolean {
+  const raw = String(value ?? '').trim();
+  if (!raw || raw.length > 40) return false;
+  const parts = raw.split(',').map((x) => x.trim());
+  if (parts.some((p) => !p)) return false;
+  return parts.every((part) => {
+    const m = part.match(/^(\d{1,5})(?:-(\d{1,5}))?$/);
+    if (!m) return false;
+    const a = Number(m[1]);
+    const b = m[2] !== undefined ? Number(m[2]) : a;
+    return a >= 1 && a <= 65535 && b >= a && b <= 65535;
+  });
+}
+
+/** ข้อความในบรรทัด REM: บรรทัดเดียว ไม่มีอักขระที่ cmd ตีความเป็นตัวดำเนินการ */
+function sanitizeScriptComment(value: string): string {
+  return String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/[&|<>^%]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+}
+
 export function buildHostScript(rules: FirewallRule[], defaultPolicy: RuleAction): string {
   const lines: string[] = [];
   lines.push('@echo off');
@@ -179,18 +239,26 @@ export function buildHostScript(rules: FirewallRule[], defaultPolicy: RuleAction
   const used = new Set<string>();
   for (const rule of rules) {
     if (rule.enabled === false) continue;
+    const protoRaw = String(rule.protocol ?? '').toLowerCase();
+    if (!['any', 'tcp', 'udp', 'icmp'].includes(protoRaw)) continue;
+    // ค่าที่ไม่ผ่านรูปที่ netsh รับ = ข้ามกฎนั้นทั้งกฎ (ไม่ตัด field ออกเพราะจะเปลี่ยนความหมายกฎ)
+    if (rule.remote_ip && !isValidFirewallRemoteIp(rule.remote_ip)) continue;
+    if (rule.remote_port && !isValidFirewallPort(rule.remote_port)) continue;
+    if (rule.local_port && !isValidFirewallPort(rule.local_port)) continue;
     const name = `SOV_${rule.name.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40)}`;
     if (used.has(name)) continue;
     used.add(name);
     const direction = rule.direction === 'IN' ? 'in' : rule.direction === 'OUT' ? 'out' : 'in';
     const action = rule.action === 'ALLOW' ? 'allow' : 'block';
-    const proto = rule.protocol === 'ANY' ? 'any' : rule.protocol.toLowerCase();
+    const proto = protoRaw === 'any' ? 'any' : protoRaw;
     let cmd = `netsh advfirewall firewall add rule name="${name}" dir=${direction} action=${action} protocol=${proto}`;
     if (rule.remote_ip) cmd += ` remoteip=${rule.remote_ip}`;
     if (rule.remote_port) cmd += ` remoteport=${rule.remote_port}`;
     if (rule.local_port) cmd += ` localport=${rule.local_port}`;
     cmd += ` profile=any`;
-    lines.push(`REM ${rule.name}${rule.description ? ' — ' + rule.description : ''}`);
+    const safeName = sanitizeScriptComment(rule.name);
+    const safeDesc = rule.description ? sanitizeScriptComment(rule.description) : '';
+    lines.push(`REM ${safeName}${safeDesc ? ' — ' + safeDesc : ''}`);
     lines.push(cmd);
     lines.push('');
   }

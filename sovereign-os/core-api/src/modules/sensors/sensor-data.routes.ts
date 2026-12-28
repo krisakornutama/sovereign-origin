@@ -23,8 +23,9 @@ const MAX_LIST_ROWS = 5000;
 // ────────────────────────────────────────────────────────────────────────────
 const router = Router();
 
-// Manual sensor data insertion (for UI)
-router.post('/data', authenticate, async (req, res) => {
+// Manual sensor data insertion (for UI) — เขียน time-series จริง ต้องมีสิทธิ์ระดับเขียน سایت
+// (KID/SYSTEM_AI ต้องไม่ถึงมือ — เหมือน DELETE ในไฟล์นี้)
+router.post('/data', authenticate, requireRole(...SITE_WRITE_ROLES), async (req, res) => {
   try {
     const { node_id, device_id, metric, value } = req.body;
     // ตรวจค่าก่อนแตะ TimescaleDB — metric เป็นชื่อ และ value ต้องเป็นตัวเลขจริง
