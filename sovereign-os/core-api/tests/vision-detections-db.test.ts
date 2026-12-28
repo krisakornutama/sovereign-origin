@@ -33,6 +33,8 @@ describe('detections + vision-rule — real Postgres lifecycle', { skip: RUN_DB 
     await ctx.prisma.visionRule.deleteMany({ where: { id: 1 } });
     fs.rmSync(snapshotsDir, { recursive: true, force: true });
     fs.mkdirSync(snapshotsDir, { recursive: true });
+    /* SEC-059: vision worker อ่านไฟล์ได้เฉพาะใต้ VISION_SNAPSHOT_DIR เท่านั้น */
+    process.env.VISION_SNAPSHOT_DIR = snapshotsDir;
     /* ภาพ snapshot จริงบนดิสก์ — ตัวที่จะถูก "เปิด" ผ่านพาธที่เก็บใน DB */
     fs.writeFileSync(snapshotPath, PNG_1X1);
   });
