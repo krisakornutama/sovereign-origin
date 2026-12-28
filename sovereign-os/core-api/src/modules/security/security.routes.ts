@@ -10,6 +10,11 @@ import { hostConnections } from '../../services/host-connections.service';
 import { collectSecurityPosture } from './security-posture.service';
 import { asyncRoute } from '../../lib/async-handler';
 import { ADMIN_ROLES, SITE_WRITE_ROLES, SUPERADMIN_ONLY } from '../../lib/roles';
+import {
+  hasControlChars,
+  isValidFirewallPort,
+  isValidFirewallRemoteIp,
+} from '../../services/firewall-engine.service';
 
 const router = Router();
 const execAsync = promisify(exec);
@@ -246,16 +251,29 @@ router.get('/firewall/rules', authenticate, async (_req, res) => {
 router.post('/firewall/rules', authenticate, requireRole(...ADMIN_ROLES), async (req, res) => {
   try {
     const b = req.body || {};
-    if (!String(b.name ?? '').trim()) return res.status(400).json({ error: 'name is required' });
+    const rawName = String(b.name ?? '').trim();
+    if (!rawName) return res.status(400).json({ error: 'name is required' });
+    if (hasControlChars(rawName) || (b.description && hasControlChars(String(b.description)))) {
+      return res.status(400).json({ error: 'name/description ห้ามมีอักขระควบคุมหรือขึ้นบรรทัดใหม่' });
+    }
+    const remoteIp = b.remote_ip ? String(b.remote_ip).trim() : null;
+    const remotePort = b.remote_port ? String(b.remote_port).trim() : null;
+    const localPort = b.local_port ? String(b.local_port).trim() : null;
+    if (remoteIp && !isValidFirewallRemoteIp(remoteIp)) {
+      return res.status(400).json({ error: 'remote_ip ต้องเป็น IP/CIDR/ช่วงที่ถูกต้อง' });
+    }
+    if ((remotePort && !isValidFirewallPort(remotePort)) || (localPort && !isValidFirewallPort(localPort))) {
+      return res.status(400).json({ error: 'remote_port/local_port ต้องเป็นพอร์ต 1-65535 (หรือช่วง/รายการ)' });
+    }
     const rule = await prisma.firewallRule.create({
       data: {
-        name: String(b.name).trim().slice(0, 80),
+        name: rawName.slice(0, 80),
         action: b.action === 'DENY' ? 'DENY' : 'ALLOW',
         direction: ['IN', 'OUT', 'BOTH'].includes(b.direction) ? b.direction : 'BOTH',
         protocol: ['ANY', 'TCP', 'UDP', 'ICMP'].includes(b.protocol) ? b.protocol : 'ANY',
-        remote_ip: b.remote_ip ? String(b.remote_ip).trim().slice(0, 60) : null,
-        remote_port: b.remote_port ? String(b.remote_port).trim().slice(0, 40) : null,
-        local_port: b.local_port ? String(b.local_port).trim().slice(0, 40) : null,
+        remote_ip: remoteIp ? remoteIp.slice(0, 60) : null,
+        remote_port: remotePort ? remotePort.slice(0, 40) : null,
+        local_port: localPort ? localPort.slice(0, 40) : null,
         priority: Math.floor(Number(b.priority) || 10),
         description: b.description ? String(b.description).trim().slice(0, 300) : null,
         enabled: b.enabled !== false,
@@ -272,15 +290,36 @@ router.put('/firewall/rules/:id', authenticate, requireRole(...ADMIN_ROLES), asy
   try {
     const b = req.body || {};
     const data: Record<string, unknown> = {};
-    if (b.name) data.name = String(b.name).trim().slice(0, 80);
+    if (b.name) {
+      const n = String(b.name).trim();
+      if (hasControlChars(n)) return res.status(400).json({ error: 'name ห้ามมีอักขระควบคุมหรือขึ้นบรรทัดใหม่' });
+      data.name = n.slice(0, 80);
+    }
     if (b.action) data.action = b.action === 'DENY' ? 'DENY' : 'ALLOW';
     if (b.direction) data.direction = ['IN', 'OUT', 'BOTH'].includes(b.direction) ? b.direction : 'BOTH';
     if (b.protocol) data.protocol = ['ANY', 'TCP', 'UDP', 'ICMP'].includes(b.protocol) ? b.protocol : 'ANY';
-    if (b.remote_ip !== undefined) data.remote_ip = b.remote_ip ? String(b.remote_ip).trim().slice(0, 60) : null;
-    if (b.remote_port !== undefined) data.remote_port = b.remote_port ? String(b.remote_port).trim().slice(0, 40) : null;
-    if (b.local_port !== undefined) data.local_port = b.local_port ? String(b.local_port).trim().slice(0, 40) : null;
+    if (b.remote_ip !== undefined) {
+      const v = b.remote_ip ? String(b.remote_ip).trim() : null;
+      if (v && !isValidFirewallRemoteIp(v)) return res.status(400).json({ error: 'remote_ip ต้องเป็น IP/CIDR/ช่วงที่ถูกต้อง' });
+      data.remote_ip = v ? v.slice(0, 60) : null;
+    }
+    if (b.remote_port !== undefined) {
+      const v = b.remote_port ? String(b.remote_port).trim() : null;
+      if (v && !isValidFirewallPort(v)) return res.status(400).json({ error: 'remote_port ต้องเป็นพอร์ต 1-65535 (หรือช่วง/รายการ)' });
+      data.remote_port = v ? v.slice(0, 40) : null;
+    }
+    if (b.local_port !== undefined) {
+      const v = b.local_port ? String(b.local_port).trim() : null;
+      if (v && !isValidFirewallPort(v)) return res.status(400).json({ error: 'local_port ต้องเป็นพอร์ต 1-65535 (หรือช่วง/รายการ)' });
+      data.local_port = v ? v.slice(0, 40) : null;
+    }
     if (b.priority != null) data.priority = Math.floor(Number(b.priority) || 10);
-    if (b.description !== undefined) data.description = b.description ? String(b.description).trim().slice(0, 300) : null;
+    if (b.description !== undefined) {
+      if (b.description && hasControlChars(String(b.description))) {
+        return res.status(400).json({ error: 'description ห้ามมีอักขระควบคุมหรือขึ้นบรรทัดใหม่' });
+      }
+      data.description = b.description ? String(b.description).trim().slice(0, 300) : null;
+    }
     if (b.enabled !== undefined) data.enabled = Boolean(b.enabled);
     await prisma.firewallRule.update({ where: { id: req.params.id }, data });
     res.json({ success: true });
