@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:3f98afb1-d087-45f4-aac2-5abba89b705a",
+  "serialNumber": "urn:uuid:27f88307-6cde-493b-aa9c-523a247eb392",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -11395,105 +11395,6 @@
       ]
     },
     {
-      "bom-ref": "semver@5.7.3",
-      "type": "library",
-      "name": "semver",
-      "version": "5.7.3",
-      "scope": "optional",
-      "purl": "pkg:npm/semver@5.7.3",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/semver/-/semver-5.7.3.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "90cd7c04f3aa4e2d3e4c1ebcef4dff18946900c2f931ef880d0b11d49dba601dc414a28d1321c8559b960d7efe58a401ded1f00f0824db805f85da5651bcadbd"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "semver@6.3.2",
-      "type": "library",
-      "name": "semver",
-      "version": "6.3.2",
-      "scope": "optional",
-      "purl": "pkg:npm/semver@6.3.2",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "198ac2003c29bbac95e4e02f721910dbb679c3033158010c83934d5a3c8787fe436e8145a9b75bbd8348bd9a2e429c57c9e30fa133a1d2f74f60a95fd19b3075"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "semver@7.7.4",
-      "type": "library",
-      "name": "semver",
-      "version": "7.7.4",
-      "scope": "optional",
-      "purl": "pkg:npm/semver@7.7.4",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/semver/-/semver-7.7.4.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "bc5282d8812d427561a53efc875629f30cf0adff0233e33328c1c62597c1b738593727111675ec1e4e84e53c4892432c80d4bb99d5f700607bc7640cd9d8b894"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "ISC"
-          }
-        }
-      ]
-    },
-    {
       "bom-ref": "semver@7.8.6",
       "type": "library",
       "name": "semver",
@@ -13666,7 +13567,7 @@
         "global-agent@3.0.0",
         "got@11.8.6",
         "progress@2.0.3",
-        "semver@6.3.2",
+        "semver@7.8.6",
         "sumchecker@3.0.1"
       ]
     },
@@ -14307,7 +14208,7 @@
         "plist@3.1.0",
         "proper-lockfile@4.1.2",
         "resedit@1.7.2",
-        "semver@7.7.4",
+        "semver@7.8.6",
         "tar@8.1.7",
         "temp-file@3.4.0",
         "tiny-async-pool@1.3.0",
@@ -15763,18 +15664,6 @@
       "dependsOn": []
     },
     {
-      "ref": "semver@5.7.3",
-      "dependsOn": []
-    },
-    {
-      "ref": "semver@6.3.2",
-      "dependsOn": []
-    },
-    {
-      "ref": "semver@7.7.4",
-      "dependsOn": []
-    },
-    {
       "ref": "semver@7.8.6",
       "dependsOn": []
     },
@@ -16027,7 +15916,7 @@
     {
       "ref": "tiny-async-pool@1.3.0",
       "dependsOn": [
-        "semver@5.7.3"
+        "semver@7.8.6"
       ]
     },
     {
