@@ -33,15 +33,11 @@
 - ถ้าอยากมีช่องทางบัตรสำรอง เช็กเงื่อนไขก่อนสมัครจริง (อย่าเสียเวลาถ้าสมัครจากไทยไม่ได้): PayPal Business / Ko-fi / Payhip — ตัวไหนเปิดใช้ได้แล้วบอก AI ได้ จะเพิ่มปุ่มใน `buy-intl.html` ให้ (`track.js` นับคลิกเป็น `buy_click` อัตโนมัติ)
 - ถ้าจดทะเบียน VAT ภายหลัง: แก้ข้อความ "ยังไม่จดทะเบียน VAT" ใน `buy.html` / `support.html` / `terms.html` / `refund.html` + FAQ JSON-LD ใน `buy.html`
 
-## 5. Harvest Ledger Phase 2 — โค้ดเสร็จแล้ว เหลือ deploy 1 คำสั่ง (โดยเจ้าของ)
-- **ทำเสร็จแล้ว (commit `74b7823` ใน repo เว็บ)**: `worker/` = Cloudflare Worker `harvest-fetch` — รับ `?url=` → ดึงหน้าฝั่งเซิร์ฟเวอร์ (ข้าม CORS) → คืน HTML ให้ `demo.html` parse ต่อด้วยโค้ดเดิม · **ไม่เก็บ/ไม่แคชอะไรเลย** · กัน SSRF (ห้ามที่อยู่ภายในเครือข่าย) · จำกัด 2MB + timeout 12 วิ · rate limit ~20 คำขอ/นาที/IP · CORS echo เฉพาะโดเมนเรา
-- `demo.html` เดินสายพร้อมผ่าน `window.__HARVEST_FETCH` — ปล่อยว่าง = โหมดเดิม (ดึงตรง) ใช้ได้ปกติ และแจ้งเหตุผลภาษาไทยเมื่อเว็บปลายทางกัน CORS
-- เทสต์อยู่ใน `scripts/audit.js` กลุ่ม `PLAN-004` — unit test ใน Node (ไม่ต้องมี Cloudflare ก็รันได้) ผ่านครบ 8 เคส
-- **สิ่งที่เจ้าของต้องกด (ห้าม AI ทำแทน — บัญชี Cloudflare เป็นของเจ้าของ)**:
-  1. `cd worker && npx wrangler login` (ล็อกอินบัญชี Cloudflare ครั้งแรกครั้งเดียว)
-  2. `npx wrangler deploy` → ได้ URL เช่น `https://harvest-fetch.<ชื่อบัญชี>.workers.dev`
-  3. แก้ `demo.html` บรรทัด `window.__HARVEST_FETCH = ''` ให้เป็น URL นั้น (หรือบอก AI ให้แก้ + push ให้) — CI เปิดให้เอง
-- ทดสอบหลัง deploy: `curl -i "https://<worker-url>/?url=https://example.com"` ต้องได้ 200 + HTML
+## 5. Harvest Ledger Phase 2 — ✅ ปิดงานแล้ว (เจ้าของ deploy และเว็บเดินสายเรียบร้อย 29/12/69)
+- **เจ้าของ deploy เสร็จ**: `https://harvest-fetch.oweenhoper.workers.dev` (Version `0d3e504d-71ca-464a-bbbb-12df15285378`) — ทดสอบจริงผ่าน: proxy example.com 200 + CORS echo ถูกต้อง · bad url → 400 · private host → 403 · POST → 405
+- **เดินสายเว็บแล้ว**: `demo.html` ช่อง "ลิงก์บทความ" ดึงผ่าน worker อัตโนมัติ — ทดสอบ end-to-end ด้วยเบราว์เซอร์จริง (Playwright): วางลิงก์ example.com กดเก็บเกี่ยว → "เก็บเกี่ยวสำเร็จจากลิงก์: Example Domain — 27 คำ" เข้าบัญชีทันที
+- การ์ด SSRF พิสูจน์ทำงานจริง: ช่วงที่เทสต์เดิมลองดึง `127.0.0.1` ผ่าน worker ถูกบล็อก (403) ตามดีไซน์ — เทสต์ปรับให้ทดสอบ same-origin ในโหมด direct (ไม่ผูก CI กับ worker ภายนอก) + เพิ่มเทสต์ "endpoint พังต้อง fail อย่างสุภาพ ไม่เพิ่มแถว"
+- หมายเหตุ: worker อยู่บน subdomain `oweenhoper.workers.dev` — ใช้ได้ฟรีตลอด (แผนฟรี 100,000 คำขอ/วัน พอสำหรับ demo) · ถ้าอยากตั้ง custom domain ให้ worker ทำได้ภายหลังใน dashboard Cloudflare
 - รายละเอียดความปลอดภัย/ข้อจำกัด/แนวทางต่อยอด: `worker/README.md` ใน repo เว็บ
 
 ## 6. สิ่งที่ควรทำต่อบนเว็บ (ไม่ต้องรอเจ้าของ)
