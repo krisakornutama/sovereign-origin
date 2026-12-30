@@ -9,7 +9,7 @@
 1. เพิ่มโดเมนใน GitHub → repo `krisakornutama/project-sovereign` → Settings → Pages → Custom domain
 2. แก้ DNS (A → 185.199.108.153 / .109.153 / .110.153 / .111.153 และ CNAME www → `krisakornutama.github.io`)
 3. แก้ไฟล์ `CNAME` ใน repo เว็บเป็นโดเมนใหม่
-4. แทนที่ `https://sovereignoriginshop.dpdns.org/` ในไฟล์ `*.html` (canonical / og:url / hreflang) + `scripts/audit.js` (ตัวแปร `BASE` ใน checks PLAN-003) + `scripts/apply-hreflang.mjs` — ค้นด้วย `grep -rl "sovereignoriginshop.dpdns.org" .`
+4. แทนที่ `https://sovereignoriginshop.dpdns.org/` ในไฟล์ `*.html` (canonical / og:url / og:image / twitter:image / hreflang) + `sitemap.xml` (รัน `node scripts/gen-sitemap.mjs` ใหม่) + `scripts/audit.js` (ตัวแปร `BASE` ใน checks PLAN-003/005/006) + `scripts/apply-hreflang.mjs` + `scripts/gen-og-cards.mjs` — ค้นด้วย `grep -rl "sovereignoriginshop.dpdns.org" .` · ไฟล์ `media/og/*.jpg` เป็นสกรีนช็อตจริงไม่มีชื่อโดเมนฝัง **ไม่ต้องสร้างการ์ดใหม่** แค่แทน URL ใน meta
 5. เปิด Enforce HTTPS แล้วรัน `node scripts/audit.js` + push
 
 ## 2. อีเมล support บนโดเมน (อัปเดตตามข้อมูลเจ้าของ 29/12/69)
@@ -42,6 +42,7 @@
 
 ## 6. สิ่งที่ควรทำต่อบนเว็บ (ไม่ต้องรอเจ้าของ)
 - ✅ ทำแล้ว 30/12/69 (PLAN-005): sitemap ครบ 51 หน้า + 404 + หน้าเปรียบเทียบ TH/EN + schema เครื่องมือฟรี (commit `5569800`)
+- ✅ ทำแล้ว 31/12/69 (PLAN-006): skip link + `<main id="main">` ครบ 52 หน้า · focus-visible ทุกหน้า · id ซ้ำแก้แล้ว · share cards จริง 12 ใบ (`media/og/*.jpg` 1200×630) + og/twitter/canonical ครบทุกหน้าที่ indexed (commit `cd6310f`) — ถ้าเปลี่ยนหน้าตาเว็บแล้วอยากอัปการ์ดใหม่: `node scripts/gen-og-cards.mjs` (ต้องมี playwright + ตั้ง `PLAYWRIGHT_CHROMIUM_PATH` เหมือน audit)
 - เพิ่ม testimonial จริงเมื่อมีลูกค้ารายแรก (ห้ามสร้างรีวิวปลอม)
 - เมื่อเปิด analytics (ข้อ 3) แล้ว ดูข้อมูล 2–4 สัปดาห์แล้วปรับ hero/pricing ตามตัวเลขจริง
 - ค้างที่ต้องเจ้าของเท่านั้น: โดเมน (§1) · อีเมลถาวร (§2) · analytics endpoint (§3) · ช่องทางบัตรสำรอง (§4)
